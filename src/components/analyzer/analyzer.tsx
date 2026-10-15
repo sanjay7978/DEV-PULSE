@@ -6,6 +6,7 @@ import { Report } from "@/components/report/report";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AnalyzeError, requestAnalysis } from "@/lib/analyze-client";
+import { isRoleId } from "@/engine/roles";
 import { type AnalysisResult, type AnalysisStage, githubUsernameSchema } from "@/lib/schemas";
 import { AnalysisProgress } from "./analysis-progress";
 
@@ -16,6 +17,11 @@ type State =
   | { status: "done"; result: AnalysisResult };
 
 const EXAMPLES = ["karpathy", "kentcdodds", "sindresorhus"];
+
+function initialRole() {
+  const role = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("role");
+  return isRoleId(role) ? role : "general";
+}
 
 function ErrorState({ error, onRetry }: { error: AnalyzeError; onRetry: () => void }) {
   const variants: Partial<Record<AnalyzeError["code"], { icon: typeof CircleAlert; title: string }>> = {
@@ -158,7 +164,7 @@ export function Analyzer() {
       <div ref={resultRef} tabIndex={-1} className="outline-none">
         {state.status === "loading" && <AnalysisProgress stage={state.stage} username={state.username} />}
         {state.status === "error" && <ErrorState error={state.error} onRetry={() => void run(state.username)} />}
-        {state.status === "done" && <Report result={state.result} />}
+        {state.status === "done" && <Report result={state.result} initialRole={initialRole()} />}
       </div>
     </div>
   );

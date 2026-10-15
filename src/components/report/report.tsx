@@ -4,7 +4,8 @@ import type { AnalysisResult } from "@/types";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { ScoreBreakdown } from "./score-breakdown";
-import { ScoreGauge, scoreBand } from "./score-gauge";
+import type { RoleId } from "@/engine/roles";
+import { ScorePanel } from "./score-panel";
 import { ShareButton } from "./share-button";
 import { LazySkillRadar } from "./lazy-skill-radar";
 
@@ -62,13 +63,15 @@ interface ReportProps {
   shareable?: boolean;
   /** Heading level of the person's name (h1 on the report page, h2 when embedded). */
   headingLevel?: "h1" | "h2";
+  /** Role weighting to show first (from ?role=). */
+  initialRole?: RoleId;
 }
 
 /**
  * The full developer report. Pure presentation: used by the dashboard, the
  * public /report/[username] page, and the landing-page demo.
  */
-export function Report({ result, shareable = true, headingLevel = "h2" }: ReportProps) {
+export function Report({ result, shareable = true, headingLevel = "h2", initialRole = "general" }: ReportProps) {
   const { profile, repoStats, insights } = result;
   const owner = profile.username;
   // Keep a valid heading outline whether the report is the page (h1) or embedded (h2).
@@ -152,11 +155,7 @@ export function Report({ result, shareable = true, headingLevel = "h2" }: Report
           </div>
 
           <div className="flex flex-col items-center justify-center gap-3 border-t border-border bg-muted/50 p-6 sm:p-8 lg:border-l lg:border-t-0">
-            <ScoreGauge score={result.score} />
-            <p className="text-center text-sm font-medium">{scoreBand(result.score)}</p>
-            <p className="max-w-[16rem] text-center text-xs text-muted-foreground">
-              Deterministic score from public GitHub data. No AI is involved in the number.
-            </p>
+            <ScorePanel result={result} initialRole={initialRole} syncUrl={shareable} />
           </div>
         </div>
       </Card>
