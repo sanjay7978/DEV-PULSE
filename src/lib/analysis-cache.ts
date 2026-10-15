@@ -24,6 +24,20 @@ export async function getCachedAnalysis(username: string, now = new Date()): Pro
   return { ...parsed.data, meta: { ...parsed.data.meta, cached: true } };
 }
 
+/**
+ * Latest stored report for a username, even if past its cache TTL. Used by
+ * public share links, which should keep working after the cache expires
+ * (the page shows when the analysis was run).
+ */
+export async function getStoredReport(username: string): Promise<AnalysisResult | null> {
+  const row = await prisma.analysis.findUnique({
+    where: { username_scoringVersion: { username: username.toLowerCase(), scoringVersion: SCORING_VERSION } },
+  });
+  if (!row) return null;
+  const parsed = analysisResultSchema.safeParse(row.result);
+  return parsed.success ? { ...parsed.data, meta: { ...parsed.data.meta, cached: true } } : null;
+}
+
 export async function storeAnalysis(result: AnalysisResult, now = new Date()): Promise<void> {
   const ttlMs = result.insightsSource === "rules" ? RULES_TTL_MS : getCacheEnv().ANALYSIS_CACHE_TTL_HOURS * 60 * 60 * 1_000;
   const key = { username: result.profile.username.toLowerCase(), scoringVersion: result.meta.scoringVersion };
@@ -36,7 +50,3 @@ export async function storeAnalysis(result: AnalysisResult, now = new Date()): P
   });
 }
 
-export async function deleteExpiredAnalyses(now = new Date()): Promise<number> {
-  const { count } = await prisma.analysis.deleteMany({ where: { expiresAt: { lt: now } } });
-  return count;
-}

@@ -59,11 +59,14 @@ export function buildRuleBasedInsights(input: InsightsInput): RuleBasedInsights 
   const { profile, engine } = input;
   const covered = (Object.keys(LABELS) as TechCategory[]).filter((category) => engine.techByCategory[category].length > 0);
   const uncovered = (Object.keys(LABELS) as TechCategory[]).filter((category) => engine.techByCategory[category].length === 0);
-  const topLanguages = Object.keys(engine.languageShare).slice(0, 3);
+  // Programming languages only (markup like HTML/CSS/EJS isn't a "language" technology).
+  const topLanguages = Object.keys(engine.languageShare)
+    .filter((language) => engine.technologies.some((technology) => technology.name === language))
+    .slice(0, 3);
   const original = engine.repoStats.original;
 
   const languagePhrase = topLanguages.length > 0 ? `, mostly in ${topLanguages.join(", ")}` : "";
-  const coveragePhrase = covered.length > 0 ? ` Code-backed technologies span ${covered.map((key) => LABELS[key].toLowerCase()).join(", ")}.` : "";
+  const coveragePhrase = covered.length > 0 ? ` Code-backed technologies span ${covered.map((key) => LABELS[key]).join(", ")}.` : "";
   const top = engine.topRepos.slice(0, 3);
 
   return {

@@ -1,0 +1,1043 @@
+{
+  "profile": {
+    "name": "R Sanjay",
+    "username": "sanjay7978",
+    "avatarUrl": "https://avatars.githubusercontent.com/u/197794117?v=4",
+    "url": "https://github.com/sanjay7978",
+    "bio": "",
+    "followers": 0,
+    "following": 0,
+    "publicRepos": 24
+  },
+  "score": 75,
+  "scoring": {
+    "version": "2026.10.1",
+    "categories": [
+      {
+        "id": "repositoryQuality",
+        "label": "Repository quality",
+        "score": 22,
+        "max": 30,
+        "signals": [
+          {
+            "id": "readme-coverage",
+            "label": "Substantive READMEs",
+            "points": 10,
+            "maxPoints": 10,
+            "evidence": [
+              {
+                "repo": "ai-study-planner",
+                "detail": "README with ~2,500 characters of content (counted at 60%)"
+              },
+              {
+                "repo": "bakery-ai-agent",
+                "detail": "README with ~4,059 characters of content"
+              },
+              {
+                "repo": "DevPulse",
+                "detail": "README with ~5,432 characters of content"
+              },
+              {
+                "repo": "Family-Travel-Tracket",
+                "detail": "README with ~1,875 characters of content"
+              },
+              {
+                "repo": "Fin-Track",
+                "detail": "README with ~1,917 characters of content"
+              },
+              {
+                "repo": "Game-Verse",
+                "detail": "README with ~2,256 characters of content (counted at 50%)"
+              },
+              {
+                "repo": "iris-logistic-regression",
+                "detail": "README with ~2,712 characters of content"
+              },
+              {
+                "repo": "kernel-log-root-cause-analyzer",
+                "detail": "README with ~5,232 characters of content (counted at 60%)"
+              },
+              {
+                "repo": "Netflix-Clone",
+                "detail": "README with ~1,360 characters of content (counted at 30%)"
+              },
+              {
+                "repo": "Notes-Keeper",
+                "detail": "README with ~1,584 characters of content"
+              },
+              {
+                "repo": "portfolio",
+                "detail": "README with ~1,587 characters of content (counted at 60%)"
+              },
+              {
+                "repo": "qr-code-generator",
+                "detail": "README with ~1,081 characters of content (counted at 60%)"
+              },
+              {
+                "repo": "sanjay7978",
+                "detail": "README with ~2,711 characters of content"
+              },
+              {
+                "repo": "Secrets-Project",
+                "detail": "README with ~717 characters of content (counted at 60%)"
+              },
+              {
+                "repo": "Snake-Water-and-Gun-game",
+                "detail": "README with ~1,929 characters of content (counted at 60%)"
+              },
+              {
+                "repo": "stripe_pricing_page",
+                "detail": "README with ~1,766 characters of content"
+              },
+              {
+                "repo": "StudySync",
+                "detail": "README with ~891 characters of content (counted at 60%)"
+              },
+              {
+                "repo": "Travel-Planner",
+                "detail": "README with ~367 characters of content (counted at 60%)"
+              },
+              {
+                "repo": "voice-assistant",
+                "detail": "README with ~6,042 characters of content"
+              }
+            ]
+          },
+          {
+            "id": "readme-depth",
+            "label": "Structured docs with setup/usage",
+            "points": 6,
+            "maxPoints": 6,
+            "evidence": [
+              {
+                "repo": "ai-study-planner",
+                "detail": "13 sections, setup/usage instructions (counted at 60%)"
+              },
+              {
+                "repo": "bakery-ai-agent",
+                "detail": "20 sections, setup/usage instructions"
+              },
+              {
+                "repo": "DevPulse",
+                "detail": "83 sections, code examples"
+              },
+              {
+                "repo": "Family-Travel-Tracket",
+                "detail": "24 sections, setup/usage instructions"
+              },
+              {
+                "repo": "Fin-Track",
+                "detail": "18 sections, setup/usage instructions"
+              },
+              {
+                "repo": "Game-Verse",
+                "detail": "27 sections, setup/usage instructions (counted at 50%)"
+              },
+              {
+                "repo": "iris-logistic-regression",
+                "detail": "16 sections, setup/usage instructions"
+              },
+              {
+                "repo": "kernel-log-root-cause-analyzer",
+                "detail": "26 sections, setup/usage instructions (counted at 60%)"
+              },
+              {
+                "repo": "Netflix-Clone",
+                "detail": "9 sections, code examples (counted at 30%)"
+              },
+              {
+                "repo": "Notes-Keeper",
+                "detail": "16 sections, setup/usage instructions"
+              },
+              {
+                "repo": "portfolio",
+                "detail": "8 sections, code examples (counted at 60%)"
+              },
+              {
+                "repo": "qr-code-generator",
+                "detail": "11 sections, setup/usage instructions (counted at 60%)"
+              },
+              {
+                "repo": "Secrets-Project",
+                "detail": "8 sections, setup/usage instructions (counted at 60%)"
+              },
+              {
+                "repo": "Snake-Water-and-Gun-game",
+                "detail": "15 sections, setup/usage instructions (counted at 60%)"
+              },
+              {
+                "repo": "stripe_pricing_page",
+                "detail": "11 sections, setup/usage instructions"
+              },
+              {
+                "repo": "StudySync",
+                "detail": "5 sections, setup/usage instructions (counted at 60%)"
+              },
+              {
+                "repo": "Travel-Planner",
+                "detail": "4 sections, setup/usage instructions (counted at 60%)"
+              },
+              {
+                "repo": "voice-assistant",
+                "detail": "41 sections, setup/usage instructions"
+              }
+            ]
+          },
+          {
+            "id": "live-demo",
+            "label": "Deployed demos",
+            "points": 5,
+            "maxPoints": 5,
+            "evidence": [
+              {
+                "repo": "Family-Travel-Tracket",
+                "detail": "Homepage: https://family-travel-tracket.vercel.app"
+              },
+              {
+                "repo": "Game-Verse",
+                "detail": "Homepage: https://game-verse-ashy.vercel.app (counted at 50%)"
+              },
+              {
+                "repo": "Notes-Keeper",
+                "detail": "Homepage: https://notes-keeper-pi.vercel.app"
+              },
+              {
+                "repo": "portfolio",
+                "detail": "Homepage: https://portfolio-sanjay20.vercel.app (counted at 60%)"
+              }
+            ]
+          },
+          {
+            "id": "license",
+            "label": "Licensed projects",
+            "points": 0.8,
+            "maxPoints": 4,
+            "evidence": [
+              {
+                "repo": "Snake-Water-and-Gun-game",
+                "detail": "MIT license (counted at 60%)"
+              }
+            ]
+          },
+          {
+            "id": "metadata",
+            "label": "Descriptions and topics",
+            "points": 0,
+            "maxPoints": 5,
+            "evidence": []
+          }
+        ]
+      },
+      {
+        "id": "projectComplexity",
+        "label": "Project complexity",
+        "score": 21,
+        "max": 25,
+        "signals": [
+          {
+            "id": "multi-layer",
+            "label": "Multi-layer applications",
+            "points": 12,
+            "maxPoints": 12,
+            "evidence": [
+              {
+                "repo": "authentication-system",
+                "detail": "Combines auth, database, api (from dependencies) (counted at 60%)"
+              },
+              {
+                "repo": "bakery-ai-agent",
+                "detail": "Combines database, ai, api (from dependencies)"
+              },
+              {
+                "repo": "Environment-Variables",
+                "detail": "Combines auth, database, api (from dependencies) (counted at 60%)"
+              },
+              {
+                "repo": "Family-Travel-Tracket",
+                "detail": "Combines database, api (from dependencies)"
+              },
+              {
+                "repo": "Secrets-Project",
+                "detail": "Combines auth, database, api (from dependencies) (counted at 60%)"
+              }
+            ]
+          },
+          {
+            "id": "integration-breadth",
+            "label": "Breadth of integrations",
+            "points": 5.3,
+            "maxPoints": 8,
+            "evidence": [
+              {
+                "repo": "bakery-ai-agent",
+                "detail": "ai"
+              },
+              {
+                "repo": "Environment-Variables",
+                "detail": "api (+4 more repos)"
+              },
+              {
+                "repo": "Environment-Variables",
+                "detail": "auth (+2 more repos)"
+              },
+              {
+                "repo": "Environment-Variables",
+                "detail": "database (+4 more repos)"
+              }
+            ]
+          },
+          {
+            "id": "substantial-code",
+            "label": "Substantial codebases",
+            "points": 3.3,
+            "maxPoints": 5,
+            "evidence": [
+              {
+                "repo": "Fin-Track",
+                "detail": "~468 KB of source code"
+              },
+              {
+                "repo": "Game-Verse",
+                "detail": "~101 KB of source code (counted at 50%)"
+              },
+              {
+                "repo": "kernel-log-root-cause-analyzer",
+                "detail": "~115 KB of source code (counted at 60%)"
+              },
+              {
+                "repo": "StudySync",
+                "detail": "~90 KB of source code (counted at 60%)"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "skillDiversity",
+        "label": "Skill diversity",
+        "score": 18,
+        "max": 20,
+        "signals": [
+          {
+            "id": "categories",
+            "label": "Engineering areas covered",
+            "points": 10,
+            "maxPoints": 12,
+            "evidence": [
+              {
+                "repo": "(profile)",
+                "detail": "Frontend: Next.js, React, Tailwind CSS"
+              },
+              {
+                "repo": "(profile)",
+                "detail": "Backend: Auth.js, Express.js"
+              },
+              {
+                "repo": "(profile)",
+                "detail": "Database: PostgreSQL"
+              },
+              {
+                "repo": "(profile)",
+                "detail": "AI/ML: Gemini, OpenAI, pandas / NumPy"
+              },
+              {
+                "repo": "(profile)",
+                "detail": "Testing: pytest, Testing Library"
+              }
+            ]
+          },
+          {
+            "id": "technologies",
+            "label": "Distinct technologies (code-backed)",
+            "points": 8,
+            "maxPoints": 8,
+            "evidence": [
+              {
+                "repo": "authentication-system",
+                "detail": "Auth.js — 5 repo(s)"
+              },
+              {
+                "repo": "authentication-system",
+                "detail": "Express.js — 8 repo(s)"
+              },
+              {
+                "repo": "bakery-ai-agent",
+                "detail": "Gemini — 3 repo(s)"
+              },
+              {
+                "repo": "ai-study-planner",
+                "detail": "JavaScript — 13 repo(s)"
+              },
+              {
+                "repo": "DevPulse",
+                "detail": "Next.js — 3 repo(s)"
+              },
+              {
+                "repo": "bakery-ai-agent",
+                "detail": "OpenAI — 1 repo(s)"
+              },
+              {
+                "repo": "iris-logistic-regression",
+                "detail": "pandas / NumPy — 2 repo(s)"
+              },
+              {
+                "repo": "authentication-system",
+                "detail": "PostgreSQL — 5 repo(s)"
+              },
+              {
+                "repo": "kernel-log-root-cause-analyzer",
+                "detail": "pytest — 1 repo(s)"
+              },
+              {
+                "repo": "kernel-log-root-cause-analyzer",
+                "detail": "Python — 3 repo(s)"
+              },
+              {
+                "repo": "ai-study-planner",
+                "detail": "React — 9 repo(s)"
+              },
+              {
+                "repo": "DevPulse",
+                "detail": "Tailwind CSS — 6 repo(s)"
+              },
+              {
+                "repo": "ai-study-planner",
+                "detail": "Testing Library — 1 repo(s)"
+              },
+              {
+                "repo": "Fin-Track",
+                "detail": "TypeScript — 3 repo(s)"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "activity",
+        "label": "Activity",
+        "score": 10,
+        "max": 15,
+        "signals": [
+          {
+            "id": "consistency",
+            "label": "Consistent contributions",
+            "points": 4.6,
+            "maxPoints": 8,
+            "evidence": [
+              {
+                "repo": "(profile)",
+                "detail": "15 of the last 52 weeks with contributions (94 total)"
+              }
+            ]
+          },
+          {
+            "id": "recency",
+            "label": "Recent activity",
+            "points": 4,
+            "maxPoints": 4,
+            "evidence": [
+              {
+                "repo": "(profile)",
+                "detail": "Last contribution 28 day(s) ago"
+              }
+            ]
+          },
+          {
+            "id": "sustained",
+            "label": "Sustained projects",
+            "points": 1.5,
+            "maxPoints": 3,
+            "evidence": [
+              {
+                "repo": "sanjay7978",
+                "detail": "15 authored commits, pushed in the last year"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "engineeringPractices",
+        "label": "Engineering practices",
+        "score": 4,
+        "max": 10,
+        "signals": [
+          {
+            "id": "tests",
+            "label": "Automated tests",
+            "points": 2,
+            "maxPoints": 4,
+            "evidence": [
+              {
+                "repo": "ai-study-planner",
+                "detail": "Testing Library, npm test script (counted at 60%)"
+              },
+              {
+                "repo": "kernel-log-root-cause-analyzer",
+                "detail": "tests/ directory, pytest (counted at 60%)"
+              }
+            ]
+          },
+          {
+            "id": "ci",
+            "label": "Continuous integration",
+            "points": 0,
+            "maxPoints": 3,
+            "evidence": []
+          },
+          {
+            "id": "type-safety",
+            "label": "Static typing",
+            "points": 2,
+            "maxPoints": 2,
+            "evidence": [
+              {
+                "repo": "Fin-Track",
+                "detail": "92% TypeScript"
+              },
+              {
+                "repo": "portfolio",
+                "detail": "tsconfig.json, 99% TypeScript (counted at 60%)"
+              },
+              {
+                "repo": "StudySync",
+                "detail": "tsconfig.json, 99% TypeScript (counted at 60%)"
+              }
+            ]
+          },
+          {
+            "id": "containers",
+            "label": "Containerization",
+            "points": 0,
+            "maxPoints": 1,
+            "evidence": []
+          }
+        ]
+      }
+    ]
+  },
+  "technologies": [
+    {
+      "name": "Anthropic",
+      "category": "ai",
+      "strength": "weak",
+      "repos": [
+        "stripe_pricing_page"
+      ]
+    },
+    {
+      "name": "Auth.js",
+      "category": "backend",
+      "strength": "strong",
+      "repos": [
+        "authentication-system",
+        "Environment-Variables",
+        "Fin-Track",
+        "Secrets-Project",
+        "StudySync"
+      ]
+    },
+    {
+      "name": "AWS",
+      "category": "devops",
+      "strength": "weak",
+      "repos": [
+        "sanjay7978"
+      ]
+    },
+    {
+      "name": "Django",
+      "category": "backend",
+      "strength": "weak",
+      "repos": [
+        "sanjay7978"
+      ]
+    },
+    {
+      "name": "Docker",
+      "category": "devops",
+      "strength": "weak",
+      "repos": [
+        "voice-assistant"
+      ]
+    },
+    {
+      "name": "Express.js",
+      "category": "backend",
+      "strength": "strong",
+      "repos": [
+        "authentication-system",
+        "bakery-ai-agent",
+        "Environment-Variables",
+        "Family-Travel-Tracket",
+        "Fin-Track",
+        "sanjay7978",
+        "Secrets-Project",
+        "StudySync"
+      ]
+    },
+    {
+      "name": "FastAPI",
+      "category": "backend",
+      "strength": "weak",
+      "repos": [
+        "sanjay7978"
+      ]
+    },
+    {
+      "name": "Firebase",
+      "category": "database",
+      "strength": "weak",
+      "repos": [
+        "StudySync"
+      ]
+    },
+    {
+      "name": "Gemini",
+      "category": "ai",
+      "strength": "strong",
+      "repos": [
+        "bakery-ai-agent",
+        "DevPulse",
+        "voice-assistant"
+      ]
+    },
+    {
+      "name": "JavaScript",
+      "category": "language",
+      "strength": "strong",
+      "repos": [
+        "ai-study-planner",
+        "authentication-system",
+        "bakery-ai-agent",
+        "Environment-Variables",
+        "Family-Travel-Tracket",
+        "Fin-Track",
+        "Game-Verse",
+        "Notes-Keeper",
+        "portfolio",
+        "qr-code-generator",
+        "Secrets-Project",
+        "StudySync",
+        "Travel-Planner"
+      ]
+    },
+    {
+      "name": "LangChain",
+      "category": "ai",
+      "strength": "weak",
+      "repos": [
+        "voice-assistant"
+      ]
+    },
+    {
+      "name": "MongoDB",
+      "category": "database",
+      "strength": "weak",
+      "repos": [
+        "Fin-Track",
+        "sanjay7978",
+        "StudySync"
+      ]
+    },
+    {
+      "name": "MySQL",
+      "category": "database",
+      "strength": "weak",
+      "repos": [
+        "sanjay7978"
+      ]
+    },
+    {
+      "name": "Netlify",
+      "category": "devops",
+      "strength": "weak",
+      "repos": [
+        "sanjay7978"
+      ]
+    },
+    {
+      "name": "Next.js",
+      "category": "frontend",
+      "strength": "strong",
+      "repos": [
+        "DevPulse",
+        "portfolio",
+        "sanjay7978"
+      ]
+    },
+    {
+      "name": "OpenAI",
+      "category": "ai",
+      "strength": "strong",
+      "repos": [
+        "bakery-ai-agent"
+      ]
+    },
+    {
+      "name": "pandas / NumPy",
+      "category": "ai",
+      "strength": "strong",
+      "repos": [
+        "iris-logistic-regression",
+        "voice-assistant"
+      ]
+    },
+    {
+      "name": "PostgreSQL",
+      "category": "database",
+      "strength": "strong",
+      "repos": [
+        "authentication-system",
+        "bakery-ai-agent",
+        "Environment-Variables",
+        "Family-Travel-Tracket",
+        "Secrets-Project"
+      ]
+    },
+    {
+      "name": "pytest",
+      "category": "testing",
+      "strength": "strong",
+      "repos": [
+        "kernel-log-root-cause-analyzer"
+      ]
+    },
+    {
+      "name": "Python",
+      "category": "language",
+      "strength": "strong",
+      "repos": [
+        "kernel-log-root-cause-analyzer",
+        "Snake-Water-and-Gun-game",
+        "voice-assistant"
+      ]
+    },
+    {
+      "name": "React",
+      "category": "frontend",
+      "strength": "strong",
+      "repos": [
+        "ai-study-planner",
+        "DevPulse",
+        "Fin-Track",
+        "Game-Verse",
+        "Notes-Keeper",
+        "portfolio",
+        "sanjay7978",
+        "StudySync",
+        "Travel-Planner"
+      ]
+    },
+    {
+      "name": "scikit-learn",
+      "category": "ai",
+      "strength": "weak",
+      "repos": [
+        "iris-logistic-regression"
+      ]
+    },
+    {
+      "name": "Streamlit",
+      "category": "frontend",
+      "strength": "weak",
+      "repos": [
+        "iris-logistic-regression"
+      ]
+    },
+    {
+      "name": "Stripe",
+      "category": "backend",
+      "strength": "weak",
+      "repos": [
+        "stripe_pricing_page"
+      ]
+    },
+    {
+      "name": "Supabase",
+      "category": "database",
+      "strength": "weak",
+      "repos": [
+        "bakery-ai-agent"
+      ]
+    },
+    {
+      "name": "Tailwind CSS",
+      "category": "frontend",
+      "strength": "strong",
+      "repos": [
+        "DevPulse",
+        "Fin-Track",
+        "portfolio",
+        "sanjay7978",
+        "StudySync",
+        "Travel-Planner"
+      ]
+    },
+    {
+      "name": "Testing Library",
+      "category": "testing",
+      "strength": "strong",
+      "repos": [
+        "ai-study-planner"
+      ]
+    },
+    {
+      "name": "TypeScript",
+      "category": "language",
+      "strength": "strong",
+      "repos": [
+        "Fin-Track",
+        "portfolio",
+        "StudySync"
+      ]
+    },
+    {
+      "name": "Vercel",
+      "category": "devops",
+      "strength": "weak",
+      "repos": [
+        "DevPulse",
+        "portfolio",
+        "sanjay7978"
+      ]
+    }
+  ],
+  "techByCategory": {
+    "frontend": [
+      "Next.js",
+      "React",
+      "Tailwind CSS"
+    ],
+    "backend": [
+      "Auth.js",
+      "Express.js"
+    ],
+    "database": [
+      "PostgreSQL"
+    ],
+    "devops": [],
+    "ai": [
+      "Gemini",
+      "OpenAI",
+      "pandas / NumPy"
+    ],
+    "testing": [
+      "pytest",
+      "Testing Library"
+    ]
+  },
+  "languageShare": {
+    "TypeScript": 49.5,
+    "EJS": 16.2,
+    "JavaScript": 14.4,
+    "Python": 10.3,
+    "Jupyter Notebook": 3.8,
+    "CSS": 3.4,
+    "HTML": 2.4
+  },
+  "skillCoverage": [
+    {
+      "category": "frontend",
+      "label": "Frontend",
+      "value": 75
+    },
+    {
+      "category": "backend",
+      "label": "Backend",
+      "value": 50
+    },
+    {
+      "category": "database",
+      "label": "Database",
+      "value": 25
+    },
+    {
+      "category": "devops",
+      "label": "DevOps",
+      "value": 0
+    },
+    {
+      "category": "ai",
+      "label": "AI/ML",
+      "value": 75
+    },
+    {
+      "category": "testing",
+      "label": "Testing",
+      "value": 50
+    }
+  ],
+  "repoStats": {
+    "total": 24,
+    "original": 19,
+    "tutorial": 1,
+    "lowAuthorship": 1,
+    "forks": 1,
+    "empty": 2
+  },
+  "repositories": [
+    {
+      "name": "Family-Travel-Tracket",
+      "url": "https://github.com/sanjay7978/Family-Travel-Tracket",
+      "description": "rack and manage visited countries for multiple family members using Node.js, Express, PostgreSQL, and EJS.",
+      "language": "EJS",
+      "stars": 0,
+      "forks": 0,
+      "classification": "original",
+      "weight": 1,
+      "reasons": [],
+      "technologies": [
+        "Express.js",
+        "PostgreSQL"
+      ]
+    },
+    {
+      "name": "bakery-ai-agent",
+      "url": "https://github.com/sanjay7978/bakery-ai-agent",
+      "description": "AI-powered bakery ordering assistant built with Node.js, Express, Google Gemini AI, and Supabase. Customers can browse products, chat naturally, and place bakery orders through an intelligent chatbot.",
+      "language": "JavaScript",
+      "stars": 0,
+      "forks": 0,
+      "classification": "original",
+      "weight": 1,
+      "reasons": [],
+      "technologies": [
+        "Express.js",
+        "Gemini",
+        "OpenAI",
+        "PostgreSQL"
+      ]
+    },
+    {
+      "name": "Notes-Keeper",
+      "url": "https://github.com/sanjay7978/Notes-Keeper",
+      "description": "A Google Keep-inspired notes application built with React and Vite that allows users to create and delete notes using React Hooks and component-based architecture.",
+      "language": "JavaScript",
+      "stars": 0,
+      "forks": 0,
+      "classification": "original",
+      "weight": 1,
+      "reasons": [],
+      "technologies": [
+        "React"
+      ]
+    },
+    {
+      "name": "Fin-Track",
+      "url": "https://github.com/sanjay7978/Fin-Track",
+      "description": "A modern full-stack personal finance tracker built with React, Node.js, Express, MongoDB, and Chart.js featuring JWT authentication, interactive analytics, budget tracking, and real-time expense visualization.",
+      "language": "TypeScript",
+      "stars": 1,
+      "forks": 0,
+      "classification": "original",
+      "weight": 1,
+      "reasons": [],
+      "technologies": [
+        "Auth.js",
+        "Express.js",
+        "React",
+        "Tailwind CSS"
+      ]
+    },
+    {
+      "name": "ai-study-planner",
+      "url": "https://github.com/sanjay7978/ai-study-planner",
+      "description": "AI Study Planner is a responsive React web application that helps students organize their study tasks, prioritize subjects, track progress, and generate a smart daily study schedule. The app allows users to add study goals with subject, duration, and priority, then automatically creates a timeline based on unfinished high-priority tasks.",
+      "language": "JavaScript",
+      "stars": 0,
+      "forks": 0,
+      "classification": "original",
+      "weight": 0.6,
+      "reasons": [
+        "Only 2 commits (likely a bulk upload)"
+      ],
+      "technologies": [
+        "React",
+        "Testing Library"
+      ]
+    },
+    {
+      "name": "kernel-log-root-cause-analyzer",
+      "url": "https://github.com/sanjay7978/kernel-log-root-cause-analyzer",
+      "description": null,
+      "language": "Python",
+      "stars": 0,
+      "forks": 0,
+      "classification": "original",
+      "weight": 0.6,
+      "reasons": [
+        "Only 1 commit (likely a bulk upload)"
+      ],
+      "technologies": [
+        "pytest"
+      ]
+    }
+  ],
+  "summary": "R Sanjay is a developer with evidence of skill in JavaScript, TypeScript, and Python, demonstrating capabilities in full-stack web development and AI integration. The profile includes projects utilizing React, Next.js, Express.js, and PostgreSQL, alongside AI-related work with Gemini and OpenAI. The developer has contributed to 19 original repositories.",
+  "experienceLevel": "Intermediate",
+  "insightsSource": "gemini",
+  "aiInsightsAvailable": true,
+  "insights": {
+    "strengths": [
+      {
+        "text": "Skilled in full-stack web development using Express.js and PostgreSQL for backend services.",
+        "repos": [
+          "Family-Travel-Tracket",
+          "bakery-ai-agent",
+          "authentication-system"
+        ]
+      },
+      {
+        "text": "Proficient in building user interfaces with React and Next.js, often incorporating Tailwind CSS for styling.",
+        "repos": [
+          "DevPulse",
+          "Fin-Track",
+          "portfolio"
+        ]
+      },
+      {
+        "text": "Experienced in integrating AI models, specifically Gemini and OpenAI, into applications.",
+        "repos": [
+          "bakery-ai-agent",
+          "DevPulse",
+          "voice-assistant"
+        ]
+      },
+      {
+        "text": "Capable of implementing authentication systems using Auth.js.",
+        "repos": [
+          "authentication-system",
+          "Secrets-Project",
+          "Fin-Track"
+        ]
+      },
+      {
+        "text": "Demonstrates data manipulation and analysis skills using pandas / NumPy in Python projects.",
+        "repos": [
+          "iris-logistic-regression",
+          "voice-assistant"
+        ]
+      }
+    ],
+    "limitedEvidence": [
+      "Limited public evidence of contributions to open-source projects.",
+      "Limited visibility into advanced testing practices beyond basic unit testing with pytest and Testing Library.",
+      "Limited public evidence of cloud deployment experience, with AWS and Netlify mentioned without code evidence.",
+      "Limited public evidence of containerization technologies like Docker."
+    ],
+    "projectInsights": "R Sanjay's portfolio showcases a range of projects, including web applications and AI integrations. The 'Family-Travel-Tracket' project demonstrates full-stack development with Express.js and PostgreSQL, while 'bakery-ai-agent' integrates Gemini and OpenAI for an AI-powered ordering assistant. Frontend skills are evident in projects like 'DevPulse' and 'portfolio', which utilize Next.js, React, and Tailwind CSS. The 'Fin-Track' project further highlights full-stack capabilities with Auth.js and React. Additionally, 'voice-assistant' and 'iris-logistic-regression' demonstrate Python skills in AI and data science, respectively. The 'kernel-log-root-cause-analyzer' project includes evidence of pytest for testing.",
+    "recommendedRoles": [
+      "Full-stack Developer",
+      "Frontend Developer",
+      "Backend Developer",
+      "AI/ML Engineer"
+    ],
+    "profileAssessment": "The portfolio demonstrates an intermediate level of experience across various technologies and project types."
+  },
+  "meta": {
+    "analyzedAt": "2026-10-15T14:10:11.752Z",
+    "cached": false,
+    "scoringVersion": "2026.10.1"
+  }
+}
