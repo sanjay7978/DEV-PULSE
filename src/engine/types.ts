@@ -1,0 +1,159 @@
+/**
+ * Engine input/output types. The engine is pure: it takes a normalized
+ * profile snapshot and a clock, and returns a deterministic analysis. No
+ * network, database, or framework code may be imported into src/engine.
+ */
+
+export interface RootEntry {
+  name: string;
+  type: "blob" | "tree";
+}
+
+export interface RepoFiles {
+  readme?: string;
+  packageJson?: string;
+  requirementsTxt?: string;
+  pyprojectToml?: string;
+  /** Contents of .github/workflows/*.yml, keyed by file name. */
+  workflows?: Record<string, string>;
+}
+
+export interface RepoInput {
+  name: string;
+  url: string;
+  description: string | null;
+  homepageUrl: string | null;
+  isFork: boolean;
+  isArchived: boolean;
+  isTemplate: boolean;
+  isEmpty: boolean;
+  diskUsageKb: number;
+  stars: number;
+  forks: number;
+  createdAt: string;
+  pushedAt: string | null;
+  primaryLanguage: string | null;
+  license: string | null;
+  topics: string[];
+  /** Language → bytes, from GitHub's linguist stats. */
+  languages: Record<string, number>;
+  /** Root directory listing of the default branch; null if not fetched. */
+  rootEntries: RootEntry[] | null;
+  /** Commits on the default branch, total and authored by the profile owner; null if unknown. */
+  commitCount: number | null;
+  authoredCommitCount: number | null;
+  /** Key file contents; only fetched for the most relevant repositories. */
+  files: RepoFiles | null;
+}
+
+export interface ContributionDay {
+  date: string; // YYYY-MM-DD
+  count: number;
+}
+
+export interface ProfileInput {
+  login: string;
+  name: string | null;
+  bio: string | null;
+  avatarUrl: string;
+  url: string;
+  createdAt: string;
+  followers: number;
+  following: number;
+  publicRepoCount: number;
+  repos: RepoInput[];
+  /** Last ~365 days of the contribution calendar; null if unavailable. */
+  contributions: ContributionDay[] | null;
+}
+
+// ---------------------------------------------------------------- output
+
+export const TECH_CATEGORIES = ["frontend", "backend", "database", "devops", "ai", "testing"] as const;
+export type TechCategory = (typeof TECH_CATEGORIES)[number];
+
+export type EvidenceSource = "dependency" | "config-file" | "workflow" | "language" | "topic" | "readme";
+
+export interface TechnologyEvidence {
+  repo: string;
+  source: EvidenceSource;
+}
+
+export interface DetectedTechnology {
+  name: string;
+  category: TechCategory | "language";
+  /** Strong evidence = dependency, config file, workflow, or language bytes. Only strong evidence counts toward the score. */
+  strength: "strong" | "weak";
+  evidence: TechnologyEvidence[];
+}
+
+export type RepoClassification = "original" | "tutorial" | "low-authorship" | "fork" | "empty";
+
+export interface RepoAssessment {
+  name: string;
+  url: string;
+  classification: RepoClassification;
+  /** 0–1 multiplier applied to everything this repo contributes. */
+  weight: number;
+  reasons: string[];
+}
+
+export interface Evidence {
+  repo: string;
+  detail: string;
+}
+
+export interface Signal {
+  id: string;
+  label: string;
+  points: number;
+  maxPoints: number;
+  evidence: Evidence[];
+}
+
+export const SCORE_CATEGORY_IDS = [
+  "repositoryQuality",
+  "projectComplexity",
+  "skillDiversity",
+  "activity",
+  "engineeringPractices",
+] as const;
+export type ScoreCategoryId = (typeof SCORE_CATEGORY_IDS)[number];
+
+export interface CategoryScore {
+  id: ScoreCategoryId;
+  label: string;
+  score: number;
+  max: number;
+  signals: Signal[];
+}
+
+export interface SkillCoverage {
+  category: TechCategory;
+  label: string;
+  /** Detected technologies in this category as a share of the known taxonomy, 0–100. */
+  value: number;
+}
+
+export interface RepoStats {
+  total: number;
+  original: number;
+  tutorial: number;
+  lowAuthorship: number;
+  forks: number;
+  empty: number;
+}
+
+export interface EngineResult {
+  version: string;
+  score: number;
+  categories: CategoryScore[];
+  technologies: DetectedTechnology[];
+  techByCategory: Record<TechCategory, string[]>;
+  /** Language → share of bytes across weighted original repos, 0–100. */
+  languageShare: Record<string, number>;
+  skillCoverage: SkillCoverage[];
+  repos: RepoAssessment[];
+  repoStats: RepoStats;
+  /** Repo names ordered by how much evidence they contribute; best first. */
+  topRepos: string[];
+}
