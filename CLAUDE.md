@@ -13,6 +13,7 @@ npm run lint         # eslint, --max-warnings=0
 npm run build        # next build
 npm test             # vitest run (unit tests, no network)
 npm run eval         # AI insights eval against real profiles (needs GITHUB_TOKEN + an LLM key)
+npm run demo:generate  # regenerate the landing-page sample report
 npm run db:migrate   # prisma migrate dev (creates + applies migrations)
 npm run db:deploy    # prisma migrate deploy (production)
 ```
@@ -20,7 +21,9 @@ Run typecheck, lint, test, and build before every commit.
 
 ## Layout
 - `src/engine/`: **pure scoring engine**. No imports from Next, Prisma, `@/lib`, or the network; keep it that way. `analyzeProfile(profile, now)` is deterministic: `facts.ts` (manifests, README structure, tests/CI/typing) → `classify.ts` (repo weights + reasons) → `technology.ts` (strong vs weak evidence) → `scoring.ts` (5 categories, signals, evidence) → `grounding.ts` (tech vocabulary for LLM checks). `rules.ts` is the technology table. **Bump `SCORING_VERSION` in `index.ts` whenever results change**; it keys the cache. Tests and fixtures live in `src/engine/__tests__/`.
-- `src/app/api/analyze/route.ts`: origin check → session → zod parse → cache lookup (hits skip the rate limit) → rate limit → `runAnalysis` → validate → cache store.
+- `src/app/api/analyze/route.ts`: origin check → session → zod parse → cache lookup (hits return plain JSON and skip the rate limit) → rate limit → NDJSON stream of `analysisEventSchema` events (`stage` × 4, then `result` or `error`) → cache store. Errors before streaming are normal JSON responses with status codes. `src/lib/analyze-client.ts` handles both shapes.
+- UI: `src/components/report/report.tsx` is the single report view, used by the dashboard (`components/analyzer`), the public `/report/[username]` page (reads `getStoredReport`, which ignores TTL so share links keep working; `noindex`), and the landing page (static `src/demo/demo-report.json`, validated at build time). The OG image is `src/app/report/[username]/opengraph-image.tsx`: every `<div>` there needs `display: flex` (Satori).
+- Styling: design tokens are CSS variables in `globals.css` (`:root` light, `.dark` dark); use token classes (`bg-card`, `text-muted-foreground`, `text-subtle-foreground`, `bg-primary-soft`, `text-warning`…), never raw palette colors like `text-slate-400`, or one theme breaks. The theme class is set before paint by an inline script in `layout.tsx`. Fonts: `font-sans` (Geist), `font-mono` (Geist Mono), `font-display` (Instrument Serif).
 - `src/services/analysis.ts`: `runAnalysis(username, { aiAllowed })`: GitHub → engine → AI, returning the `AnalysisResult`. No HTTP/DB, so `scripts/eval-insights.mts` reuses it.
 - `src/services/github/`: GraphQL only (`GITHUB_TOKEN` required). `profile.ts` makes 5 requests: profile + 100 repos ∥ calendar, then 3 detail batches (root tree, README, manifests, workflows, authored-commit counts) for the top 24 repos. A detail batch that times out is retried without commit history.
 - `src/lib/analysis-cache.ts`: `Analysis` table keyed by (lowercase username, scoring version). AI results live 24 h, rule-based results 1 h. Cached rows are re-validated with zod before being served.
@@ -50,4 +53,4 @@ Migrations live in `prisma/migrations`. Change `schema.prisma`, then `npm run db
 - Without any LLM key, insights come from `rules.ts` (`insightsSource: "rules"`).
 
 ## Roadmap status
-Done: Phase 2 (security, correctness, honesty) and Phase 3 (engine, GraphQL, cache, grounded prompts, eval). Next: Phase 4 (landing page with a public demo report, staged/streamed progress, shareable report URLs + OG images, light/dark mode, accessibility, empty/error states). Then Phase 5 (history, compare, interview questions, PDF, role weights) and Phase 6 (Playwright, CI, structured logging, final README).
+Done: Phase 2 (security, correctness, honesty), Phase 3 (engine, GraphQL, cache, grounded prompts, eval), Phase 4 (landing + demo, streamed progress, share pages + OG, themes, a11y). Next: Phase 5 (history, side-by-side compare, interview questions, PDF export via print CSS, role-specific weights), then Phase 6 (Playwright, CI, structured logging, final README).

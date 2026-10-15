@@ -1,5 +1,5 @@
 import { geminiResponseSchema } from "./schema";
-import { type LlmProvider, ProviderError, providerFetch } from "./types";
+import { type LlmProvider, ProviderError, providerFetch, readJson } from "./types";
 
 interface GeminiPayload {
   candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>;
@@ -33,7 +33,7 @@ export function createGeminiProvider(apiKey: string, model: string): LlmProvider
         "Gemini",
       );
 
-      const payload = (await response.json()) as GeminiPayload;
+      const payload = await readJson<GeminiPayload>(response, "Gemini");
       const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("");
       if (!text) throw new ProviderError("Gemini returned an empty response", false);
 

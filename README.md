@@ -28,14 +28,16 @@ Enter a GitHub username and DevPulse produces a recruiter-ready report:
 - **Honest repo accounting.** Forks and empty repos count for nothing; tutorial clones, unmodified boilerplate, bulk uploads, and repos mostly written by others are discounted, with the reason shown.
 - **Grounded AI insights.** A summary, strengths, areas with limited evidence, a project briefing, and suggested roles. Every strength cites the repositories that support it; claims citing non-existent repos or undetected technologies are filtered out before you see them.
 
-Access requires signing in with Google. Analyses are cached for 24 hours.
+Anyone can open the landing page and read a full sample report without signing in. Running new analyses requires Google sign-in. Every report gets a **shareable public URL** (`/report/<username>`) with a generated Open Graph preview image; report pages are `noindex`, because they are automated assessments of real people.
+
+**UX details:** analysis progress is streamed from the server as real stages (fetching → detecting → scoring → insights), not a fake timer. Light and dark themes with no flash on load. Responsive down to 320 px. Specific states for user not found, organization accounts, rate limits, expired sessions, and profiles with no original repos. Axe (WCAG 2 A/AA + best practices) reports zero violations on the landing, dashboard, and report pages in both themes.
 
 ## Architecture
 
 DevPulse is a single Next.js App Router application deployed on Vercel. There is no separate backend: API routes run as serverless functions.
 
 ```
-Browser ──► POST /api/analyze
+Browser ──► POST /api/analyze          (cache miss → NDJSON stream of stage events + result)
               1. same-origin check, session lookup .................. Postgres
               2. zod-validate { username }
               3. cache lookup (username + scoring version) .......... Postgres ── hit ──► response (~20 ms)
@@ -57,7 +59,10 @@ Browser ──► POST /api/analyze
 | `src/services/github/` | GraphQL client and profile fetcher (produces the engine's `ProfileInput`) |
 | `src/services/ai/` | LLM providers, prompt construction, output validation, grounding filter, fallback chain |
 | `src/services/analysis.ts` | The pipeline (GitHub → engine → AI), free of HTTP/DB so the eval script reuses it |
-| `src/app/api/` | Route handlers: `analyze`, `auth/login`, `auth/callback`, `auth/logout` |
+| `src/app/api/` | Route handlers: `analyze` (streams NDJSON progress), `auth/login`, `auth/callback`, `auth/logout` |
+| `src/app/report/[username]/` | Public share page and its dynamic Open Graph image (`next/og`) |
+| `src/components/report/` | The report UI (gauge, evidence breakdown, cited insights, radar), shared by dashboard, share page, and landing demo |
+| `src/demo/demo-report.json` | Static sample report for the landing page (`npm run demo:generate`) |
 | `src/lib/` | Auth/sessions, rate limiter, analysis cache, env validation, shared API schemas |
 | `scripts/eval-insights.mts` | Eval harness for the AI layer |
 | `prisma/` | Schema and migrations (`User`, `Session`, `RateLimitBucket`, `Analysis`) |
@@ -143,6 +148,7 @@ Every variable is documented in [`.env.example`](./.env.example).
 
 | Variable | Required | Purpose |
 |---|---|---|
+| `NEXT_PUBLIC_SITE_URL` | recommended | Public base URL for absolute Open Graph image links |
 | `DATABASE_URL` | yes | Postgres connection string (pooled is fine) |
 | `DIRECT_URL` | no | Direct connection for migrations (Neon: host without `-pooler`) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | yes | Google OAuth client ("Web application") |
@@ -163,6 +169,7 @@ With no LLM key configured, the app still works and produces rule-based insights
 | `npm run build` | Production build |
 | `npm test` | Vitest unit tests (engine, grounding, schemas) |
 | `npm run eval` | AI insights eval against real profiles (needs GitHub + LLM keys) |
+| `npm run demo:generate` | Regenerate the landing-page sample report (`-- <username>` to pick another) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint, zero warnings allowed |
 | `npm run db:migrate` | Create/apply migrations in development |
@@ -179,7 +186,7 @@ With no LLM key configured, the app still works and produces rule-based insights
 | Layer | Technology |
 |---|---|
 | App | Next.js 15 (App Router, route handlers), React 19, TypeScript 5 |
-| UI | Tailwind CSS 4, shadcn/ui-style components, Recharts, lucide-react |
+| UI | Tailwind CSS 4 (CSS-variable design tokens, light/dark), Geist + Instrument Serif via `next/font`, Recharts, lucide-react, `next/og` |
 | Data | PostgreSQL (Neon), Prisma 6 |
 | GitHub | GraphQL API v4 |
 | Auth | Google OAuth 2.0 via `google-auth-library`, database sessions |
@@ -193,7 +200,7 @@ With no LLM key configured, the app still works and produces rule-based insights
 - [x] GitHub GraphQL (5 requests instead of ~120 REST calls + ~300 raw fetches)
 - [x] Cached analyses in Postgres
 - [x] Citation-checked AI insights and an eval harness
-- [ ] New landing page with a public demo report, staged progress, shareable report URLs with OG images, light/dark mode
+- [x] Landing page with a public sample report, streamed progress, shareable report URLs with OG images, light/dark mode, accessibility pass
 - [ ] Analysis history, side-by-side comparison, interview questions, PDF export, role-specific weights
 - [ ] Playwright e2e tests, CI, structured logging
 

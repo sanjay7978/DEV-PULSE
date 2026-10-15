@@ -1,0 +1,84 @@
+import { ChevronDown } from "lucide-react";
+import type { CategoryScoreDto } from "@/types";
+
+const CATEGORY_DESCRIPTIONS: Record<CategoryScoreDto["id"], string> = {
+  repositoryQuality: "READMEs with real content, setup docs, deployed demos, licenses, descriptions.",
+  projectComplexity: "Apps combining auth, databases, APIs, realtime, payments, or AI, detected from dependencies.",
+  skillDiversity: "Engineering areas and distinct technologies backed by code.",
+  activity: "Weeks with contributions in the last year, recency, sustained projects.",
+  engineeringPractices: "Automated tests, CI that runs, static typing, containers.",
+};
+
+/** Category bars, each with an expandable list of the signals and repos behind every point. */
+export function ScoreBreakdown({ categories, owner }: { categories: CategoryScoreDto[]; owner: string }) {
+  return (
+    <ul className="divide-y divide-border">
+      {categories.map((category) => {
+        const percent = Math.round((category.score / category.max) * 100);
+        return (
+          <li key={category.id} className="py-4 first:pt-0 last:pb-0">
+            <details className="group">
+              <summary className="cursor-pointer list-none rounded-md outline-offset-4 [&::-webkit-details-marker]:hidden">
+                <div className="flex items-baseline justify-between gap-4">
+                  <span className="flex items-center gap-1.5 text-sm font-medium">
+                    {category.label}
+                    <ChevronDown aria-hidden="true" className="size-3.5 text-subtle-foreground transition-transform group-open:rotate-180" />
+                  </span>
+                  <span className="font-mono text-sm tabular-nums">
+                    {category.score}
+                    <span className="text-subtle-foreground">/{category.max}</span>
+                  </span>
+                </div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                  <div className="h-full rounded-full bg-primary transition-[width] duration-700" style={{ width: `${percent}%` }} />
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {CATEGORY_DESCRIPTIONS[category.id]} <span className="text-primary group-open:hidden">Show evidence</span>
+                  <span className="hidden text-primary group-open:inline">Hide evidence</span>
+                </p>
+              </summary>
+
+              <ul className="mt-3 space-y-3 border-l-2 border-primary-soft pl-4">
+                {category.signals.map((signal) => (
+                  <li key={signal.id} className="text-xs">
+                    <div className="flex justify-between gap-3">
+                      <span className="font-medium text-foreground">{signal.label}</span>
+                      <span className="font-mono tabular-nums text-muted-foreground">
+                        {signal.points}/{signal.maxPoints}
+                      </span>
+                    </div>
+                    {signal.evidence.length > 0 ? (
+                      <ul className="mt-1 space-y-0.5 text-muted-foreground">
+                        {signal.evidence.slice(0, 6).map((item, index) => (
+                          <li key={`${item.repo}-${index}`} className="break-words">
+                            {item.repo !== "(profile)" && (
+                              <>
+                                <a
+                                  href={`https://github.com/${owner}/${item.repo}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="font-mono text-foreground underline decoration-border-strong underline-offset-2 hover:text-primary"
+                                >
+                                  {item.repo}
+                                </a>
+                                {" — "}
+                              </>
+                            )}
+                            {item.detail}
+                          </li>
+                        ))}
+                        {signal.evidence.length > 6 && <li className="text-subtle-foreground">+{signal.evidence.length - 6} more</li>}
+                      </ul>
+                    ) : (
+                      <p className="mt-1 text-subtle-foreground">No evidence found.</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

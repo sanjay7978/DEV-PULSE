@@ -84,7 +84,13 @@ async function githubGraphQLOnce<T>(query: string, variables: Record<string, unk
     throw new AppError("GitHub API request failed", 502, "GITHUB_API_ERROR");
   }
 
-  const payload = (await response.json()) as GraphQLResponse<T>;
+  let payload: GraphQLResponse<T>;
+  try {
+    payload = (await response.json()) as GraphQLResponse<T>;
+  } catch {
+    // GitHub occasionally truncates large responses under load; treat as a retryable 502.
+    throw new AppError("GitHub API request failed", 502, "GITHUB_API_ERROR");
+  }
   const errors = payload.errors ?? [];
   if (errors.some((error) => error.type === "RATE_LIMITED")) {
     throw rateLimited(secondsUntil(response.headers.get("x-ratelimit-reset")));

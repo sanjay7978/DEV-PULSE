@@ -146,6 +146,19 @@ export const apiErrorSchema = z.object({
   }),
 });
 
+/** Progress stages streamed by POST /api/analyze, in order. */
+export const ANALYSIS_STAGES = ["fetching", "detecting", "scoring", "insights"] as const;
+export const analysisStageSchema = z.enum(ANALYSIS_STAGES);
+
+/** One line of the NDJSON stream returned by POST /api/analyze on a cache miss. */
+export const analysisEventSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("stage"), stage: analysisStageSchema }),
+  z.object({ type: z.literal("result"), result: analysisResultSchema }),
+  z.object({ type: z.literal("error"), error: apiErrorSchema.shape.error }),
+]);
+
+export type AnalysisStage = z.infer<typeof analysisStageSchema>;
+export type AnalysisEvent = z.infer<typeof analysisEventSchema>;
 export type AnalyzeRequest = z.infer<typeof analyzeRequestSchema>;
 export type AnalysisResult = z.infer<typeof analysisResultSchema>;
 export type RecruiterInsights = z.infer<typeof recruiterInsightsSchema>;
