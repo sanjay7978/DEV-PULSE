@@ -1,6 +1,6 @@
 import { AppError } from "@/lib/errors";
 import type { ContributionDay, ProfileInput, RepoFiles, RepoInput, RootEntry } from "@/engine";
-import { githubGraphQL } from "./client";
+import { getAccountType, githubGraphQL } from "./client";
 
 /**
  * Fetches everything the engine needs in five GraphQL requests, in two rounds:
@@ -51,7 +51,6 @@ const PROFILE_QUERY = /* GraphQL */ `
         }
       }
     }
-    organization(login: $login) { login }
     rateLimit { cost remaining resetAt }
   }
 `;
@@ -87,7 +86,6 @@ interface ProfileQuery {
     following: { totalCount: number };
     repositories: { totalCount: number; nodes: Array<RepoNode | null> };
   } | null;
-  organization: { login: string } | null;
   rateLimit: { cost: number; remaining: number; resetAt: string } | null;
 }
 
@@ -245,12 +243,10 @@ export async function fetchGitHubProfile(username: string): Promise<FetchedProfi
   ]);
 
   if (!data.user) {
-    if (data.organization) {
-      throw new AppError(
-        `${data.organization.login} is an organization. DevPulse analyzes personal GitHub accounts.`,
-        422,
-        "GITHUB_ORGANIZATION",
-      );
+    // user(login:) is null for organizations too. Tell them apart with a REST call
+    // rather than a GraphQL organization field, which would require read:org.
+    if ((await getAccountType(username)) === "Organization") {
+      throw new AppError(`${username} is an organization. DevPulse analyzes personal GitHub accounts.`, 422, "GITHUB_ORGANIZATION");
     }
     throw new AppError("GitHub user was not found", 404, "GITHUB_USER_NOT_FOUND");
   }
