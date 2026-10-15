@@ -30,6 +30,13 @@ Enter a GitHub username and DevPulse produces a recruiter-ready report:
 
 Anyone can open the landing page and read a full sample report without signing in. Running new analyses requires Google sign-in. Every report gets a **shareable public URL** (`/report/<username>`) with a generated Open Graph preview image; report pages are `noindex`, because they are automated assessments of real people.
 
+**For hiring workflows** (signed in):
+- **Role-specific scoring.** Re-weight any report for Frontend, Backend, or ML/AI in one click. It runs in the browser from the stored evidence, with no refetch, and the choice is kept in share links (`?role=backend`).
+- **Side-by-side comparison** of two developers (`/compare?a=&b=`) under the same role weighting: component table, shared vs unique code-backed technologies, cited strengths.
+- **Interview questions** generated per report: strength questions about specific repositories the person wrote, plus neutral questions about areas with limited public evidence, each with what a strong answer shows. Grounded like the insights; cached per report.
+- **Analysis history** on the dashboard; reopening a report is instant and free (served from the cache).
+- **PDF export** via the browser's "Save as PDF", with a dedicated print stylesheet (light, evidence expanded, no navigation) and no PDF library.
+
 **UX details:** analysis progress is streamed from the server as real stages (fetching → detecting → scoring → insights), not a fake timer. Light and dark themes with no flash on load. Responsive down to 320 px. Specific states for user not found, organization accounts, rate limits, expired sessions, and profiles with no original repos. Axe (WCAG 2 A/AA + best practices) reports zero violations on the landing, dashboard, and report pages in both themes.
 
 ## Architecture
@@ -55,17 +62,19 @@ Browser ──► POST /api/analyze          (cache miss → NDJSON stream of st
 
 | Path | Responsibility |
 |---|---|
-| `src/engine/` | **Pure scoring engine**: no Next, Prisma, or network imports. `analyzeProfile(profile, now)` |
+| `src/engine/` | **Pure scoring engine**: no Next, Prisma, or network imports. `analyzeProfile(profile, now)`, `scoreForRole(result, role)` |
 | `src/services/github/` | GraphQL client and profile fetcher (produces the engine's `ProfileInput`) |
 | `src/services/ai/` | LLM providers, prompt construction, output validation, grounding filter, fallback chain |
 | `src/services/analysis.ts` | The pipeline (GitHub → engine → AI), free of HTTP/DB so the eval script reuses it |
 | `src/app/api/` | Route handlers: `analyze` (streams NDJSON progress), `auth/login`, `auth/callback`, `auth/logout` |
 | `src/app/report/[username]/` | Public share page and its dynamic Open Graph image (`next/og`) |
+| `src/app/compare/` | Side-by-side comparison |
+| `src/app/api/interview-questions/`, `src/app/api/history/` | Interview questions (grounded LLM + cache) and history removal |
 | `src/components/report/` | The report UI (gauge, evidence breakdown, cited insights, radar), shared by dashboard, share page, and landing demo |
 | `src/demo/demo-report.json` | Static sample report for the landing page (`npm run demo:generate`) |
 | `src/lib/` | Auth/sessions, rate limiter, analysis cache, env validation, shared API schemas |
 | `scripts/eval-insights.mts` | Eval harness for the AI layer |
-| `prisma/` | Schema and migrations (`User`, `Session`, `RateLimitBucket`, `Analysis`) |
+| `prisma/` | Schema and migrations (`User`, `Session`, `RateLimitBucket`, `Analysis`, `AnalysisHistory`, `InterviewQuestionSet`) |
 
 ## How scoring works
 
@@ -89,6 +98,15 @@ Five capped categories sum to 100. Each category is a set of signals; each signa
 - Count-based signals saturate: 50 copies of a good repo score within 3 points of 4 copies.
 - Stars are not scored, so they can't be farmed.
 - Results are deterministic and independent of input order; the scoring version is stamped on every report and keys the cache.
+
+**Role weighting.** The default ("General") weights are shown above. Role presets keep each category's achieved fraction and re-weight it, and add a **stack fit** component (coverage of the role's technology areas):
+
+| Role | Quality | Complexity | Diversity | Activity | Practices | Stack fit (areas) |
+|---|---:|---:|---:|---:|---:|---|
+| General | 30 | 25 | 20 | 15 | 10 | — |
+| Frontend | 25 | 15 | 10 | 15 | 15 | 20 (frontend, testing) |
+| Backend | 20 | 25 | 10 | 15 | 10 | 20 (backend, database, DevOps) |
+| ML / AI | 20 | 15 | 10 | 15 | 10 | 30 (AI/ML) |
 
 **Known limitations.**
 
@@ -201,7 +219,7 @@ With no LLM key configured, the app still works and produces rule-based insights
 - [x] Cached analyses in Postgres
 - [x] Citation-checked AI insights and an eval harness
 - [x] Landing page with a public sample report, streamed progress, shareable report URLs with OG images, light/dark mode, accessibility pass
-- [ ] Analysis history, side-by-side comparison, interview questions, PDF export, role-specific weights
+- [x] Analysis history, side-by-side comparison, interview questions, PDF export, role-specific weights
 - [ ] Playwright e2e tests, CI, structured logging
 
 ## Author
