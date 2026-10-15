@@ -1,4 +1,5 @@
 import type { TechCategory } from "@/engine";
+import { topProgrammingLanguages } from "@/lib/languages";
 import type { CitedStrength, RecruiterInsights } from "@/types";
 import type { InsightsInput } from "./types";
 
@@ -38,9 +39,7 @@ export function ruleBasedStrengths({ engine }: InsightsInput): CitedStrength[] {
     return engine.topRepos.filter((repo) => repos.includes(repo)).slice(0, 3);
   };
 
-  const languages = Object.keys(engine.languageShare).filter((language) =>
-    engine.technologies.some((technology) => technology.name === language),
-  ).slice(0, 3);
+  const languages = topProgrammingLanguages(engine);
 
   const covered = (Object.keys(LABELS) as TechCategory[])
     .map((category) => ({ category, names: engine.techByCategory[category] }))
@@ -60,9 +59,7 @@ export function buildRuleBasedInsights(input: InsightsInput): RuleBasedInsights 
   const covered = (Object.keys(LABELS) as TechCategory[]).filter((category) => engine.techByCategory[category].length > 0);
   const uncovered = (Object.keys(LABELS) as TechCategory[]).filter((category) => engine.techByCategory[category].length === 0);
   // Programming languages only (markup like HTML/CSS/EJS isn't a "language" technology).
-  const topLanguages = Object.keys(engine.languageShare)
-    .filter((language) => engine.technologies.some((technology) => technology.name === language))
-    .slice(0, 3);
+  const topLanguages = topProgrammingLanguages(engine);
   const original = engine.repoStats.original;
 
   const languagePhrase = topLanguages.length > 0 ? `, mostly in ${topLanguages.join(", ")}` : "";

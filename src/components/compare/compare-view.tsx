@@ -8,6 +8,7 @@ import type { AnalysisResult } from "@/types";
 import { ScoreGauge, scoreBand } from "@/components/report/score-gauge";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { topProgrammingLanguages } from "@/lib/languages";
 import { cn } from "@/lib/utils";
 
 function strongTech(result: AnalysisResult): Set<string> {
@@ -70,7 +71,7 @@ export function CompareView({ a, b }: { a: AnalysisResult; b: AnalysisResult }) 
             <ScoreGauge score={scores[index].score} size={140} />
             <p className="text-sm font-medium">{scoreBand(scores[index].score)}</p>
             <p className="text-xs text-muted-foreground">
-              {person.repoStats.original} original repos · {Object.keys(person.languageShare).slice(0, 3).join(", ") || "no languages"}
+              {person.repoStats.original} original repos · {topProgrammingLanguages(person).join(", ") || "no languages"}
             </p>
           </Card>
         ))}

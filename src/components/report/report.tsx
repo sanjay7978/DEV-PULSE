@@ -5,7 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { ScoreBreakdown } from "./score-breakdown";
 import type { RoleId } from "@/engine/roles";
+import { sortedLanguages } from "@/lib/languages";
 import { InterviewQuestions } from "./interview-questions";
+import { PrintButton } from "./print-button";
 import { ScorePanel } from "./score-panel";
 import { ShareButton } from "./share-button";
 import { LazySkillRadar } from "./lazy-skill-radar";
@@ -81,7 +83,7 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
   const Name = headingLevel;
   const Section = headingLevel === "h1" ? "h2" : "h3";
   const Sub = headingLevel === "h1" ? "h3" : "h4";
-  const languages = Object.entries(result.languageShare).filter(([, share]) => share >= 1).slice(0, 6);
+  const languages = sortedLanguages(result.languageShare).filter(([, share]) => share >= 1).slice(0, 6);
   const mentionedOnly = result.technologies.filter((technology) => technology.strength === "weak");
   const techGroups = (Object.entries(result.techByCategory) as Array<[keyof AnalysisResult["techByCategory"], string[]]>).filter(
     ([, names]) => names.length > 0,
@@ -149,11 +151,10 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
               </span>
               <span aria-hidden="true">·</span>
               <span>Scoring v{result.scoring.version}</span>
-              {shareable && (
-                <span className="ml-auto">
-                  <ShareButton path={`/report/${profile.username.toLowerCase()}`} />
-                </span>
-              )}
+              <span className="ml-auto flex gap-2" data-print-hide>
+                <PrintButton fileName={`DevPulse report - ${profile.name ?? profile.username}`} />
+                {shareable && <ShareButton path={`/report/${profile.username.toLowerCase()}`} />}
+              </span>
             </div>
           </div>
 
@@ -184,7 +185,7 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
 
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         {/* 01 — Insights */}
-        <Card className="p-6 sm:p-8">
+        <Card className="p-6 sm:p-8" data-print-avoid-break>
           <SectionLabel as={Section} index="01">Insights</SectionLabel>
 
           <Sub className="text-sm font-semibold">Demonstrated strengths</Sub>
@@ -251,7 +252,7 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
         </Card>
 
         {/* 02 — Score evidence */}
-        <Card className="p-6">
+        <Card className="p-6" data-print-avoid-break>
           <SectionLabel as={Section} index="02">How the score was built</SectionLabel>
           <ScoreBreakdown categories={result.scoring.categories} owner={owner} />
         </Card>
@@ -259,7 +260,7 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
 
       <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
         {/* 03 — Skills */}
-        <Card className="p-6">
+        <Card className="p-6" data-print-avoid-break>
           <SectionLabel as={Section} index="03">Skill coverage</SectionLabel>
           <LazySkillRadar coverage={result.skillCoverage} />
           <p className="text-xs text-muted-foreground">Code-backed technologies per area; four or more counts as full coverage.</p>
@@ -287,7 +288,7 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
         </Card>
 
         {/* 04 — Repositories */}
-        <Card className="p-6 sm:p-8">
+        <Card className="p-6 sm:p-8" data-print-avoid-break>
           <SectionLabel as={Section} index="04">Top repositories</SectionLabel>
           <p className="-mt-2 mb-4 text-xs text-muted-foreground">Ranked by how much evidence each contributes, not by recency or stars.</p>
           {result.repositories.length > 0 ? (
@@ -339,7 +340,7 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
       </div>
 
       {/* 05 — Technology stack */}
-      <Card className="p-6 sm:p-8">
+      <Card className="p-6 sm:p-8" data-print-avoid-break>
         <SectionLabel as={Section} index="05">Technology stack</SectionLabel>
         {techGroups.length > 0 ? (
           <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -368,7 +369,7 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
       </Card>
 
       {interviewQuestions && (
-        <Card className="p-6 sm:p-8">
+        <Card className="p-6 sm:p-8" data-print-avoid-break>
           <InterviewQuestions username={profile.username} owner={owner} headingLevel={Section} />
         </Card>
       )}
