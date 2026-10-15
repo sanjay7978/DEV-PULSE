@@ -12,7 +12,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "eval": "tsx --tsconfig tsconfig.json scripts/eval-insights.mts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

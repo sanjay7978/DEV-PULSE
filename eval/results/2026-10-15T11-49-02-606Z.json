@@ -1,0 +1,151 @@
+{
+  "summary": {
+    "profiles": 8,
+    "completed": 8,
+    "schemaValidRate": 1,
+    "profilesWithInvalidCitations": 0,
+    "profilesWithHallucinatedTech": 0,
+    "totalHallucinatedTech": 0,
+    "strengthsDroppedRate": 0,
+    "leaksInFinalOutput": 0,
+    "medianLatencyMs": 14093
+  },
+  "rows": [
+    {
+      "username": "octocat",
+      "ok": true,
+      "score": 5,
+      "source": "gemini",
+      "schemaValid": true,
+      "attempts": [
+        "gemini:ok"
+      ],
+      "strengthsFromModel": 2,
+      "strengthsKept": 2,
+      "invalidCitations": [],
+      "hallucinatedTechnologies": [],
+      "sentencesRemoved": 0,
+      "leaks": [],
+      "latencyMs": 6012
+    },
+    {
+      "username": "torvalds",
+      "ok": true,
+      "score": 39,
+      "source": "gemini",
+      "schemaValid": true,
+      "attempts": [
+        "gemini:ok"
+      ],
+      "strengthsFromModel": 4,
+      "strengthsKept": 4,
+      "invalidCitations": [],
+      "hallucinatedTechnologies": [],
+      "sentencesRemoved": 0,
+      "leaks": [],
+      "latencyMs": 28279
+    },
+    {
+      "username": "gaearon",
+      "ok": true,
+      "score": 73,
+      "source": "gemini",
+      "schemaValid": true,
+      "attempts": [
+        "gemini:ok"
+      ],
+      "strengthsFromModel": 5,
+      "strengthsKept": 5,
+      "invalidCitations": [],
+      "hallucinatedTechnologies": [],
+      "sentencesRemoved": 0,
+      "leaks": [],
+      "latencyMs": 14072
+    },
+    {
+      "username": "sindresorhus",
+      "ok": true,
+      "score": 73,
+      "source": "gemini",
+      "schemaValid": true,
+      "attempts": [
+        "gemini:ok"
+      ],
+      "strengthsFromModel": 5,
+      "strengthsKept": 5,
+      "invalidCitations": [],
+      "hallucinatedTechnologies": [],
+      "sentencesRemoved": 0,
+      "leaks": [],
+      "latencyMs": 13497
+    },
+    {
+      "username": "karpathy",
+      "ok": true,
+      "score": 80,
+      "source": "gemini",
+      "schemaValid": true,
+      "attempts": [
+        "gemini:ok"
+      ],
+      "strengthsFromModel": 5,
+      "strengthsKept": 5,
+      "invalidCitations": [],
+      "hallucinatedTechnologies": [],
+      "sentencesRemoved": 0,
+      "leaks": [],
+      "latencyMs": 9925
+    },
+    {
+      "username": "yyx990803",
+      "ok": true,
+      "score": 58,
+      "source": "gemini",
+      "schemaValid": true,
+      "attempts": [
+        "gemini:ok"
+      ],
+      "strengthsFromModel": 5,
+      "strengthsKept": 5,
+      "invalidCitations": [],
+      "hallucinatedTechnologies": [],
+      "sentencesRemoved": 0,
+      "leaks": [],
+      "latencyMs": 14093
+    },
+    {
+      "username": "rasbt",
+      "ok": true,
+      "score": 69,
+      "source": "gemini",
+      "schemaValid": true,
+      "attempts": [
+        "gemini:ok"
+      ],
+      "strengthsFromModel": 5,
+      "strengthsKept": 5,
+      "invalidCitations": [],
+      "hallucinatedTechnologies": [],
+      "sentencesRemoved": 0,
+      "leaks": [],
+      "latencyMs": 14475
+    },
+    {
+      "username": "kentcdodds",
+      "ok": true,
+      "score": 79,
+      "source": "gemini",
+      "schemaValid": true,
+      "attempts": [
+        "gemini:ok"
+      ],
+      "strengthsFromModel": 5,
+      "strengthsKept": 5,
+      "invalidCitations": [],
+      "hallucinatedTechnologies": [],
+      "sentencesRemoved": 0,
+      "leaks": [],
+      "latencyMs": 16520
+    }
+  ]
+}
