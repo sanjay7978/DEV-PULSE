@@ -1,18 +1,17 @@
 "use client";
 
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from "recharts";
-import type { TechnologyCategories } from "@/types";
-import { getSkillCoverageData } from "@/lib/skill-coverage";
+import type { AnalysisResult } from "@/types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-export function SkillVisualization({ categories }: { categories: TechnologyCategories }) {
-  const data = getSkillCoverageData(categories);
+export function SkillVisualization({ coverage }: { coverage: AnalysisResult["skillCoverage"] }) {
+  const data = coverage.map(({ label, value }) => ({ category: label, value }));
 
   return (
     <Card className="h-full">
       <CardHeader className="border-b border-border">
-        <CardTitle>Skill diversity</CardTitle>
-        <CardDescription>Relative technical coverage across core engineering categories.</CardDescription>
+        <CardTitle>Skill coverage</CardTitle>
+        <CardDescription>Code-backed technologies per area. Four or more in an area counts as full coverage.</CardDescription>
       </CardHeader>
       <CardContent className="pt-4 sm:pt-5">
         <div className="h-64 sm:h-72">

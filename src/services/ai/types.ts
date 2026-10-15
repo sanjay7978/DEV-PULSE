@@ -1,11 +1,8 @@
-import type { DeveloperScore, GitHubProfileData, TechnologyProfile } from "@/types";
-import type { SkillCoverageDatum } from "@/lib/skill-coverage";
+import type { EngineResult, ProfileInput } from "@/engine";
 
 export interface InsightsInput {
-  github: GitHubProfileData;
-  technologyProfile: TechnologyProfile;
-  developerScore: DeveloperScore;
-  skillCoverage: SkillCoverageDatum[];
+  profile: ProfileInput;
+  engine: EngineResult;
 }
 
 export interface LlmRequest {

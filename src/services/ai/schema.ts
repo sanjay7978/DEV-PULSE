@@ -9,10 +9,13 @@ const list = (maxItems: number, maxLength: number) =>
     .array(z.string())
     .transform((items) => items.map((item) => item.trim()).filter(Boolean).map((item) => item.slice(0, maxLength)).slice(0, maxItems));
 
+/** Raw LLM output, before grounding checks. */
 export const aiInsightsSchema = z.object({
   summary: text(1_200),
   experienceLevel: experienceLevelSchema,
-  strengths: list(5, 200),
+  strengths: z
+    .array(z.object({ claim: text(220), repos: z.array(z.string()).default([]) }))
+    .transform((items) => items.slice(0, 5)),
   limitedEvidence: list(4, 200),
   projectInsights: text(1_500),
   recommendedRoles: list(4, 80),
@@ -27,7 +30,17 @@ export const geminiResponseSchema = {
   properties: {
     summary: { type: "STRING" },
     experienceLevel: { type: "STRING", enum: experienceLevelSchema.options },
-    strengths: { type: "ARRAY", minItems: 1, maxItems: 5, items: { type: "STRING" } },
+    strengths: {
+      type: "ARRAY",
+      minItems: 1,
+      maxItems: 5,
+      items: {
+        type: "OBJECT",
+        properties: { claim: { type: "STRING" }, repos: { type: "ARRAY", minItems: 1, maxItems: 3, items: { type: "STRING" } } },
+        required: ["claim", "repos"],
+        propertyOrdering: ["claim", "repos"],
+      },
+    },
     limitedEvidence: { type: "ARRAY", maxItems: 4, items: { type: "STRING" } },
     projectInsights: { type: "STRING" },
     recommendedRoles: { type: "ARRAY", maxItems: 4, items: { type: "STRING" } },

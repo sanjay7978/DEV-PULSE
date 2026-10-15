@@ -28,20 +28,46 @@ export const technologyCategoriesSchema = z.object({
   testing: technologyListSchema,
 });
 
-export const scoreBreakdownSchema = z.object({
-  repositoryQuality: z.number(),
-  projectComplexity: z.number(),
-  skillDiversity: z.number(),
-  activity: z.number(),
-  engineeringPractices: z.number(),
-});
-
 export const experienceLevelSchema = z.enum(["Beginner", "Intermediate", "Advanced", "Expert"]);
 
 export const insightsSourceSchema = z.enum(["gemini", "openrouter", "rules"]);
 
+export const scoreCategoryIdSchema = z.enum([
+  "repositoryQuality",
+  "projectComplexity",
+  "skillDiversity",
+  "activity",
+  "engineeringPractices",
+]);
+
+const evidenceSchema = z.object({ repo: z.string(), detail: z.string() });
+
+export const categoryScoreSchema = z.object({
+  id: scoreCategoryIdSchema,
+  label: z.string(),
+  score: z.number(),
+  max: z.number(),
+  signals: z.array(
+    z.object({
+      id: z.string(),
+      label: z.string(),
+      points: z.number(),
+      maxPoints: z.number(),
+      evidence: z.array(evidenceSchema),
+    }),
+  ),
+});
+
+export const repoClassificationSchema = z.enum(["original", "tutorial", "low-authorship", "fork", "empty"]);
+
+export const citedStrengthSchema = z.object({
+  text: z.string(),
+  /** Repositories that support the claim; always names of the analyzed user's repos. */
+  repos: z.array(z.string()),
+});
+
 export const recruiterInsightsSchema = z.object({
-  strengths: z.array(z.string()),
+  strengths: z.array(citedStrengthSchema),
   limitedEvidence: z.array(z.string()),
   projectInsights: z.string(),
   recommendedRoles: z.array(z.string()),
@@ -53,31 +79,62 @@ export const analysisResultSchema = z.object({
     name: z.string().nullable(),
     username: z.string(),
     avatarUrl: z.string().url(),
+    url: z.string().url(),
     bio: z.string().nullable(),
     followers: z.number(),
     following: z.number(),
     publicRepos: z.number(),
   }),
+  score: z.number().min(0).max(100),
+  scoring: z.object({
+    version: z.string(),
+    categories: z.array(categoryScoreSchema),
+  }),
+  technologies: z.array(
+    z.object({
+      name: z.string(),
+      category: z.enum(["frontend", "backend", "database", "devops", "ai", "testing", "language"]),
+      strength: z.enum(["strong", "weak"]),
+      repos: z.array(z.string()),
+    }),
+  ),
+  techByCategory: technologyCategoriesSchema,
+  languageShare: z.record(z.number()),
+  skillCoverage: z.array(z.object({ category: z.string(), label: z.string(), value: z.number() })),
+  repoStats: z.object({
+    total: z.number(),
+    original: z.number(),
+    tutorial: z.number(),
+    lowAuthorship: z.number(),
+    forks: z.number(),
+    empty: z.number(),
+  }),
+  /** Highest-evidence repositories, best first. */
   repositories: z.array(
     z.object({
       name: z.string(),
+      url: z.string().url(),
       description: z.string().nullable(),
       language: z.string().nullable(),
       stars: z.number(),
       forks: z.number(),
-      url: z.string().url(),
+      classification: repoClassificationSchema,
+      weight: z.number(),
+      reasons: z.array(z.string()),
+      technologies: z.array(z.string()),
     }),
   ),
-  technologies: z.array(z.string()),
-  categories: technologyCategoriesSchema,
   summary: z.string(),
   experienceLevel: z.union([experienceLevelSchema, z.literal("Unavailable")]),
   /** Where the narrative insights came from. "rules" = deterministic, no LLM. */
   insightsSource: insightsSourceSchema,
   aiInsightsAvailable: z.boolean(),
-  score: z.number().min(0).max(100),
-  breakdown: scoreBreakdownSchema,
   insights: recruiterInsightsSchema,
+  meta: z.object({
+    analyzedAt: z.string(),
+    cached: z.boolean(),
+    scoringVersion: z.string(),
+  }),
 });
 
 export const apiErrorSchema = z.object({
@@ -92,6 +149,8 @@ export const apiErrorSchema = z.object({
 export type AnalyzeRequest = z.infer<typeof analyzeRequestSchema>;
 export type AnalysisResult = z.infer<typeof analysisResultSchema>;
 export type RecruiterInsights = z.infer<typeof recruiterInsightsSchema>;
+export type CitedStrength = z.infer<typeof citedStrengthSchema>;
+export type CategoryScoreDto = z.infer<typeof categoryScoreSchema>;
 export type ExperienceLevel = z.infer<typeof experienceLevelSchema>;
 export type InsightsSource = z.infer<typeof insightsSourceSchema>;
 export type ApiErrorResponse = z.infer<typeof apiErrorSchema>;

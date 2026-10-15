@@ -23,6 +23,9 @@ export function createGeminiProvider(apiKey: string, model: string): LlmProvider
               temperature: 0.2,
               responseMimeType: "application/json",
               responseSchema: geminiResponseSchema,
+              // Summarizing pre-computed facts doesn't benefit from "thinking"; disabling
+              // it on Flash models cuts latency from ~10 s to a few seconds.
+              ...(/flash/i.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
             },
           }),
           signal,

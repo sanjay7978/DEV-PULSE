@@ -3,7 +3,8 @@ import type { ExperienceLevel, InsightsSource, RecruiterInsights } from "@/types
 import { createGeminiProvider } from "./gemini";
 import { createOpenRouterProvider } from "./openrouter";
 import { buildUserPrompt, SYSTEM_PROMPT } from "./prompt";
-import { buildRuleBasedInsights } from "./rules";
+import { groundInsights, type GroundingReport } from "./grounding";
+import { buildRuleBasedInsights, ruleBasedStrengths } from "./rules";
 import { parseInsights } from "./schema";
 import { type InsightsInput, type LlmProvider, ProviderError } from "./types";
 
@@ -15,6 +16,7 @@ export interface InsightsOutcome {
   experienceLevel: ExperienceLevel | "Unavailable";
   insights: RecruiterInsights;
   attempts: AttemptLog[];
+  grounding?: GroundingReport;
 }
 
 interface AttemptLog {
@@ -82,8 +84,20 @@ export async function generateInsights(
           outputTokens: response.usage.outputTokens,
         });
 
-        const { summary, experienceLevel, ...insights } = parsed;
-        return { source: provider.name, summary, experienceLevel, insights, attempts };
+        const grounded = groundInsights(parsed, input.engine);
+        // If grounding removed most strengths, top up with rule-based ones (which cite repos by construction).
+        const strengths =
+          grounded.insights.strengths.length >= 2
+            ? grounded.insights.strengths
+            : [...grounded.insights.strengths, ...ruleBasedStrengths(input)].slice(0, 5);
+        return {
+          source: provider.name,
+          summary: grounded.summary || buildRuleBasedInsights(input).summary,
+          experienceLevel: parsed.experienceLevel,
+          insights: { ...grounded.insights, strengths },
+          attempts,
+          grounding: grounded.report,
+        };
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         attempts.push({ provider: provider.name, ok: false, latencyMs: Date.now() - started, error: message });

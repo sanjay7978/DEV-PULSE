@@ -46,3 +46,17 @@ model RateLimitBucket {
   @@id([key, windowStart])
   @@index([expiresAt])
 }
+
+/// Cached analysis result, keyed by lowercase username and scoring version so
+/// a scoring change invalidates old entries automatically.
+model Analysis {
+  id             String   @id @default(cuid())
+  username       String
+  scoringVersion String
+  result         Json
+  createdAt      DateTime @default(now())
+  expiresAt      DateTime
+
+  @@unique([username, scoringVersion])
+  @@index([expiresAt])
+}

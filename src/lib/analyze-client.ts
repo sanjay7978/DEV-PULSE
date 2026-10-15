@@ -20,6 +20,7 @@ function formatWait(seconds: number | undefined): string {
 const FRIENDLY_MESSAGES: Partial<Record<ErrorCode, (retryAfter?: number) => string>> = {
   UNAUTHORIZED: () => "Your session has expired. Please sign in again.",
   GITHUB_USER_NOT_FOUND: () => "No GitHub account exists with that username.",
+  SERVICE_UNAVAILABLE: () => "Analysis is temporarily unavailable. Please try again later.",
   RATE_LIMITED: (retryAfter) => `You've reached the analysis limit. Try again ${formatWait(retryAfter)}.`,
   GITHUB_RATE_LIMITED: (retryAfter) => `GitHub's API limit was reached. Try again ${formatWait(retryAfter)}.`,
   GITHUB_TIMEOUT: () => "GitHub took too long to respond. Please try again.",
