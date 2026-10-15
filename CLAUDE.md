@@ -11,25 +11,30 @@ npm run dev          # dev server on :3000
 npm run typecheck    # tsc --noEmit
 npm run lint         # eslint, --max-warnings=0
 npm run build        # next build
+npm test             # vitest run (unit tests, no network)
+npm run eval         # AI insights eval against real profiles (needs GITHUB_TOKEN + an LLM key)
 npm run db:migrate   # prisma migrate dev (creates + applies migrations)
 npm run db:deploy    # prisma migrate deploy (production)
 ```
-Run typecheck, lint, and build before every commit.
+Run typecheck, lint, test, and build before every commit.
 
 ## Layout
-- `src/app/api/analyze/route.ts`: the main pipeline: origin check → session → rate limit → zod parse → GitHub fetch → technology detection → score → AI insights → response validated against `analysisResultSchema`.
+- `src/engine/`: **pure scoring engine**. No imports from Next, Prisma, `@/lib`, or the network; keep it that way. `analyzeProfile(profile, now)` is deterministic: `facts.ts` (manifests, README structure, tests/CI/typing) → `classify.ts` (repo weights + reasons) → `technology.ts` (strong vs weak evidence) → `scoring.ts` (5 categories, signals, evidence) → `grounding.ts` (tech vocabulary for LLM checks). `rules.ts` is the technology table. **Bump `SCORING_VERSION` in `index.ts` whenever results change**; it keys the cache. Tests and fixtures live in `src/engine/__tests__/`.
+- `src/app/api/analyze/route.ts`: origin check → session → zod parse → cache lookup (hits skip the rate limit) → rate limit → `runAnalysis` → validate → cache store.
+- `src/services/analysis.ts`: `runAnalysis(username, { aiAllowed })`: GitHub → engine → AI, returning the `AnalysisResult`. No HTTP/DB, so `scripts/eval-insights.mts` reuses it.
+- `src/services/github/`: GraphQL only (`GITHUB_TOKEN` required). `profile.ts` makes 5 requests: profile + 100 repos ∥ calendar, then 3 detail batches (root tree, README, manifests, workflows, authored-commit counts) for the top 24 repos. A detail batch that times out is retried without commit history.
+- `src/lib/analysis-cache.ts`: `Analysis` table keyed by (lowercase username, scoring version). AI results live 24 h, rule-based results 1 h. Cached rows are re-validated with zod before being served.
 - `src/app/api/auth/{login,callback,logout}`: Google OAuth with state + PKCE cookies (`src/lib/google-oauth.ts`). Logout is POST-only.
 - `src/lib/auth.ts`: DB sessions. The cookie holds a 32-byte base64url token; the DB stores only its SHA-256 hash (`Session.tokenHash`). Use `getSessionUser()` / `requireSessionUser()`; there is no middleware.
 - `src/lib/rate-limit.ts`: Postgres fixed-window limiter (`RateLimitBucket`, atomic `INSERT … ON CONFLICT`). Never use in-memory limiters: they don't work on serverless.
-- `src/lib/env.ts`: zod-validated env, split into `getAuthEnv / getGitHubEnv / getAiEnv / getRateLimitEnv` so one missing key only breaks its own feature. Every new env var goes here **and** in `.env.example`.
+- `src/lib/env.ts`: zod-validated env, split into `getAuthEnv / getGitHubEnv / getAiEnv / getRateLimitEnv / getCacheEnv` so one missing key only breaks its own feature. Every new env var goes here **and** in `.env.example`.
 - `src/lib/schemas.ts`: the API wire contract (request + response zod schemas). Types are inferred from it, and both server and client validate against it.
 - `src/lib/errors.ts` + `src/lib/api.ts`: `AppError` (user-safe message, `ErrorCode`, status) and `errorResponse()` / `jsonError()`. Unknown errors are logged, never echoed.
-- `src/services/github.service.ts`: GitHub REST. Rate-limit errors always propagate; other per-repo failures degrade to empty data.
-- `src/services/technology.service.ts`, `src/services/scoring.service.ts`: deterministic detection and scoring (weights 30/25/20/15/10).
-- `src/services/ai/`: `LlmProvider` interface, `gemini.ts`, `openrouter.ts`, `prompt.ts` (system prompt + sanitized `<untrusted_profile_data>` block), `schema.ts` (zod output validation), `rules.ts` (deterministic fallback), `index.ts` (fallback chain with a 25 s budget).
+- `src/services/ai/`: `LlmProvider` interface, `gemini.ts`, `openrouter.ts`, `prompt.ts` (system prompt + trusted facts + sanitized `<untrusted_profile_data>` block), `schema.ts` (zod output validation; strengths are `{ claim, repos[] }`), `grounding.ts` (drops strengths citing invalid repos or undetected tech, removes ungrounded sentences), `rules.ts` (deterministic fallback), `index.ts` (fallback chain with a 25 s budget).
 
 ## Conventions
-- Validate every external input (request bodies, LLM output, env) with zod; never `as`-cast untrusted JSON.
+- Validate every external input (request bodies, LLM output, env, cached JSON) with zod; never `as`-cast untrusted JSON.
+- Score signals must come from structure (dependencies, file listings, metadata, the calendar), never keywords in prose. Every awarded point needs evidence; add a unit test for any new signal, including an adversarial one.
 - Anything a GitHub user can write is untrusted LLM input: sanitize it and keep it out of the system prompt.
 - Route handlers: `export const runtime = "nodejs"`, wrap the body in try/catch → `errorResponse(error)`.
 - Server-only modules (`env`, `prisma`, `auth`, services) must never be imported from client components.
@@ -41,8 +46,8 @@ Migrations live in `prisma/migrations`. Change `schema.prisma`, then `npm run db
 
 ## Local testing tips
 - A throwaway Postgres: `docker run -d --rm --name devpulse-pg -e POSTGRES_PASSWORD=devpulse -e POSTGRES_DB=devpulse -p 55432:5432 postgres:16-alpine`, then point `DATABASE_URL`/`DIRECT_URL` at it and run `npx prisma migrate deploy`.
-- Without `GITHUB_TOKEN`, GitHub allows 60 requests/hour. One analysis uses roughly 2 + (repo count) + 20 requests.
+- `GITHUB_TOKEN` is required (GraphQL). Locally, `GITHUB_TOKEN=$(gh auth token) npm run dev` works if the GitHub CLI is logged in.
 - Without any LLM key, insights come from `rules.ts` (`insightsSource: "rules"`).
 
 ## Roadmap status
-Phase 2 (security, correctness, honesty) is done. Next: Phase 3, a pure `src/engine/` scoring module with evidence and Vitest tests, GitHub GraphQL, a Postgres analysis cache, citation-checked prompts, and an eval script. Then Phase 4 (UX, share URLs, OG images), Phase 5 (history, compare, interview questions, PDF, role weights), and Phase 6 (tests, CI, structured logging, final README).
+Done: Phase 2 (security, correctness, honesty) and Phase 3 (engine, GraphQL, cache, grounded prompts, eval). Next: Phase 4 (landing page with a public demo report, staged/streamed progress, shareable report URLs + OG images, light/dark mode, accessibility, empty/error states). Then Phase 5 (history, compare, interview questions, PDF, role weights) and Phase 6 (Playwright, CI, structured logging, final README).
