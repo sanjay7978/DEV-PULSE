@@ -86,7 +86,9 @@ export function Analyzer({ initialHistory = [] }: { initialHistory?: HistoryEntr
     setInput(username);
     setState({ status: "loading", username, stage: null });
     // Keep the URL shareable within the dashboard (refresh re-opens the cached report).
-    window.history.replaceState(null, "", `/dashboard?u=${encodeURIComponent(username)}`);
+    const url = new URL(window.location.href);
+    url.searchParams.set("u", username);
+    window.history.replaceState(null, "", url); // keeps ?role= if present
 
     try {
       const result = await requestAnalysis(username, (stage) =>
