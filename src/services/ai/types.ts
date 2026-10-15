@@ -1,0 +1,60 @@
+import type { DeveloperScore, GitHubProfileData, TechnologyProfile } from "@/types";
+import type { SkillCoverageDatum } from "@/lib/skill-coverage";
+
+export interface InsightsInput {
+  github: GitHubProfileData;
+  technologyProfile: TechnologyProfile;
+  developerScore: DeveloperScore;
+  skillCoverage: SkillCoverageDatum[];
+}
+
+export interface LlmRequest {
+  system: string;
+  user: string;
+  signal: AbortSignal;
+}
+
+export interface LlmUsage {
+  inputTokens?: number;
+  outputTokens?: number;
+}
+
+export interface LlmResponse {
+  text: string;
+  model: string;
+  usage: LlmUsage;
+}
+
+export interface LlmProvider {
+  name: "gemini" | "openrouter";
+  generate(request: LlmRequest): Promise<LlmResponse>;
+}
+
+/** Thrown by providers. `retryable` is true for 429, 5xx, and timeouts. */
+export class ProviderError extends Error {
+  constructor(
+    message: string,
+    public readonly retryable: boolean,
+    public readonly status?: number,
+  ) {
+    super(message);
+    this.name = "ProviderError";
+  }
+}
+
+export async function providerFetch(url: string, init: RequestInit, provider: string): Promise<Response> {
+  let response: Response;
+  try {
+    response = await fetch(url, init);
+  } catch (error) {
+    const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    throw new ProviderError(`${provider} ${timedOut ? "timed out" : "unreachable"}`, true);
+  }
+  if (!response.ok) {
+    // Drain the body without echoing it: provider error bodies can contain request details.
+    await response.text().catch(() => undefined);
+    const retryable = response.status === 429 || response.status >= 500;
+    throw new ProviderError(`${provider} returned HTTP ${response.status}`, retryable, response.status);
+  }
+  return response;
+}

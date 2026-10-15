@@ -1,0 +1,47 @@
+import { geminiResponseSchema } from "./schema";
+import { type LlmProvider, ProviderError, providerFetch } from "./types";
+
+interface GeminiPayload {
+  candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>;
+  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+}
+
+export function createGeminiProvider(apiKey: string, model: string): LlmProvider {
+  return {
+    name: "gemini",
+    async generate({ system, user, signal }) {
+      const response = await providerFetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: "POST",
+          // Key in a header, not the query string, so it never lands in URL logs.
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents: [{ role: "user", parts: [{ text: user }] }],
+            generationConfig: {
+              temperature: 0.2,
+              responseMimeType: "application/json",
+              responseSchema: geminiResponseSchema,
+            },
+          }),
+          signal,
+        },
+        "Gemini",
+      );
+
+      const payload = (await response.json()) as GeminiPayload;
+      const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("");
+      if (!text) throw new ProviderError("Gemini returned an empty response", false);
+
+      return {
+        text,
+        model,
+        usage: {
+          inputTokens: payload.usageMetadata?.promptTokenCount,
+          outputTokens: payload.usageMetadata?.candidatesTokenCount,
+        },
+      };
+    },
+  };
+}

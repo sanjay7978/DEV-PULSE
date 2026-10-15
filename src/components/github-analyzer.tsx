@@ -2,7 +2,8 @@
 
 import { FormEvent, useState } from "react";
 import { CircleAlert } from "lucide-react";
-import type { AnalysisResult, ApiErrorResponse } from "@/types";
+import { requestAnalysis } from "@/lib/analyze-client";
+import type { AnalysisResult } from "@/types";
 import { Alert } from "@/components/ui/alert";
 import { AnalysisLoading } from "@/components/analysis-loading";
 import { AnalysisResults } from "@/components/analysis-results";
@@ -23,16 +24,7 @@ export function GitHubAnalyzer() {
     setError(null);
     setResult(null);
     try {
-      const response = await fetch("/api/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: normalizedUsername }),
-      });
-      const data = (await response.json()) as AnalysisResult | ApiErrorResponse;
-      if (!response.ok || "error" in data) {
-        throw new Error("error" in data ? data.error.message : "Unable to analyze this profile.");
-      }
-      setResult(data);
+      setResult(await requestAnalysis(normalizedUsername));
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : "Something went wrong. Please try again.");
     } finally {
