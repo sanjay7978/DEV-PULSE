@@ -7,6 +7,7 @@ import type { EngineResult, ProfileInput, RepoAssessment, RepoStats } from "./ty
 export * from "./types";
 export { CATEGORY_MAX } from "./scoring";
 export { findUngroundedTechnologies, groundingVocabulary } from "./grounding";
+export * from "./roles";
 
 /**
  * Bump whenever scoring logic changes in a way that changes results.
