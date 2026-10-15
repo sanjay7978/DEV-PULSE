@@ -1,69 +1,87 @@
-import { isIP } from "node:net";
-import { ipKeyGenerator, MemoryStore, type Options } from "express-rate-limit";
+import { prisma } from "@/lib/prisma";
 
-const AI_RATE_LIMIT = 10;
-const AI_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1_000;
+/**
+ * Fixed-window rate limiter backed by Postgres.
+ *
+ * In-memory limiters don't work on serverless: every function instance has
+ * its own counter and cold starts reset it. Here each (key, window) pair is
+ * one row, incremented atomically with INSERT ... ON CONFLICT, so every
+ * instance sees the same count. One round trip per rule, no extra services.
+ */
 
-declare global {
-  // Reuse the store across Next.js hot reloads instead of resetting counters.
-  var devPulseAiRateLimitStore: MemoryStore | undefined;
+export interface RateLimitRule {
+  /** Namespaced key, e.g. "analyze:user:<id>". */
+  key: string;
+  limit: number;
+  windowMs: number;
 }
 
-function createStore(): MemoryStore {
-  const store = new MemoryStore();
-
-  // MemoryStore only reads windowMs during initialization. The package's full
-  // Options type describes its Express middleware, which this Next.js adapter
-  // intentionally does not instantiate.
-  store.init({ windowMs: AI_RATE_LIMIT_WINDOW_MS } as Options);
-  return store;
+export interface RateLimitResult {
+  allowed: boolean;
+  rule: RateLimitRule;
+  count: number;
+  remaining: number;
+  resetAt: Date;
 }
 
-const store = globalThis.devPulseAiRateLimitStore ?? createStore();
-globalThis.devPulseAiRateLimitStore = store;
+const CLEANUP_PROBABILITY = 0.02;
 
-function normalizeIp(candidate: string | null): string | null {
-  if (!candidate) return null;
+export function windowStartFor(now: number, windowMs: number): Date {
+  return new Date(Math.floor(now / windowMs) * windowMs);
+}
 
-  let value = candidate.trim();
-  if (value.startsWith("[") && value.includes("]")) {
-    value = value.slice(1, value.indexOf("]"));
-  } else if (value.includes(".") && value.includes(":")) {
-    value = value.slice(0, value.lastIndexOf(":"));
+async function increment(rule: RateLimitRule, now: number): Promise<RateLimitResult> {
+  const windowStart = windowStartFor(now, rule.windowMs);
+  const resetAt = new Date(windowStart.getTime() + rule.windowMs);
+
+  const rows = await prisma.$queryRaw<Array<{ count: number }>>`
+    INSERT INTO "RateLimitBucket" ("key", "windowStart", "count", "expiresAt")
+    VALUES (${rule.key}, ${windowStart}, 1, ${resetAt})
+    ON CONFLICT ("key", "windowStart")
+    DO UPDATE SET "count" = "RateLimitBucket"."count" + 1
+    RETURNING "count"
+  `;
+  const count = Number(rows[0]?.count ?? 0);
+
+  return {
+    allowed: count <= rule.limit,
+    rule,
+    count,
+    remaining: Math.max(0, rule.limit - count),
+    resetAt,
+  };
+}
+
+async function cleanupExpiredBuckets(): Promise<void> {
+  await prisma.rateLimitBucket.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+}
+
+/**
+ * Counts one hit against every rule and returns the most restrictive result:
+ * the first rule that is over its limit, otherwise the one with the fewest
+ * remaining hits.
+ */
+export async function consumeRateLimits(rules: RateLimitRule[], now = Date.now()): Promise<RateLimitResult> {
+  if (rules.length === 0) throw new Error("consumeRateLimits needs at least one rule");
+
+  const results = await Promise.all(rules.map((rule) => increment(rule, now)));
+
+  if (Math.random() < CLEANUP_PROBABILITY) {
+    cleanupExpiredBuckets().catch((error) => console.error("Rate-limit cleanup failed", error));
   }
 
-  return isIP(value) ? value : null;
-}
-
-function getClientIp(request: Request): string {
-  // Hosting proxies set these headers before forwarding to the Next.js server.
-  // The first X-Forwarded-For entry is the original client in a proxy chain.
-  const forwardedFor = request.headers.get("x-forwarded-for")?.split(",")[0] ?? null;
   return (
-    normalizeIp(forwardedFor) ??
-    normalizeIp(request.headers.get("x-real-ip")) ??
-    "unknown-client"
+    results.find((result) => !result.allowed) ??
+    results.reduce((tightest, result) => (result.remaining < tightest.remaining ? result : tightest))
   );
 }
 
-export async function enforceAiRateLimit(request: Request): Promise<Response | null> {
-  // ipKeyGenerator safely groups IPv6 addresses by subnet to prevent trivial
-  // limit bypasses through IPv6 address rotation.
-  const key = ipKeyGenerator(getClientIp(request));
-  const { totalHits, resetTime } = await store.increment(key);
-  const remaining = Math.max(0, AI_RATE_LIMIT - totalHits);
-  const resetAt = resetTime ?? new Date(Date.now() + AI_RATE_LIMIT_WINDOW_MS);
-  const resetSeconds = Math.max(0, Math.ceil((resetAt.getTime() - Date.now()) / 1_000));
-  const headers = {
-    "RateLimit-Limit": String(AI_RATE_LIMIT),
-    "RateLimit-Remaining": String(remaining),
+export function rateLimitHeaders(result: RateLimitResult): Record<string, string> {
+  const resetSeconds = Math.max(0, Math.ceil((result.resetAt.getTime() - Date.now()) / 1_000));
+  return {
+    "RateLimit-Limit": String(result.rule.limit),
+    "RateLimit-Remaining": String(result.remaining),
     "RateLimit-Reset": String(resetSeconds),
+    ...(result.allowed ? {} : { "Retry-After": String(resetSeconds) }),
   };
-
-  if (totalHits <= AI_RATE_LIMIT) return null;
-
-  return Response.json(
-    { success: false, message: "Too many requests. Please try again later." },
-    { status: 429, headers: { ...headers, "Retry-After": String(resetSeconds) } },
-  );
 }

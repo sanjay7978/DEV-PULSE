@@ -1,0 +1,48 @@
+# CLAUDE.md
+
+Context for AI coding sessions on DevPulse AI. Keep this file current when architecture or conventions change.
+
+## What this is
+A single Next.js 15 App Router app (React 19, TypeScript, Tailwind 4, Prisma 6 + PostgreSQL), deployed on Vercel. It analyzes a public GitHub profile and returns a report: detected technologies, a deterministic 0–100 score, and LLM-written insights. Google OAuth gates access. **There is no separate backend.** Everything is route handlers in `src/app/api`.
+
+## Commands
+```bash
+npm run dev          # dev server on :3000
+npm run typecheck    # tsc --noEmit
+npm run lint         # eslint, --max-warnings=0
+npm run build        # next build
+npm run db:migrate   # prisma migrate dev (creates + applies migrations)
+npm run db:deploy    # prisma migrate deploy (production)
+```
+Run typecheck, lint, and build before every commit.
+
+## Layout
+- `src/app/api/analyze/route.ts`: the main pipeline: origin check → session → rate limit → zod parse → GitHub fetch → technology detection → score → AI insights → response validated against `analysisResultSchema`.
+- `src/app/api/auth/{login,callback,logout}`: Google OAuth with state + PKCE cookies (`src/lib/google-oauth.ts`). Logout is POST-only.
+- `src/lib/auth.ts`: DB sessions. The cookie holds a 32-byte base64url token; the DB stores only its SHA-256 hash (`Session.tokenHash`). Use `getSessionUser()` / `requireSessionUser()`; there is no middleware.
+- `src/lib/rate-limit.ts`: Postgres fixed-window limiter (`RateLimitBucket`, atomic `INSERT … ON CONFLICT`). Never use in-memory limiters: they don't work on serverless.
+- `src/lib/env.ts`: zod-validated env, split into `getAuthEnv / getGitHubEnv / getAiEnv / getRateLimitEnv` so one missing key only breaks its own feature. Every new env var goes here **and** in `.env.example`.
+- `src/lib/schemas.ts`: the API wire contract (request + response zod schemas). Types are inferred from it, and both server and client validate against it.
+- `src/lib/errors.ts` + `src/lib/api.ts`: `AppError` (user-safe message, `ErrorCode`, status) and `errorResponse()` / `jsonError()`. Unknown errors are logged, never echoed.
+- `src/services/github.service.ts`: GitHub REST. Rate-limit errors always propagate; other per-repo failures degrade to empty data.
+- `src/services/technology.service.ts`, `src/services/scoring.service.ts`: deterministic detection and scoring (weights 30/25/20/15/10).
+- `src/services/ai/`: `LlmProvider` interface, `gemini.ts`, `openrouter.ts`, `prompt.ts` (system prompt + sanitized `<untrusted_profile_data>` block), `schema.ts` (zod output validation), `rules.ts` (deterministic fallback), `index.ts` (fallback chain with a 25 s budget).
+
+## Conventions
+- Validate every external input (request bodies, LLM output, env) with zod; never `as`-cast untrusted JSON.
+- Anything a GitHub user can write is untrusted LLM input: sanitize it and keep it out of the system prompt.
+- Route handlers: `export const runtime = "nodejs"`, wrap the body in try/catch → `errorResponse(error)`.
+- Server-only modules (`env`, `prisma`, `auth`, services) must never be imported from client components.
+- Stay within free tiers (Vercel Hobby: maxDuration ≤ 60 s; Gemini/OpenRouter free models; Neon free). Ask before adding paid services or heavy dependencies.
+- Small, focused commits.
+
+## Database
+Migrations live in `prisma/migrations`. Change `schema.prisma`, then `npm run db:migrate -- --name <change>`. For a destructive change, hand-edit the generated SQL, as `20261015120000_hashed_sessions_rate_limits` does to clear plaintext sessions. Migrations use `DIRECT_URL` when set (`prisma.config.ts`).
+
+## Local testing tips
+- A throwaway Postgres: `docker run -d --rm --name devpulse-pg -e POSTGRES_PASSWORD=devpulse -e POSTGRES_DB=devpulse -p 55432:5432 postgres:16-alpine`, then point `DATABASE_URL`/`DIRECT_URL` at it and run `npx prisma migrate deploy`.
+- Without `GITHUB_TOKEN`, GitHub allows 60 requests/hour. One analysis uses roughly 2 + (repo count) + 20 requests.
+- Without any LLM key, insights come from `rules.ts` (`insightsSource: "rules"`).
+
+## Roadmap status
+Phase 2 (security, correctness, honesty) is done. Next: Phase 3, a pure `src/engine/` scoring module with evidence and Vitest tests, GitHub GraphQL, a Postgres analysis cache, citation-checked prompts, and an eval script. Then Phase 4 (UX, share URLs, OG images), Phase 5 (history, compare, interview questions, PDF, role weights), and Phase 6 (tests, CI, structured logging, final README).

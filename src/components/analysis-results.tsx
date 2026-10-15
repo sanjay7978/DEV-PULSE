@@ -61,7 +61,7 @@ export function AnalysisResults({ result }: { result: AnalysisResult }) {
   ] as const;
   const metrics = [
     { label: "Public repositories", value: profile.publicRepos, detail: "Visible on GitHub", icon: BookOpen },
-    { label: "Featured repo stars", value: featuredStars, detail: "Across analyzed projects", icon: Star },
+    { label: "Recent repo stars", value: featuredStars, detail: "Across the 5 most recently updated repos", icon: Star },
     { label: "Technologies found", value: result.technologies.length, detail: "Languages, tools & frameworks", icon: Code2 },
     { label: "Activity signal", value: `${result.breakdown.activity}/15`, detail: "Recency & consistency", icon: Activity },
   ];
@@ -71,7 +71,7 @@ export function AnalysisResults({ result }: { result: AnalysisResult }) {
       {!result.aiInsightsAvailable && (
         <div role="status" className="flex gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-amber-100">
           <AlertTriangle aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-amber-400" />
-          <div><p className="font-medium">AI insights are temporarily unavailable.</p><p className="mt-1 text-sm text-amber-200/70">Core GitHub analysis has still been completed successfully.</p></div>
+          <div><p className="font-medium">AI insights are unavailable for this analysis.</p><p className="mt-1 text-sm text-amber-200/70">The score and technology breakdown are complete. The written insights below were generated from scoring rules, without an AI model.</p></div>
         </div>
       )}
 

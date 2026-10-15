@@ -1,97 +1,71 @@
+import { errorResponse, jsonError } from "@/lib/api";
+import { getSessionUser } from "@/lib/auth";
+import { getRateLimitEnv } from "@/lib/env";
 import { AppError } from "@/lib/errors";
-import { hasValidSessionFromCookieHeader } from "@/lib/auth";
-import { analyzeRequestSchema } from "@/lib/validation";
-import { analyzeWithGemini } from "@/services/gemini.service";
+import { consumeRateLimits, rateLimitHeaders } from "@/lib/rate-limit";
+import { getClientIp, isSameOrigin } from "@/lib/request";
+import { type AnalysisResult, analysisResultSchema, analyzeRequestSchema } from "@/lib/schemas";
+import { getSkillCoverageData } from "@/lib/skill-coverage";
+import { generateInsights } from "@/services/ai";
 import { getGitHubProfile } from "@/services/github.service";
 import { calculateDeveloperScore } from "@/services/scoring.service";
-import { getSkillCoverageData } from "@/lib/skill-coverage";
-import { enforceAiRateLimit } from "@/lib/rate-limit";
 import { extractTechnologies } from "@/services/technology.service";
-import type { AnalysisResult, ApiErrorResponse, GeminiAnalysis } from "@/types";
 
 export const runtime = "nodejs";
+// GitHub fan-out plus a 25 s AI budget. Vercel Hobby allows up to 60 s.
+export const maxDuration = 60;
 
-const GEMINI_RETRY_DELAY_MS = 3_000;
-
-type AiAnalysisResult = Omit<GeminiAnalysis, "experienceLevel"> & {
-  experienceLevel: GeminiAnalysis["experienceLevel"] | "Unavailable";
-};
-
-const fallbackAiAnalysis: AiAnalysisResult = {
-  summary: "AI summary is temporarily unavailable due to high demand.",
-  experienceLevel: "Unavailable",
-  strengths: [],
-  notableProjects: [],
-  suggestedFocus: [],
-  limitedEvidence: [],
-  projectInsights: "AI-generated project insights are temporarily unavailable.",
-  recommendedRoles: [],
-  profileAssessment: "Profile assessment is temporarily unavailable.",
-};
-
-const wait = (milliseconds: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
+const HOUR_MS = 60 * 60 * 1_000;
+const DAY_MS = 24 * HOUR_MS;
 
 export async function POST(request: Request): Promise<Response> {
-  const hasValidSession = await hasValidSessionFromCookieHeader(request.headers.get("cookie"));
-
-  if (!hasValidSession) {
-    return Response.json(
-      { error: { code: "UNAUTHORIZED", message: "Unauthorized" } } satisfies ApiErrorResponse,
-      { status: 401 },
-    );
-  }
-
-  // This limiter is intentionally scoped to the AI analysis route. Run it
-  // before parsing or external API calls so blocked traffic consumes no quota.
-  const rateLimitResponse = await enforceAiRateLimit(request);
-  if (rateLimitResponse) return rateLimitResponse;
-
   try {
+    if (!isSameOrigin(request)) return jsonError("FORBIDDEN", "Cross-origin request rejected", 403);
+
+    const user = await getSessionUser();
+    if (!user) return jsonError("UNAUTHORIZED", "Please sign in to analyze profiles", 401);
+
+    // Before parsing or any external call, so rejected traffic costs nothing.
+    const limits = getRateLimitEnv();
+    const limit = await consumeRateLimits([
+      { key: `analyze:user:${user.userId}`, limit: limits.RATE_LIMIT_USER_PER_HOUR, windowMs: HOUR_MS },
+      { key: `analyze:ip:${getClientIp(request)}`, limit: limits.RATE_LIMIT_IP_PER_HOUR, windowMs: HOUR_MS },
+    ]);
+    if (!limit.allowed) {
+      const headers = rateLimitHeaders(limit);
+      return jsonError("RATE_LIMITED", "You've reached the analysis limit. Please try again later.", 429, {
+        headers,
+        retryAfterSeconds: Number(headers["Retry-After"]),
+      });
+    }
+
     let body: unknown;
     try {
       body = await request.json();
     } catch {
       throw new AppError("Request body must be valid JSON", 400, "INVALID_JSON");
     }
+    const { username } = analyzeRequestSchema.parse(body);
 
-    const requestData = analyzeRequestSchema.safeParse(body);
-    if (!requestData.success) {
-      return Response.json(
-        {
-          error: {
-            code: "VALIDATION_ERROR",
-            message: requestData.error.issues[0]?.message ?? "Invalid request",
-            details: requestData.error.flatten(),
-          },
-        } satisfies ApiErrorResponse,
-        { status: 400 },
-      );
-    }
-
-    const { username } = requestData.data;
     const github = await getGitHubProfile(username);
     const technologyProfile = extractTechnologies(github);
     const developerScore = calculateDeveloperScore(github, technologyProfile);
     const skillCoverage = getSkillCoverageData(technologyProfile.categories);
-    let aiAnalysis: AiAnalysisResult;
-    let aiInsightsAvailable = true;
 
-    try {
-      aiAnalysis = await analyzeWithGemini(github, technologyProfile, developerScore, skillCoverage);
-    } catch (firstError) {
-      console.error("Gemini analysis failed; retrying once:", firstError);
-      await wait(GEMINI_RETRY_DELAY_MS);
+    // A global daily cap keeps LLM usage inside free-tier quotas. Over the cap,
+    // the analysis still completes with rule-based insights instead of failing.
+    const aiBudget = await consumeRateLimits([
+      { key: "ai:global:day", limit: limits.AI_DAILY_CALL_LIMIT, windowMs: DAY_MS },
+    ]);
+    const outcome = await generateInsights(
+      { github, technologyProfile, developerScore, skillCoverage },
+      { aiAllowed: aiBudget.allowed },
+    );
+    console.info(
+      JSON.stringify({ event: "insights", username, source: outcome.source, attempts: outcome.attempts }),
+    );
 
-      try {
-        aiAnalysis = await analyzeWithGemini(github, technologyProfile, developerScore, skillCoverage);
-      } catch (retryError) {
-        console.error("Gemini analysis retry failed; using fallback AI data:", retryError);
-        aiAnalysis = fallbackAiAnalysis;
-        aiInsightsAvailable = false;
-      }
-    }
-    const result: AnalysisResult = {
+    const result: AnalysisResult = analysisResultSchema.parse({
       profile: {
         name: github.user.name,
         username: github.user.login,
@@ -111,31 +85,17 @@ export async function POST(request: Request): Promise<Response> {
       })),
       technologies: technologyProfile.technologies.map((technology) => technology.name),
       categories: technologyProfile.categories,
-      summary: aiAnalysis.summary,
-      experienceLevel: aiAnalysis.experienceLevel,
-      aiInsightsAvailable,
+      summary: outcome.summary,
+      experienceLevel: outcome.experienceLevel,
+      insightsSource: outcome.source,
+      aiInsightsAvailable: outcome.source !== "rules",
       score: developerScore.score,
       breakdown: developerScore.breakdown,
-      insights: {
-        strengths: aiAnalysis.strengths.slice(0, 5),
-        limitedEvidence: aiAnalysis.limitedEvidence.slice(0, 4),
-        projectInsights: aiAnalysis.projectInsights,
-        recommendedRoles: aiAnalysis.recommendedRoles.slice(0, 4),
-        profileAssessment: aiAnalysis.profileAssessment,
-      },
-    };
-    return Response.json(result);
+      insights: outcome.insights,
+    } satisfies AnalysisResult);
+
+    return Response.json(result, { headers: rateLimitHeaders(limit) });
   } catch (error) {
-    if (error instanceof AppError) {
-      return Response.json(
-        { error: { code: error.code, message: error.message } } satisfies ApiErrorResponse,
-        { status: error.statusCode },
-      );
-    }
-    console.error("Unhandled analysis error", error);
-    return Response.json(
-      { error: { code: "INTERNAL_ERROR", message: "An unexpected error occurred" } } satisfies ApiErrorResponse,
-      { status: 500 },
-    );
+    return errorResponse(error);
   }
 }

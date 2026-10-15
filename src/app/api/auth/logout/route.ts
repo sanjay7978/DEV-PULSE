@@ -1,29 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { deleteSessionByToken, SESSION_COOKIE_NAME, sessionCookieOptions } from "@/lib/auth";
+import { isSameOrigin } from "@/lib/request";
 
 export const runtime = "nodejs";
 
-export async function GET(request: NextRequest) {
-  const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
-
-  if (sessionToken) {
-    await prisma.session.deleteMany({
-      where: { token: sessionToken },
-    });
+// POST only: a GET logout can be triggered by any third-party page (<img src>).
+export async function POST(request: NextRequest) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ error: { code: "FORBIDDEN", message: "Cross-origin request rejected" } }, { status: 403 });
   }
 
-  const response = NextResponse.redirect(new URL("/", request.url));
+  await deleteSessionByToken(request.cookies.get(SESSION_COOKIE_NAME)?.value);
 
-  response.cookies.set({
-    name: SESSION_COOKIE_NAME,
-    value: "",
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: 0,
-  });
-
+  // 303 turns the form POST into a GET of the landing page.
+  const response = NextResponse.redirect(new URL("/", request.url), 303);
+  response.cookies.set({ ...sessionCookieOptions(new Date(0)), value: "", maxAge: 0 });
   return response;
 }
