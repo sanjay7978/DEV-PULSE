@@ -1,0 +1,97 @@
+import { getGitHubEnv } from "@/lib/env";
+import { AppError } from "@/lib/errors";
+
+const GRAPHQL_ENDPOINT = "https://api.github.com/graphql";
+
+interface GraphQLError {
+  type?: string;
+  message: string;
+  path?: Array<string | number>;
+}
+
+interface GraphQLResponse<T> {
+  data?: T | null;
+  errors?: GraphQLError[];
+}
+
+export interface GraphQLResult<T> {
+  data: T;
+  /** Non-fatal errors, e.g. NOT_FOUND for one aliased field. */
+  errors: GraphQLError[];
+}
+
+function rateLimited(retryAfterSeconds: number): AppError {
+  return new AppError("GitHub's API rate limit was reached. Please try again later.", 503, "GITHUB_RATE_LIMITED", retryAfterSeconds);
+}
+
+function secondsUntil(resetEpoch: string | null): number {
+  const reset = Number(resetEpoch);
+  return Number.isFinite(reset) && reset > 0 ? Math.max(1, Math.ceil(reset - Date.now() / 1_000)) : 60;
+}
+
+/**
+ * Minimal GitHub GraphQL client. GraphQL requires authentication, so
+ * GITHUB_TOKEN is mandatory. Errors map to user-safe AppErrors.
+ */
+export async function githubGraphQL<T>(query: string, variables: Record<string, unknown>, timeoutMs = 20_000): Promise<GraphQLResult<T>> {
+  try {
+    return await githubGraphQLOnce<T>(query, variables, timeoutMs);
+  } catch (error) {
+    // GitHub's GraphQL gateway returns transient 502s under load; retry once.
+    if (error instanceof AppError && error.code === "GITHUB_API_ERROR" && error.statusCode === 502) {
+      await new Promise((resolve) => setTimeout(resolve, 500 + Math.random() * 500));
+      return githubGraphQLOnce<T>(query, variables, timeoutMs);
+    }
+    throw error;
+  }
+}
+
+async function githubGraphQLOnce<T>(query: string, variables: Record<string, unknown>, timeoutMs: number): Promise<GraphQLResult<T>> {
+  const token = getGitHubEnv().GITHUB_TOKEN;
+  if (!token) {
+    console.error("GITHUB_TOKEN is not set; the GitHub GraphQL API requires a token.");
+    throw new AppError("GitHub analysis is temporarily unavailable", 503, "SERVICE_UNAVAILABLE");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(GRAPHQL_ENDPOINT, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        "User-Agent": "dev-pulse",
+      },
+      body: JSON.stringify({ query, variables }),
+      signal: AbortSignal.timeout(timeoutMs),
+      cache: "no-store",
+    });
+  } catch (error) {
+    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+      throw new AppError("GitHub took too long to respond", 504, "GITHUB_TIMEOUT");
+    }
+    throw new AppError("GitHub could not be reached", 502, "GITHUB_API_ERROR");
+  }
+
+  if (response.status === 401) {
+    console.error("GitHub rejected GITHUB_TOKEN (HTTP 401). Rotate the token.");
+    throw new AppError("GitHub analysis is temporarily unavailable", 503, "SERVICE_UNAVAILABLE");
+  }
+  if (response.status === 429 || (response.status === 403 && response.headers.get("x-ratelimit-remaining") === "0")) {
+    throw rateLimited(Number(response.headers.get("retry-after")) || secondsUntil(response.headers.get("x-ratelimit-reset")));
+  }
+  if (!response.ok) {
+    throw new AppError("GitHub API request failed", 502, "GITHUB_API_ERROR");
+  }
+
+  const payload = (await response.json()) as GraphQLResponse<T>;
+  const errors = payload.errors ?? [];
+  if (errors.some((error) => error.type === "RATE_LIMITED")) {
+    throw rateLimited(secondsUntil(response.headers.get("x-ratelimit-reset")));
+  }
+  if (!payload.data) {
+    console.error("GitHub GraphQL returned no data", errors.map((error) => error.message));
+    throw new AppError("GitHub API request failed", 502, "GITHUB_API_ERROR");
+  }
+  return { data: payload.data, errors };
+}
