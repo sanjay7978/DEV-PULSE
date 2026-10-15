@@ -1,7 +1,12 @@
 import { Activity, LayoutDashboard, ShieldCheck } from "lucide-react";
 import { GitHubAnalyzer } from "@/components/github-analyzer";
 import { Button } from "@/components/ui/button";
-export default function DashboardPage() {
+import { requireSessionUser } from "@/lib/auth";
+
+export default async function DashboardPage() {
+  // Auth is checked here, next to the data, rather than only in middleware.
+  await requireSessionUser();
+
   return (
     <main className="min-h-screen bg-background">
       <header className="sticky top-0 z-40 border-b border-border/80 bg-background/95">
@@ -24,9 +29,11 @@ export default function DashboardPage() {
               <LayoutDashboard aria-hidden="true" className="size-4" />
               <span>Recruiter dashboard</span>
             </div>
-            <Button asChild variant="outline" size="sm">
-              <a href="/api/auth/logout">Logout</a>
-            </Button>
+            <form action="/api/auth/logout" method="post">
+              <Button type="submit" variant="outline" size="sm">
+                Log out
+              </Button>
+            </form>
           </div>
         </div>
       </header>

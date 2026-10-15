@@ -1,98 +1,81 @@
-import { randomUUID } from "node:crypto";
-import { OAuth2Client } from "google-auth-library";
-import { NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
+import { NextResponse, type NextRequest } from "next/server";
+import { createSession, sessionCookieOptions } from "@/lib/auth";
+import { getAuthEnv } from "@/lib/env";
+import {
+  createGoogleClient,
+  OAUTH_STATE_COOKIE,
+  OAUTH_VERIFIER_COOKIE,
+  oauthCookieOptions,
+} from "@/lib/google-oauth";
 import { prisma } from "@/lib/prisma";
 
-type GoogleTokenResponse = {
-  id_token?: string;
-  error?: string;
-  error_description?: string;
-};
+export const runtime = "nodejs";
 
-export async function GET(request: Request) {
-  const callbackUrl = new URL(request.url);
-  const code = callbackUrl.searchParams.get("code");
+function safeEqual(a: string, b: string): boolean {
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
 
-  if (!code) {
-    return NextResponse.json({ error: "Missing authorization code." }, { status: 400 });
+function redirectWithError(request: NextRequest, error: string) {
+  const response = NextResponse.redirect(new URL(`/?error=${error}`, request.url));
+  clearOAuthCookies(response);
+  return response;
+}
+
+function clearOAuthCookies(response: NextResponse) {
+  for (const name of [OAUTH_STATE_COOKIE, OAUTH_VERIFIER_COOKIE]) {
+    response.cookies.set({ ...oauthCookieOptions(name), value: "", maxAge: 0 });
+  }
+}
+
+export async function GET(request: NextRequest) {
+  const params = request.nextUrl.searchParams;
+  const code = params.get("code");
+  const state = params.get("state");
+  const expectedState = request.cookies.get(OAUTH_STATE_COOKIE)?.value;
+  const codeVerifier = request.cookies.get(OAUTH_VERIFIER_COOKIE)?.value;
+
+  // The user pressed "Cancel" on Google's consent screen.
+  if (params.get("error")) return redirectWithError(request, "auth_cancelled");
+
+  if (!code || !state || !expectedState || !codeVerifier || !safeEqual(state, expectedState)) {
+    return redirectWithError(request, "auth_state_mismatch");
   }
 
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  const redirectUri = process.env.GOOGLE_REDIRECT_URI;
+  try {
+    const client = createGoogleClient();
+    const { tokens } = await client.getToken({ code, codeVerifier });
+    if (!tokens.id_token) return redirectWithError(request, "auth_failed");
 
-  if (!clientId || !clientSecret || !redirectUri) {
-    return NextResponse.json({ error: "Google OAuth environment variables are not configured." }, { status: 500 });
-  }
+    const ticket = await client.verifyIdToken({
+      idToken: tokens.id_token,
+      audience: getAuthEnv().GOOGLE_CLIENT_ID,
+    });
+    const payload = ticket.getPayload();
+    if (!payload?.sub || !payload.email || payload.email_verified !== true) {
+      return redirectWithError(request, "auth_unverified_email");
+    }
 
-  const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      code,
-      client_id: clientId,
-      client_secret: clientSecret,
-      redirect_uri: redirectUri,
-      grant_type: "authorization_code",
-    }),
-  });
-
-  const tokens = (await tokenResponse.json()) as GoogleTokenResponse;
-
-  if (!tokenResponse.ok || !tokens.id_token) {
-    return NextResponse.json(
-      {
-        error: tokens.error ?? "Google token exchange failed.",
-        description: tokens.error_description,
-      },
-      { status: 400 },
-    );
-  }
-
-  const oauthClient = new OAuth2Client(clientId);
-  const ticket = await oauthClient.verifyIdToken({
-    idToken: tokens.id_token,
-    audience: clientId,
-  });
-  const payload = ticket.getPayload();
-
-  if (!payload?.sub || !payload.email) {
-    return NextResponse.json({ error: "Google ID token did not include a valid user profile." }, { status: 400 });
-  }
-
-  const user = await prisma.user.upsert({
-    where: { googleId: payload.sub },
-    update: {},
-    create: {
-      googleId: payload.sub,
+    const profile = {
       email: payload.email,
       name: payload.name ?? payload.email,
       avatar: payload.picture ?? null,
-    },
-  });
+    };
+    const user = await prisma.user.upsert({
+      where: { googleId: payload.sub },
+      update: profile,
+      create: { googleId: payload.sub, ...profile },
+    });
 
-  const sessionToken = randomUUID();
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-
-  await prisma.session.create({
-    data: {
-      token: sessionToken,
-      userId: user.id,
-      expiresAt,
-    },
-  });
-
-  const response = NextResponse.redirect(new URL("/dashboard", request.url));
-
-  response.cookies.set({
-    name: "session_token",
-    value: sessionToken,
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    expires: expiresAt,
-  });
-
-  return response;
+    const { token, expiresAt } = await createSession(user.id);
+    const response = NextResponse.redirect(new URL("/dashboard", request.url));
+    clearOAuthCookies(response);
+    response.cookies.set({ ...sessionCookieOptions(expiresAt), value: token });
+    return response;
+  } catch (error) {
+    console.error("Google OAuth callback failed", error);
+    return redirectWithError(request, "auth_failed");
+  }
 }

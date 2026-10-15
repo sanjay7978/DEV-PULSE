@@ -1,17 +1,38 @@
 import { randomBytes } from "node:crypto";
+import { CodeChallengeMethod } from "google-auth-library";
 import { NextResponse } from "next/server";
+import {
+  createGoogleClient,
+  OAUTH_STATE_COOKIE,
+  OAUTH_VERIFIER_COOKIE,
+  oauthCookieOptions,
+} from "@/lib/google-oauth";
 
-export function GET() {
-  const state = randomBytes(32).toString("hex");
-  const authorizationUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+export const runtime = "nodejs";
 
-  authorizationUrl.searchParams.set("client_id", process.env.GOOGLE_CLIENT_ID ?? "");
-  authorizationUrl.searchParams.set("redirect_uri", process.env.GOOGLE_REDIRECT_URI ?? "");
-  authorizationUrl.searchParams.set("response_type", "code");
-  authorizationUrl.searchParams.set("scope", "openid email profile");
-  authorizationUrl.searchParams.set("access_type", "offline");
-  authorizationUrl.searchParams.set("prompt", "consent");
-  authorizationUrl.searchParams.set("state", state);
+export async function GET(request: Request) {
+  let client;
+  try {
+    client = createGoogleClient();
+  } catch (error) {
+    console.error("Google OAuth is not configured", error);
+    return NextResponse.redirect(new URL("/?error=auth_unavailable", request.url));
+  }
 
-  return NextResponse.redirect(authorizationUrl);
+  // state defends against login CSRF; PKCE binds the code to this browser.
+  const state = randomBytes(32).toString("base64url");
+  const { codeVerifier, codeChallenge } = await client.generateCodeVerifierAsync();
+
+  const authorizationUrl = client.generateAuthUrl({
+    scope: ["openid", "email", "profile"],
+    state,
+    code_challenge: codeChallenge,
+    code_challenge_method: CodeChallengeMethod.S256,
+    prompt: "select_account",
+  });
+
+  const response = NextResponse.redirect(authorizationUrl);
+  response.cookies.set({ ...oauthCookieOptions(OAUTH_STATE_COOKIE), value: state });
+  response.cookies.set({ ...oauthCookieOptions(OAUTH_VERIFIER_COOKIE), value: codeVerifier });
+  return response;
 }

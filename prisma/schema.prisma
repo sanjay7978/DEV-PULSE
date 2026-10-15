@@ -1,7 +1,4 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Prisma schema for DevPulse AI. Change it with `npm run db:migrate`.
 
 generator client {
   provider = "prisma-client-js"
@@ -13,22 +10,39 @@ datasource db {
 }
 
 model User {
-  id         String    @id @default(cuid())
-  googleId   String    @unique
-  email      String    @unique
-  name       String
-  avatar     String?
-  createdAt  DateTime  @default(now())
+  id        String   @id @default(cuid())
+  googleId  String   @unique
+  email     String   @unique
+  name      String
+  avatar    String?
+  createdAt DateTime @default(now())
 
-  sessions   Session[]
+  sessions Session[]
 }
 
+/// Server-side session. Only the SHA-256 hash of the cookie token is stored,
+/// so a database leak does not leak usable session cookies.
 model Session {
-  id         String    @id @default(cuid())
-  token      String    @unique
-  expiresAt  DateTime
-  createdAt  DateTime  @default(now())
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
 
-  userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// Fixed-window rate-limit counter. One row per (key, window); incremented
+/// atomically with INSERT ... ON CONFLICT so it works across serverless instances.
+model RateLimitBucket {
+  key         String
+  windowStart DateTime
+  count       Int      @default(0)
+  expiresAt   DateTime
+
+  @@id([key, windowStart])
+  @@index([expiresAt])
 }

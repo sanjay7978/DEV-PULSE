@@ -1,5 +1,5 @@
 import { AppError } from "@/lib/errors";
-import { getEnv } from "@/lib/env";
+import { getGitHubEnv } from "@/lib/env";
 import type {
   GitHubLanguages,
   GitHubProfileData,
@@ -20,7 +20,7 @@ interface GitHubContentEntry {
 }
 
 function headers(): HeadersInit {
-  const token = getEnv().GITHUB_TOKEN;
+  const token = getGitHubEnv().GITHUB_TOKEN;
   return {
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",

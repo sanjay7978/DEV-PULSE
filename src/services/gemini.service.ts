@@ -1,5 +1,5 @@
 import { AppError } from "@/lib/errors";
-import { getEnv } from "@/lib/env";
+import { getAiEnv } from "@/lib/env";
 import type { DeveloperScore, GeminiAnalysis, GitHubProfileData, TechnologyProfile } from "@/types";
 import type { SkillCoverageDatum } from "@/lib/skill-coverage";
 
@@ -40,7 +40,8 @@ export async function analyzeWithGemini(
   developerScore: DeveloperScore,
   skillCoverage: SkillCoverageDatum[],
 ): Promise<GeminiAnalysis> {
-  const env = getEnv();
+  const env = getAiEnv();
+  if (!env.GEMINI_API_KEY) throw new AppError("Gemini is not configured", 503, "SERVICE_UNAVAILABLE");
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(env.GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
   const repositories = github.repositories.slice(0, 30).map((repository) => ({
     name: repository.name,
@@ -77,20 +78,20 @@ export async function analyzeWithGemini(
       signal: AbortSignal.timeout(30_000),
     });
   } catch {
-    throw new AppError("Gemini request timed out or could not be reached", 502, "GEMINI_UNAVAILABLE");
+    throw new AppError("Gemini request timed out or could not be reached", 502, "SERVICE_UNAVAILABLE");
   }
 
   const payload = (await response.json()) as GeminiResponse;
   if (!response.ok) {
-    throw new AppError(payload.error?.message ?? "Gemini analysis failed", 502, "GEMINI_API_ERROR");
+    throw new AppError(payload.error?.message ?? "Gemini analysis failed", 502, "SERVICE_UNAVAILABLE");
   }
 
   const text = payload.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new AppError("Gemini returned an empty response", 502, "GEMINI_EMPTY_RESPONSE");
+  if (!text) throw new AppError("Gemini returned an empty response", 502, "SERVICE_UNAVAILABLE");
 
   try {
     return JSON.parse(text) as GeminiAnalysis;
   } catch {
-    throw new AppError("Gemini returned malformed analysis", 502, "GEMINI_INVALID_RESPONSE");
+    throw new AppError("Gemini returned malformed analysis", 502, "SERVICE_UNAVAILABLE");
   }
 }

@@ -1,20 +1,66 @@
 import { z } from "zod";
 
-const envSchema = z.object({
-  GITHUB_TOKEN: z.string().min(1).optional(),
-  GEMINI_API_KEY: z.string().min(1, "GEMINI_API_KEY is required"),
-  GEMINI_MODEL: z.string().min(1).default("gemini-2.5-flash"),
+/**
+ * Server environment, validated with zod and split by feature so a missing
+ * key only breaks the feature that needs it (e.g. no AI key still lets the
+ * GitHub analysis run). Each section is parsed lazily on first use and cached.
+ * Never import this module from a client component.
+ */
+
+const optionalString = z
+  .string()
+  .optional()
+  .transform((value) => (value && value.trim() ? value.trim() : undefined));
+
+const positiveInt = (fallback: number) => z.coerce.number().int().positive().default(fallback);
+
+const authSchema = z.object({
+  GOOGLE_CLIENT_ID: z.string().min(1, "GOOGLE_CLIENT_ID is required"),
+  GOOGLE_CLIENT_SECRET: z.string().min(1, "GOOGLE_CLIENT_SECRET is required"),
+  GOOGLE_REDIRECT_URI: z.string().url("GOOGLE_REDIRECT_URI must be an absolute URL"),
 });
 
-export type ServerEnv = z.infer<typeof envSchema>;
+const githubSchema = z.object({
+  GITHUB_TOKEN: optionalString,
+});
 
-let cachedEnv: ServerEnv | undefined;
+const aiSchema = z.object({
+  GEMINI_API_KEY: optionalString,
+  GEMINI_MODEL: z.string().min(1).default("gemini-2.5-flash"),
+  OPENROUTER_API_KEY: optionalString,
+  OPENROUTER_MODEL: z.string().min(1).default("meta-llama/llama-3.3-70b-instruct:free"),
+});
 
-export function getEnv(): ServerEnv {
-  cachedEnv ??= envSchema.parse({
-    GITHUB_TOKEN: process.env.GITHUB_TOKEN || undefined,
-    GEMINI_API_KEY: process.env.GEMINI_API_KEY,
-    GEMINI_MODEL: process.env.GEMINI_MODEL,
-  });
-  return cachedEnv;
+const rateLimitSchema = z.object({
+  RATE_LIMIT_USER_PER_HOUR: positiveInt(10),
+  RATE_LIMIT_IP_PER_HOUR: positiveInt(20),
+  AI_DAILY_CALL_LIMIT: positiveInt(200),
+});
+
+export type AuthEnv = z.infer<typeof authSchema>;
+export type GitHubEnv = z.infer<typeof githubSchema>;
+export type AiEnv = z.infer<typeof aiSchema>;
+export type RateLimitEnv = z.infer<typeof rateLimitSchema>;
+
+function lazy<T>(name: string, schema: z.ZodType<T, z.ZodTypeDef, unknown>): () => T {
+  let cached: T | undefined;
+  return () => {
+    if (cached) return cached;
+    // Empty strings from .env files are treated as "not set".
+    const source = Object.fromEntries(
+      Object.entries(process.env).map(([key, value]) => [key, value === "" ? undefined : value]),
+    );
+    const result = schema.safeParse(source);
+    if (!result.success) {
+      const issues = result.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; ");
+      throw new Error(`Invalid ${name} environment configuration — ${issues}`);
+    }
+    cached = result.data;
+    return cached;
+  };
 }
+
+export const getAuthEnv = lazy("auth", authSchema);
+export const getGitHubEnv = lazy("GitHub", githubSchema);
+export const getAiEnv = lazy("AI", aiSchema);
+export const getRateLimitEnv = lazy("rate limit", rateLimitSchema);

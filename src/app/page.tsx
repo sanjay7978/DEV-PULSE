@@ -1,9 +1,17 @@
-import { Activity, ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
-import { cookies } from "next/headers";
+import { Activity, ArrowRight, CircleAlert, ShieldCheck, Sparkles } from "lucide-react";
 import { redirect } from "next/navigation";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { isValidSessionToken, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
+
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  auth_cancelled: "Sign-in was cancelled.",
+  auth_state_mismatch: "Your sign-in session expired or was tampered with. Please try again.",
+  auth_unverified_email: "Your Google account email must be verified to sign in.",
+  auth_unavailable: "Sign-in is temporarily unavailable.",
+  auth_failed: "Sign-in failed. Please try again.",
+};
 
 function GoogleIcon() {
   return (
@@ -28,14 +36,11 @@ function GoogleIcon() {
   );
 }
 
-export default async function Home() {
-  const cookieStore = await cookies();
-  const sessionToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  const hasValidSession = await isValidSessionToken(sessionToken);
+export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string | string[] }> }) {
+  if (await getSessionUser()) redirect("/dashboard");
 
-  if (hasValidSession) {
-    redirect("/dashboard");
-  }
+  const { error } = await searchParams;
+  const errorMessage = typeof error === "string" ? AUTH_ERROR_MESSAGES[error] : undefined;
 
   return (
     <main className="relative flex min-h-screen flex-col overflow-hidden bg-background">
@@ -66,6 +71,13 @@ export default async function Home() {
               <ShieldCheck aria-hidden="true" className="size-3.5" />
               Secure access
             </div>
+
+            {errorMessage && (
+              <Alert role="alert" className="mb-6 flex items-start gap-3 border-red-500/30 bg-red-500/10 text-red-100">
+                <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                <p>{errorMessage}</p>
+              </Alert>
+            )}
 
             <h1 className="text-balance text-3xl font-semibold tracking-tight text-white sm:text-4xl">
               Sign in to continue to DevPulse.
