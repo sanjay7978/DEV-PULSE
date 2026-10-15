@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AnalyzeError, requestAnalysis } from "@/lib/analyze-client";
 import { isRoleId } from "@/engine/roles";
-import { type AnalysisResult, type AnalysisStage, githubUsernameSchema } from "@/lib/schemas";
+import { type AnalysisResult, type AnalysisStage, githubUsernameSchema, type HistoryEntry } from "@/lib/schemas";
 import { AnalysisProgress } from "./analysis-progress";
+import { HistoryPanel } from "./history-panel";
 
 type State =
   | { status: "idle" }
@@ -57,8 +58,19 @@ function ErrorState({ error, onRetry }: { error: AnalyzeError; onRetry: () => vo
   );
 }
 
-export function Analyzer() {
+function toHistoryEntry(result: AnalysisResult): HistoryEntry {
+  return {
+    username: result.profile.username.toLowerCase(),
+    displayName: result.profile.name ?? result.profile.username,
+    avatarUrl: result.profile.avatarUrl,
+    score: result.score,
+    lastAnalyzedAt: new Date().toISOString(),
+  };
+}
+
+export function Analyzer({ initialHistory = [] }: { initialHistory?: HistoryEntry[] }) {
   const [input, setInput] = useState("");
+  const [history, setHistory] = useState<HistoryEntry[]>(initialHistory);
   const [validation, setValidation] = useState<string | null>(null);
   const [state, setState] = useState<State>({ status: "idle" });
   const resultRef = useRef<HTMLDivElement>(null);
@@ -81,6 +93,8 @@ export function Analyzer() {
         setState((current) => (current.status === "loading" ? { ...current, stage } : current)),
       );
       setState({ status: "done", result });
+      const entry = toHistoryEntry(result);
+      setHistory((current) => [entry, ...current.filter((item) => item.username !== entry.username)].slice(0, 12));
     } catch (error) {
       setState({
         status: "error",
@@ -100,6 +114,13 @@ export function Analyzer() {
   useEffect(() => {
     if (state.status === "done" || state.status === "error") resultRef.current?.focus();
   }, [state.status]);
+
+  async function removeFromHistory(username: string) {
+    const previous = history;
+    setHistory((current) => current.filter((item) => item.username !== username));
+    const response = await fetch(`/api/history/${encodeURIComponent(username)}`, { method: "DELETE" }).catch(() => null);
+    if (!response?.ok) setHistory(previous);
+  }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -160,6 +181,13 @@ export function Analyzer() {
           </p>
         )}
       </form>
+
+      <section aria-labelledby="history-heading">
+        <h2 id="history-heading" className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-subtle-foreground">
+          Recent analyses
+        </h2>
+        <HistoryPanel entries={history} disabled={loading} onOpen={(username) => void run(username)} onRemove={(username) => void removeFromHistory(username)} />
+      </section>
 
       <div ref={resultRef} tabIndex={-1} className="outline-none">
         {state.status === "loading" && <AnalysisProgress stage={state.stage} username={state.username} />}

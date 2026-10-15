@@ -18,6 +18,7 @@ model User {
   createdAt DateTime @default(now())
 
   sessions Session[]
+  history  AnalysisHistory[]
 }
 
 /// Server-side session. Only the SHA-256 hash of the cookie token is stored,
@@ -59,4 +60,20 @@ model Analysis {
 
   @@unique([username, scoringVersion])
   @@index([expiresAt])
+}
+
+/// A user's analysis history: one row per analyzed profile; re-analyzing
+/// moves it back to the top. Denormalized so the dashboard needs one query.
+model AnalysisHistory {
+  userId         String
+  username       String
+  displayName    String
+  avatarUrl      String
+  score          Int
+  lastAnalyzedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, username])
+  @@index([userId, lastAnalyzedAt])
 }

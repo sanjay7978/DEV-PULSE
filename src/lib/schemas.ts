@@ -146,6 +146,14 @@ export const apiErrorSchema = z.object({
   }),
 });
 
+export const historyEntrySchema = z.object({
+  username: z.string(),
+  displayName: z.string(),
+  avatarUrl: z.string().url(),
+  score: z.number(),
+  lastAnalyzedAt: z.string(),
+});
+
 /** Progress stages streamed by POST /api/analyze, in order. */
 export const ANALYSIS_STAGES = ["fetching", "detecting", "scoring", "insights"] as const;
 export const analysisStageSchema = z.enum(ANALYSIS_STAGES);
@@ -157,6 +165,7 @@ export const analysisEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("error"), error: apiErrorSchema.shape.error }),
 ]);
 
+export type HistoryEntry = z.infer<typeof historyEntrySchema>;
 export type AnalysisStage = z.infer<typeof analysisStageSchema>;
 export type AnalysisEvent = z.infer<typeof analysisEventSchema>;
 export type AnalyzeRequest = z.infer<typeof analyzeRequestSchema>;
