@@ -1,4 +1,4 @@
-import { type LlmProvider, ProviderError, providerFetch } from "./types";
+import { type LlmProvider, ProviderError, providerFetch, readJson } from "./types";
 
 interface OpenRouterPayload {
   choices?: Array<{ message?: { content?: string | null } }>;
@@ -34,7 +34,7 @@ export function createOpenRouterProvider(apiKey: string, model: string): LlmProv
         "OpenRouter",
       );
 
-      const payload = (await response.json()) as OpenRouterPayload;
+      const payload = await readJson<OpenRouterPayload>(response, "OpenRouter");
       const text = payload.choices?.[0]?.message?.content;
       if (!text) throw new ProviderError("OpenRouter returned an empty response", false);
 

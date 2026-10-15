@@ -39,6 +39,15 @@ export class ProviderError extends Error {
   }
 }
 
+/** Parses a provider's JSON body; a truncated or non-JSON body is a retryable failure. */
+export async function readJson<T>(response: Response, provider: string): Promise<T> {
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new ProviderError(`${provider} returned a malformed response body`, true);
+  }
+}
+
 export async function providerFetch(url: string, init: RequestInit, provider: string): Promise<Response> {
   let response: Response;
   try {
