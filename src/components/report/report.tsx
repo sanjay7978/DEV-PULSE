@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { ScoreBreakdown } from "./score-breakdown";
 import type { RoleId } from "@/engine/roles";
+import { InterviewQuestions } from "./interview-questions";
 import { ScorePanel } from "./score-panel";
 import { ShareButton } from "./share-button";
 import { LazySkillRadar } from "./lazy-skill-radar";
@@ -65,13 +66,15 @@ interface ReportProps {
   headingLevel?: "h1" | "h2";
   /** Role weighting to show first (from ?role=). */
   initialRole?: RoleId;
+  /** Show the interview-questions generator (signed-in contexts only). */
+  interviewQuestions?: boolean;
 }
 
 /**
  * The full developer report. Pure presentation: used by the dashboard, the
  * public /report/[username] page, and the landing-page demo.
  */
-export function Report({ result, shareable = true, headingLevel = "h2", initialRole = "general" }: ReportProps) {
+export function Report({ result, shareable = true, headingLevel = "h2", initialRole = "general", interviewQuestions = false }: ReportProps) {
   const { profile, repoStats, insights } = result;
   const owner = profile.username;
   // Keep a valid heading outline whether the report is the page (h1) or embedded (h2).
@@ -363,6 +366,12 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
           </p>
         )}
       </Card>
+
+      {interviewQuestions && (
+        <Card className="p-6 sm:p-8">
+          <InterviewQuestions username={profile.username} owner={owner} headingLevel={Section} />
+        </Card>
+      )}
 
       <p className="px-1 text-xs leading-5 text-subtle-foreground">
         DevPulse reports are automated assessments of public GitHub data only. They don&apos;t see private work, can&apos;t judge code quality line by line, and

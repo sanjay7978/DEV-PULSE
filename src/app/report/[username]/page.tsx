@@ -50,7 +50,7 @@ export default async function ReportPage({ params, searchParams }: { params: Par
       <SiteHeader signedIn={signedIn} />
       <main id="main" className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
         {report ? (
-          <Report result={report} headingLevel="h1" initialRole={isRoleId(role) ? role : "general"} />
+          <Report result={report} headingLevel="h1" initialRole={isRoleId(role) ? role : "general"} interviewQuestions={signedIn} />
         ) : (
           <div className="mx-auto max-w-lg rounded-xl border border-border bg-card p-8 text-center">
             <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-subtle-foreground">No report yet</p>

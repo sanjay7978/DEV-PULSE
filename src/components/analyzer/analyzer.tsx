@@ -192,7 +192,7 @@ export function Analyzer({ initialHistory = [] }: { initialHistory?: HistoryEntr
       <div ref={resultRef} tabIndex={-1} className="outline-none">
         {state.status === "loading" && <AnalysisProgress stage={state.stage} username={state.username} />}
         {state.status === "error" && <ErrorState error={state.error} onRetry={() => void run(state.username)} />}
-        {state.status === "done" && <Report result={state.result} initialRole={initialRole()} />}
+        {state.status === "done" && <Report result={state.result} initialRole={initialRole()} interviewQuestions />}
       </div>
     </div>
   );

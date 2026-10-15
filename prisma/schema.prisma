@@ -77,3 +77,16 @@ model AnalysisHistory {
   @@id([userId, username])
   @@index([userId, lastAnalyzedAt])
 }
+
+/// Interview questions generated from an analysis. Regenerated when the
+/// underlying report changes (different analyzedAt) or the scoring version bumps.
+model InterviewQuestionSet {
+  username       String
+  scoringVersion String
+  analyzedAt     DateTime
+  questions      Json
+  source         String
+  createdAt      DateTime @default(now())
+
+  @@id([username, scoringVersion])
+}
