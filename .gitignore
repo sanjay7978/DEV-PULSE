@@ -1,11 +1,18 @@
+# dependencies
 /node_modules
+
+# build output
 /.next
 /out
-/.env*
-!.env.example
 *.tsbuildinfo
-.DS_Store
+
+# env files (only the template is committed)
 .env
-.env.local
 .env.*
+!.env.example
+
+# prisma
 /src/generated/prisma
+
+# os
+.DS_Store
