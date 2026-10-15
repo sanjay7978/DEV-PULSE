@@ -96,8 +96,38 @@ async function githubGraphQLOnce<T>(query: string, variables: Record<string, unk
     throw rateLimited(secondsUntil(response.headers.get("x-ratelimit-reset")));
   }
   if (!payload.data) {
+    if (errors.some((error) => error.type === "INSUFFICIENT_SCOPES")) {
+      // A query field needs a token scope we don't ask for. This is a code bug, not a user error.
+      console.error("GitHub GraphQL query needs a token scope DevPulse doesn't require", errors.map((error) => error.message));
+      throw new AppError("GitHub analysis is temporarily unavailable", 503, "SERVICE_UNAVAILABLE");
+    }
     console.error("GitHub GraphQL returned no data", errors.map((error) => error.message));
     throw new AppError("GitHub API request failed", 502, "GITHUB_API_ERROR");
   }
   return { data: payload.data, errors };
+}
+
+/**
+ * Account type via REST, which works with a token that has no scopes.
+ * (Selecting Organization fields in GraphQL requires read:org.)
+ * Returns null when no account exists.
+ */
+export async function getAccountType(login: string): Promise<"User" | "Organization" | null> {
+  const token = getGitHubEnv().GITHUB_TOKEN;
+  try {
+    const response = await fetch(`https://api.github.com/users/${encodeURIComponent(login)}`, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        "User-Agent": "dev-pulse",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      signal: AbortSignal.timeout(10_000),
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { type?: string };
+    return body.type === "Organization" ? "Organization" : "User";
+  } catch {
+    return null;
+  }
 }
