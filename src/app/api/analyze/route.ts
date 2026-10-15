@@ -1,11 +1,11 @@
 import { getCachedAnalysis, storeAnalysis } from "@/lib/analysis-cache";
-import { errorResponse, jsonError } from "@/lib/api";
+import { errorResponse, jsonError, toApiError } from "@/lib/api";
 import { getSessionUser } from "@/lib/auth";
 import { getRateLimitEnv } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { consumeRateLimits, rateLimitHeaders } from "@/lib/rate-limit";
 import { getClientIp, isSameOrigin } from "@/lib/request";
-import { analysisResultSchema, analyzeRequestSchema } from "@/lib/schemas";
+import { type AnalysisEvent, analysisResultSchema, analyzeRequestSchema } from "@/lib/schemas";
 import { runAnalysis } from "@/services/analysis";
 
 export const runtime = "nodejs";
@@ -56,23 +56,49 @@ export async function POST(request: Request): Promise<Response> {
       { key: "ai:global:day", limit: limits.AI_DAILY_CALL_LIMIT, windowMs: DAY_MS },
     ]);
 
-    const run = await runAnalysis(username, { aiAllowed: aiBudget.allowed });
-    const result = analysisResultSchema.parse(run.result);
+    // Stream progress as NDJSON so the UI can show real stages. Errors after this
+    // point arrive as an "error" event, since the 200 status is already sent.
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const send = (event: AnalysisEvent) => controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+        try {
+          const run = await runAnalysis(username, {
+            aiAllowed: aiBudget.allowed,
+            onStage: (stage) => send({ type: "stage", stage }),
+          });
+          const result = analysisResultSchema.parse(run.result);
 
-    console.info(
-      JSON.stringify({
-        event: "analysis",
-        username,
-        cached: false,
-        score: result.score,
-        timings: run.timings,
-        github: run.github,
-        insights: { source: run.outcome.source, attempts: run.outcome.attempts, grounding: run.outcome.grounding },
-      }),
-    );
+          console.info(
+            JSON.stringify({
+              event: "analysis",
+              username,
+              cached: false,
+              score: result.score,
+              timings: run.timings,
+              github: run.github,
+              insights: { source: run.outcome.source, attempts: run.outcome.attempts, grounding: run.outcome.grounding },
+            }),
+          );
 
-    await storeAnalysis(result).catch((error) => console.error("Failed to cache analysis", error));
-    return Response.json(result, { headers: rateLimitHeaders(limit) });
+          await storeAnalysis(result).catch((error) => console.error("Failed to cache analysis", error));
+          send({ type: "result", result });
+        } catch (error) {
+          send({ type: "error", error: toApiError(error).error });
+        } finally {
+          controller.close();
+        }
+      },
+    });
+
+    return new Response(stream, {
+      headers: {
+        ...rateLimitHeaders(limit),
+        "Content-Type": "application/x-ndjson; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Accel-Buffering": "no",
+      },
+    });
   } catch (error) {
     return errorResponse(error);
   }

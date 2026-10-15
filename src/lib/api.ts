@@ -19,19 +19,34 @@ export function jsonError(
   return Response.json(body, { status, headers: options.headers });
 }
 
-/** Converts any thrown value into a typed error response. Unknown errors are logged, never echoed. */
-export function errorResponse(error: unknown): Response {
+/** Maps any thrown value to a user-safe error body and status. Unknown errors are logged, never echoed. */
+export function toApiError(error: unknown): { status: number; error: ApiErrorResponse["error"] } {
   if (error instanceof AppError) {
-    return jsonError(error.code, error.message, error.statusCode, {
-      retryAfterSeconds: error.retryAfterSeconds,
-      headers: error.retryAfterSeconds ? { "Retry-After": String(error.retryAfterSeconds) } : undefined,
-    });
+    return {
+      status: error.statusCode,
+      error: {
+        code: error.code,
+        message: error.message,
+        ...(error.retryAfterSeconds !== undefined ? { retryAfterSeconds: error.retryAfterSeconds } : {}),
+      },
+    };
   }
   if (error instanceof ZodError) {
-    return jsonError("VALIDATION_ERROR", error.issues[0]?.message ?? "Invalid request", 400, {
-      details: error.flatten(),
-    });
+    return {
+      status: 400,
+      error: { code: "VALIDATION_ERROR", message: error.issues[0]?.message ?? "Invalid request", details: error.flatten() },
+    };
   }
   console.error("Unhandled API error", error);
-  return jsonError("INTERNAL_ERROR", "An unexpected error occurred", 500);
+  return { status: 500, error: { code: "INTERNAL_ERROR", message: "An unexpected error occurred" } };
+}
+
+/** Converts any thrown value into a typed error response. */
+export function errorResponse(error: unknown): Response {
+  const { status, error: body } = toApiError(error);
+  return jsonError(body.code, body.message, status, {
+    retryAfterSeconds: body.retryAfterSeconds,
+    details: body.details,
+    headers: body.retryAfterSeconds ? { "Retry-After": String(body.retryAfterSeconds) } : undefined,
+  });
 }
