@@ -13,7 +13,7 @@
 [![Vitest](https://img.shields.io/badge/tested_with-Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22C55E)](./LICENSE)
 
-[Live demo](https://dev-pulse-sanjay20.vercel.app) · [Report a bug](https://github.com/sanjay7978/DEV-PULSE/issues)
+[Live demo](https://dev-pulse-alpha-nine.vercel.app) · [Report a bug](https://github.com/sanjay7978/DEV-PULSE/issues)
 
 </div>
 

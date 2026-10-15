@@ -12,7 +12,7 @@ const instrumentSerif = Instrument_Serif({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://dev-pulse-sanjay20.vercel.app";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://dev-pulse-alpha-nine.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
