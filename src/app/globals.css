@@ -128,3 +128,62 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * Print / "Save as PDF". Always light, no navigation or controls, evidence
+ * panels expanded (PrintButton opens <details> on beforeprint), and cards
+ * kept whole where they fit on a page.
+ */
+@media print {
+  :root,
+  .dark {
+    --background: #ffffff;
+    --foreground: #17191d;
+    --card: #ffffff;
+    --card-foreground: #17191d;
+    --muted: #f1efea;
+    --muted-foreground: #4a4e56;
+    --subtle-foreground: #5d6168;
+    --border: #d9d5cb;
+    --border-strong: #b9b4a8;
+    --primary: #1d6b47;
+    --primary-foreground: #ffffff;
+    --primary-soft: #e1efe6;
+    --warning: #7a4f00;
+    --warning-soft: #f7ecd4;
+    --danger: #a3261b;
+    --danger-soft: #f8e1dd;
+    --chart-grid: #d9d5cb;
+    color-scheme: light;
+  }
+
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  html.dark,
+  body {
+    background: #ffffff !important;
+    /* html.dark sets color-scheme: dark, which makes Chrome paint the page margins dark. */
+    color-scheme: light !important;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    box-shadow: none !important;
+  }
+
+  [data-print-hide] {
+    display: none !important;
+  }
+
+  [data-print-avoid-break] {
+    break-inside: avoid;
+  }
+
+  main {
+    padding-top: 0 !important;
+  }
+}

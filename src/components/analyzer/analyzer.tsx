@@ -131,7 +131,7 @@ export function Analyzer({ initialHistory = [] }: { initialHistory?: HistoryEntr
 
   return (
     <div className="space-y-8">
-      <form onSubmit={onSubmit} noValidate className="max-w-2xl">
+      <form onSubmit={onSubmit} noValidate className="max-w-2xl" data-print-hide>
         <label htmlFor="github-username" className="text-sm font-medium">
           GitHub username
         </label>
@@ -182,7 +182,7 @@ export function Analyzer({ initialHistory = [] }: { initialHistory?: HistoryEntr
         )}
       </form>
 
-      <section aria-labelledby="history-heading">
+      <section aria-labelledby="history-heading" data-print-hide>
         <h2 id="history-heading" className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-subtle-foreground">
           Recent analyses
         </h2>

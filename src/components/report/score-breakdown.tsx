@@ -33,8 +33,8 @@ export function ScoreBreakdown({ categories, owner }: { categories: CategoryScor
                   <div className="h-full rounded-full bg-primary transition-[width] duration-700" style={{ width: `${percent}%` }} />
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  {CATEGORY_DESCRIPTIONS[category.id]} <span className="text-primary group-open:hidden">Show evidence</span>
-                  <span className="hidden text-primary group-open:inline">Hide evidence</span>
+                  {CATEGORY_DESCRIPTIONS[category.id]} <span className="text-primary group-open:hidden" data-print-hide>Show evidence</span>
+                  <span className="hidden text-primary group-open:inline" data-print-hide>Hide evidence</span>
                 </p>
               </summary>
 
