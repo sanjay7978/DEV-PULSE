@@ -1,0 +1,313 @@
+import { AppError } from "@/lib/errors";
+import type { ContributionDay, ProfileInput, RepoFiles, RepoInput, RootEntry } from "@/engine";
+import { githubGraphQL } from "./client";
+
+/**
+ * Fetches everything the engine needs in five GraphQL requests, in two rounds:
+ *   1. (parallel) profile + up to 100 owned repos with languages, topics and
+ *      license; and the contribution calendar;
+ *   2. (three parallel batches) for the most relevant repos: root file
+ *      listing, README, manifests, workflows, and total vs. authored commits.
+ *      Paths that don't exist simply resolve to null.
+ * The REST version needed ~120 rate-limited calls plus ~300 raw fetches.
+ */
+
+const MAX_DETAILED_REPOS = 24;
+const DETAIL_BATCHES = 3;
+const MAX_FILE_CHARS = 100_000;
+
+const PROFILE_QUERY = /* GraphQL */ `
+  query Profile($login: String!) {
+    user(login: $login) {
+      id
+      login
+      name
+      bio
+      avatarUrl
+      url
+      createdAt
+      followers { totalCount }
+      following { totalCount }
+      repositories(first: 100, ownerAffiliations: OWNER, privacy: PUBLIC, orderBy: { field: PUSHED_AT, direction: DESC }) {
+        totalCount
+        nodes {
+          name
+          url
+          description
+          homepageUrl
+          isFork
+          isArchived
+          isTemplate
+          isEmpty
+          diskUsage
+          stargazerCount
+          forkCount
+          createdAt
+          pushedAt
+          primaryLanguage { name }
+          licenseInfo { spdxId name }
+          repositoryTopics(first: 10) { nodes { topic { name } } }
+          languages(first: 10, orderBy: { field: SIZE, direction: DESC }) { edges { size node { name } } }
+        }
+      }
+    }
+    organization(login: $login) { login }
+    rateLimit { cost remaining resetAt }
+  }
+`;
+
+const CALENDAR_QUERY = /* GraphQL */ `
+  query Calendar($login: String!) {
+    user(login: $login) {
+      contributionsCollection {
+        contributionCalendar { weeks { contributionDays { date contributionCount } } }
+      }
+    }
+  }
+`;
+
+interface CalendarQuery {
+  user: {
+    contributionsCollection: {
+      contributionCalendar: { weeks: Array<{ contributionDays: Array<{ date: string; contributionCount: number }> }> };
+    } | null;
+  } | null;
+}
+
+interface ProfileQuery {
+  user: {
+    id: string;
+    login: string;
+    name: string | null;
+    bio: string | null;
+    avatarUrl: string;
+    url: string;
+    createdAt: string;
+    followers: { totalCount: number };
+    following: { totalCount: number };
+    repositories: { totalCount: number; nodes: Array<RepoNode | null> };
+  } | null;
+  organization: { login: string } | null;
+  rateLimit: { cost: number; remaining: number; resetAt: string } | null;
+}
+
+interface RepoNode {
+  name: string;
+  url: string;
+  description: string | null;
+  homepageUrl: string | null;
+  isFork: boolean;
+  isArchived: boolean;
+  isTemplate: boolean;
+  isEmpty: boolean;
+  diskUsage: number | null;
+  stargazerCount: number;
+  forkCount: number;
+  createdAt: string;
+  pushedAt: string | null;
+  primaryLanguage: { name: string } | null;
+  licenseInfo: { spdxId: string | null; name: string } | null;
+  repositoryTopics: { nodes: Array<{ topic: { name: string } } | null> };
+  languages: { edges: Array<{ size: number; node: { name: string } } | null> } | null;
+}
+
+interface BlobNode {
+  text?: string | null;
+}
+
+interface DetailNode {
+  rootTree?: { entries?: Array<{ name: string; type: string }> } | null;
+  readmeMd?: BlobNode | null;
+  readmeLower?: BlobNode | null;
+  readmeRst?: BlobNode | null;
+  defaultBranchRef: {
+    target: { all?: { totalCount: number }; mine?: { totalCount: number } } | null;
+  } | null;
+  packageJson?: BlobNode | null;
+  requirementsTxt?: BlobNode | null;
+  pyprojectToml?: BlobNode | null;
+  workflows?: { entries?: Array<{ name: string; object: BlobNode | null }> } | null;
+}
+
+function toRepoInput(node: RepoNode): RepoInput {
+  return {
+    name: node.name,
+    url: node.url,
+    description: node.description,
+    homepageUrl: node.homepageUrl?.trim() || null,
+    isFork: node.isFork,
+    isArchived: node.isArchived,
+    isTemplate: node.isTemplate,
+    isEmpty: node.isEmpty,
+    diskUsageKb: node.diskUsage ?? 0,
+    stars: node.stargazerCount,
+    forks: node.forkCount,
+    createdAt: node.createdAt,
+    pushedAt: node.pushedAt,
+    primaryLanguage: node.primaryLanguage?.name ?? null,
+    license: node.licenseInfo ? (node.licenseInfo.spdxId ?? node.licenseInfo.name) : null,
+    topics: node.repositoryTopics.nodes.flatMap((item) => (item ? [item.topic.name] : [])),
+    languages: Object.fromEntries(
+      (node.languages?.edges ?? []).flatMap((edge) => (edge ? [[edge.node.name, edge.size] as const] : [])),
+    ),
+    rootEntries: null,
+    commitCount: null,
+    authoredCommitCount: null,
+    files: null,
+  };
+}
+
+/** Picks which repos get file-level detail: the most recently pushed plus the most starred. */
+export function selectDetailedRepos(repos: RepoInput[], limit = MAX_DETAILED_REPOS): RepoInput[] {
+  const candidates = repos.filter((repo) => !repo.isFork && !repo.isEmpty);
+  const byRecency = candidates.slice(0, Math.ceil(limit * 0.6));
+  const byStars = [...candidates].sort((a, b) => b.stars - a.stars || a.name.localeCompare(b.name));
+  const selected = new Map(byRecency.map((repo) => [repo.name, repo]));
+  for (const repo of byStars) {
+    if (selected.size >= limit) break;
+    selected.set(repo.name, repo);
+  }
+  return [...selected.values()];
+}
+
+function blobField(alias: string, path: string): string {
+  return `${alias}: object(expression: ${JSON.stringify(`HEAD:${path}`)}) { ... on Blob { text } }`;
+}
+
+function detailQuery(repos: RepoInput[], { withHistory }: { withHistory: boolean }): string {
+  const fields = repos.map((repo, index) => {
+    const parts = [
+      `rootTree: object(expression: "HEAD:") { ... on Tree { entries { name type } } }`,
+      withHistory
+        ? `defaultBranchRef { target { ... on Commit { all: history(first: 0) { totalCount } mine: history(first: 0, author: { id: $userId }) { totalCount } } } }`
+        : "",
+      blobField("readmeMd", "README.md"),
+      blobField("readmeLower", "readme.md"),
+      blobField("readmeRst", "README.rst"),
+      blobField("packageJson", "package.json"),
+      blobField("requirementsTxt", "requirements.txt"),
+      blobField("pyprojectToml", "pyproject.toml"),
+      `workflows: object(expression: "HEAD:.github/workflows") { ... on Tree { entries { name object { ... on Blob { text } } } } }`,
+    ].filter(Boolean);
+    return `r${index}: repository(owner: $owner, name: ${JSON.stringify(repo.name)}) { ${parts.join(" ")} }`;
+  });
+  return withHistory
+    ? `query Details($owner: String!, $userId: ID!) { ${fields.join("\n")} }`
+    : `query Details($owner: String!) { ${fields.join("\n")} }`;
+}
+
+const clip = (text: string | null | undefined) => (typeof text === "string" ? text.slice(0, MAX_FILE_CHARS) : undefined);
+
+function applyDetails(repo: RepoInput, detail: DetailNode | null | undefined): RepoInput {
+  if (!detail) return repo;
+  const target = detail.defaultBranchRef?.target;
+  const workflows = Object.fromEntries(
+    (detail.workflows?.entries ?? [])
+      .filter((entry) => /\.ya?ml$/i.test(entry.name) && typeof entry.object?.text === "string")
+      .slice(0, 10)
+      .map((entry) => [entry.name, clip(entry.object?.text) as string]),
+  );
+  const rootEntries: RootEntry[] | null = detail.rootTree?.entries
+    ? detail.rootTree.entries.map((entry) => ({ name: entry.name, type: entry.type === "tree" ? "tree" : "blob" }))
+    : null;
+  const files: RepoFiles = {
+    readme: clip(detail.readmeMd?.text ?? detail.readmeLower?.text ?? detail.readmeRst?.text),
+    packageJson: clip(detail.packageJson?.text),
+    requirementsTxt: clip(detail.requirementsTxt?.text),
+    pyprojectToml: clip(detail.pyprojectToml?.text),
+    workflows,
+  };
+  return {
+    ...repo,
+    rootEntries,
+    commitCount: target?.all?.totalCount ?? null,
+    authoredCommitCount: target?.mine?.totalCount ?? null,
+    files,
+  };
+}
+
+export interface FetchedProfile {
+  profile: ProfileInput;
+  stats: { requests: number; detailedRepos: number; graphqlCost: number };
+}
+
+export async function fetchGitHubProfile(username: string): Promise<FetchedProfile> {
+  // The calendar is fetched separately: combined with 100 repos it can exceed
+  // GitHub's GraphQL time limit for very large accounts.
+  const [{ data }, calendar] = await Promise.all([
+    githubGraphQL<ProfileQuery>(PROFILE_QUERY, { login: username }),
+    githubGraphQL<CalendarQuery>(CALENDAR_QUERY, { login: username }).catch((error: unknown) => {
+      // Rate limiting must surface; anything else degrades to the pushed-at fallback.
+      if (error instanceof AppError && error.code === "GITHUB_RATE_LIMITED") throw error;
+      console.warn("Contribution calendar unavailable", error);
+      return null;
+    }),
+  ]);
+
+  if (!data.user) {
+    if (data.organization) {
+      throw new AppError(
+        `${data.organization.login} is an organization. DevPulse analyzes personal GitHub accounts.`,
+        422,
+        "GITHUB_ORGANIZATION",
+      );
+    }
+    throw new AppError("GitHub user was not found", 404, "GITHUB_USER_NOT_FOUND");
+  }
+
+  const user = data.user;
+  let repos = user.repositories.nodes.flatMap((node) => (node ? [toRepoInput(node)] : []));
+
+  const detailed = selectDetailedRepos(repos);
+  const batchSize = Math.ceil(detailed.length / DETAIL_BATCHES) || 1;
+  const batches = Array.from({ length: DETAIL_BATCHES }, (_, index) => detailed.slice(index * batchSize, (index + 1) * batchSize)).filter(
+    (batch) => batch.length > 0,
+  );
+
+  const results = await Promise.all(
+    batches.map((batch) =>
+      githubGraphQL<Record<string, DetailNode | null>>(detailQuery(batch, { withHistory: true }), {
+        owner: user.login,
+        userId: user.id,
+      }).catch((error: unknown) => {
+        // Counting authored commits on huge repos (e.g. torvalds/linux) can exceed
+        // GitHub's time limit. Retry without commit counts rather than failing;
+        // the engine treats missing counts as unknown, not as zero.
+        if (error instanceof AppError && (error.code === "GITHUB_API_ERROR" || error.code === "GITHUB_TIMEOUT")) {
+          console.warn("Detail batch failed; retrying without commit history", error.message);
+          return githubGraphQL<Record<string, DetailNode | null>>(detailQuery(batch, { withHistory: false }), { owner: user.login });
+        }
+        throw error;
+      }),
+    ),
+  );
+  const details = new Map<string, DetailNode | null>();
+  batches.forEach((batch, batchIndex) => {
+    batch.forEach((repo, index) => details.set(repo.name, results[batchIndex].data[`r${index}`] ?? null));
+  });
+  repos = repos.map((repo) => (details.has(repo.name) ? applyDetails(repo, details.get(repo.name)) : repo));
+
+  const collection = calendar?.data.user?.contributionsCollection;
+  const contributions: ContributionDay[] | null = collection
+    ? collection.contributionCalendar.weeks.flatMap((week) =>
+        week.contributionDays.map((day) => ({ date: day.date, count: day.contributionCount })),
+      )
+    : null;
+
+  return {
+    profile: {
+      login: user.login,
+      name: user.name,
+      bio: user.bio,
+      avatarUrl: user.avatarUrl,
+      url: user.url,
+      createdAt: user.createdAt,
+      followers: user.followers.totalCount,
+      following: user.following.totalCount,
+      publicRepoCount: user.repositories.totalCount,
+      repos,
+      contributions,
+    },
+    stats: { requests: 2 + batches.length, detailedRepos: detailed.length, graphqlCost: data.rateLimit?.cost ?? 0 },
+  };
+}

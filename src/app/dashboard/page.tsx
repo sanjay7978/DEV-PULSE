@@ -1,63 +1,28 @@
-import { Activity, LayoutDashboard, ShieldCheck } from "lucide-react";
-import { GitHubAnalyzer } from "@/components/github-analyzer";
-import { Button } from "@/components/ui/button";
+import type { Metadata } from "next";
+import { Analyzer } from "@/components/analyzer/analyzer";
+import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { requireSessionUser } from "@/lib/auth";
+
+export const metadata: Metadata = { title: "Dashboard", robots: { index: false } };
 
 export default async function DashboardPage() {
   // Auth is checked here, next to the data, rather than only in middleware.
-  await requireSessionUser();
+  const user = await requireSessionUser();
 
   return (
-    <main className="min-h-screen bg-background">
-      <header className="sticky top-0 z-40 border-b border-border/80 bg-background/95">
-        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm shadow-primary/20">
-              <Activity aria-hidden="true" className="size-5" />
-            </span>
-            <div>
-              <p className="text-sm font-semibold tracking-tight text-white">
-                DevPulse <span className="text-primary">AI</span>
-              </p>
-              <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                Developer intelligence
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="hidden items-center gap-2 text-sm font-medium text-slate-400 sm:flex">
-              <LayoutDashboard aria-hidden="true" className="size-4" />
-              <span>Recruiter dashboard</span>
-            </div>
-            <form action="/api/auth/logout" method="post">
-              <Button type="submit" variant="outline" size="sm">
-                Log out
-              </Button>
-            </form>
-          </div>
+    <>
+      <SiteHeader signedIn />
+      <main id="main" className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-subtle-foreground">Welcome, {user.name.split(" ")[0]}</p>
+        <h1 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">Analyze a developer</h1>
+        <p className="mt-3 max-w-2xl text-muted-foreground">
+          Enter any public GitHub username. You&apos;ll get a score with the evidence behind every point, and a link you can share.
+        </p>
+        <div className="mt-8">
+          <Analyzer />
         </div>
-      </header>
-
-      <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-        <section className="border-b border-border pb-10 sm:pb-12">
-          <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-            <ShieldCheck aria-hidden="true" className="size-4" />
-            Evidence-based hiring intelligence
-          </div>
-          <div className="grid gap-7 lg:grid-cols-[1fr_34rem] lg:items-end">
-            <div>
-              <h1 className="max-w-3xl text-balance text-3xl font-semibold tracking-[-0.035em] text-white sm:text-4xl lg:text-5xl">
-                Evaluate engineering talent with clarity.
-              </h1>
-              <p className="mt-4 max-w-2xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg">
-                Turn a public GitHub profile into a structured, recruiter-ready view of technical depth, project
-                quality, and role fit.
-              </p>
-            </div>
-            <GitHubAnalyzer />
-          </div>
-        </section>
-      </div>
-    </main>
+      </main>
+      <SiteFooter />
+    </>
   );
 }

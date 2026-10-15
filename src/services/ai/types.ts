@@ -1,11 +1,8 @@
-import type { DeveloperScore, GitHubProfileData, TechnologyProfile } from "@/types";
-import type { SkillCoverageDatum } from "@/lib/skill-coverage";
+import type { EngineResult, ProfileInput } from "@/engine";
 
 export interface InsightsInput {
-  github: GitHubProfileData;
-  technologyProfile: TechnologyProfile;
-  developerScore: DeveloperScore;
-  skillCoverage: SkillCoverageDatum[];
+  profile: ProfileInput;
+  engine: EngineResult;
 }
 
 export interface LlmRequest {
@@ -39,6 +36,15 @@ export class ProviderError extends Error {
   ) {
     super(message);
     this.name = "ProviderError";
+  }
+}
+
+/** Parses a provider's JSON body; a truncated or non-JSON body is a retryable failure. */
+export async function readJson<T>(response: Response, provider: string): Promise<T> {
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new ProviderError(`${provider} returned a malformed response body`, true);
   }
 }
 

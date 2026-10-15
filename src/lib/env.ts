@@ -37,6 +37,10 @@ const rateLimitSchema = z.object({
   AI_DAILY_CALL_LIMIT: positiveInt(200),
 });
 
+const cacheSchema = z.object({
+  ANALYSIS_CACHE_TTL_HOURS: positiveInt(24),
+});
+
 export type AuthEnv = z.infer<typeof authSchema>;
 export type GitHubEnv = z.infer<typeof githubSchema>;
 export type AiEnv = z.infer<typeof aiSchema>;
@@ -64,3 +68,4 @@ export const getAuthEnv = lazy("auth", authSchema);
 export const getGitHubEnv = lazy("GitHub", githubSchema);
 export const getAiEnv = lazy("AI", aiSchema);
 export const getRateLimitEnv = lazy("rate limit", rateLimitSchema);
+export const getCacheEnv = lazy("cache", cacheSchema);

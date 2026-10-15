@@ -1,5 +1,5 @@
 import { geminiResponseSchema } from "./schema";
-import { type LlmProvider, ProviderError, providerFetch } from "./types";
+import { type LlmProvider, ProviderError, providerFetch, readJson } from "./types";
 
 interface GeminiPayload {
   candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>;
@@ -23,6 +23,9 @@ export function createGeminiProvider(apiKey: string, model: string): LlmProvider
               temperature: 0.2,
               responseMimeType: "application/json",
               responseSchema: geminiResponseSchema,
+              // Summarizing pre-computed facts doesn't benefit from "thinking"; disabling
+              // it on Flash models cuts latency from ~10 s to a few seconds.
+              ...(/flash/i.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
             },
           }),
           signal,
@@ -30,7 +33,7 @@ export function createGeminiProvider(apiKey: string, model: string): LlmProvider
         "Gemini",
       );
 
-      const payload = (await response.json()) as GeminiPayload;
+      const payload = await readJson<GeminiPayload>(response, "Gemini");
       const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("");
       if (!text) throw new ProviderError("Gemini returned an empty response", false);
 

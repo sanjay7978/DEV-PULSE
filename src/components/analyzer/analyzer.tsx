@@ -1,0 +1,165 @@
+"use client";
+
+import { Building2, CircleAlert, Clock, LoaderCircle, LogIn, RotateCcw, Search, UserX } from "lucide-react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { Report } from "@/components/report/report";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { AnalyzeError, requestAnalysis } from "@/lib/analyze-client";
+import { type AnalysisResult, type AnalysisStage, githubUsernameSchema } from "@/lib/schemas";
+import { AnalysisProgress } from "./analysis-progress";
+
+type State =
+  | { status: "idle" }
+  | { status: "loading"; username: string; stage: AnalysisStage | null }
+  | { status: "error"; username: string; error: AnalyzeError }
+  | { status: "done"; result: AnalysisResult };
+
+const EXAMPLES = ["karpathy", "kentcdodds", "sindresorhus"];
+
+function ErrorState({ error, onRetry }: { error: AnalyzeError; onRetry: () => void }) {
+  const variants: Partial<Record<AnalyzeError["code"], { icon: typeof CircleAlert; title: string }>> = {
+    GITHUB_USER_NOT_FOUND: { icon: UserX, title: "User not found" },
+    GITHUB_ORGANIZATION: { icon: Building2, title: "That's an organization" },
+    RATE_LIMITED: { icon: Clock, title: "Analysis limit reached" },
+    GITHUB_RATE_LIMITED: { icon: Clock, title: "GitHub is rate-limiting us" },
+    UNAUTHORIZED: { icon: LogIn, title: "Session expired" },
+  };
+  const { icon: Icon, title } = variants[error.code] ?? { icon: CircleAlert, title: "Analysis failed" };
+  const retryable = !["GITHUB_USER_NOT_FOUND", "GITHUB_ORGANIZATION", "RATE_LIMITED", "UNAUTHORIZED", "VALIDATION_ERROR"].includes(error.code);
+
+  return (
+    <div role="alert" className="rounded-xl border border-border bg-card p-6 sm:p-8">
+      <Icon aria-hidden="true" className="size-6 text-danger" />
+      <h2 className="mt-3 text-lg font-semibold">{title}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{error.message}</p>
+      <div className="mt-5 flex gap-3">
+        {error.code === "UNAUTHORIZED" ? (
+          <Button asChild>
+            <a href="/api/auth/login">Sign in again</a>
+          </Button>
+        ) : (
+          retryable && (
+            <Button type="button" variant="outline" onClick={onRetry}>
+              <RotateCcw aria-hidden="true" className="size-4" />
+              Try again
+            </Button>
+          )
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function Analyzer() {
+  const [input, setInput] = useState("");
+  const [validation, setValidation] = useState<string | null>(null);
+  const [state, setState] = useState<State>({ status: "idle" });
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  const run = useCallback(async (raw: string) => {
+    const parsed = githubUsernameSchema.safeParse(raw);
+    if (!parsed.success) {
+      setValidation(parsed.error.issues[0]?.message ?? "Invalid GitHub username");
+      return;
+    }
+    const username = parsed.data;
+    setValidation(null);
+    setInput(username);
+    setState({ status: "loading", username, stage: null });
+    // Keep the URL shareable within the dashboard (refresh re-opens the cached report).
+    window.history.replaceState(null, "", `/dashboard?u=${encodeURIComponent(username)}`);
+
+    try {
+      const result = await requestAnalysis(username, (stage) =>
+        setState((current) => (current.status === "loading" ? { ...current, stage } : current)),
+      );
+      setState({ status: "done", result });
+    } catch (error) {
+      setState({
+        status: "error",
+        username,
+        error: error instanceof AnalyzeError ? error : new AnalyzeError("Something went wrong. Please try again.", "BAD_RESPONSE"),
+      });
+    }
+  }, []);
+
+  // Deep link: /dashboard?u=<username>
+  useEffect(() => {
+    const username = new URLSearchParams(window.location.search).get("u");
+    if (username) void run(username);
+  }, [run]);
+
+  // Move focus to the result so keyboard and screen-reader users land on it.
+  useEffect(() => {
+    if (state.status === "done" || state.status === "error") resultRef.current?.focus();
+  }, [state.status]);
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (state.status !== "loading") void run(input);
+  }
+
+  const loading = state.status === "loading";
+
+  return (
+    <div className="space-y-8">
+      <form onSubmit={onSubmit} noValidate className="max-w-2xl">
+        <label htmlFor="github-username" className="text-sm font-medium">
+          GitHub username
+        </label>
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+          <div className="relative flex-1">
+            <span aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-mono text-sm text-subtle-foreground">
+              github.com/
+            </span>
+            <Input
+              id="github-username"
+              name="username"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="username"
+              value={input}
+              disabled={loading}
+              aria-invalid={validation ? true : undefined}
+              aria-describedby={validation ? "username-error" : "username-hint"}
+              onChange={(event) => {
+                setInput(event.target.value.replace(/^@|^https?:\/\/github\.com\//i, ""));
+                setValidation(null);
+              }}
+              className="pl-[6.6rem] font-mono"
+            />
+          </div>
+          <Button type="submit" size="lg" disabled={loading || !input.trim()} className="sm:min-w-44">
+            {loading ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Search aria-hidden="true" className="size-4" />}
+            {loading ? "Analyzing…" : "Analyze profile"}
+          </Button>
+        </div>
+        {validation ? (
+          <p id="username-error" className="mt-2 text-sm text-danger">
+            {validation}
+          </p>
+        ) : (
+          <p id="username-hint" className="mt-2 text-xs text-muted-foreground">
+            Try{" "}
+            {EXAMPLES.map((example, index) => (
+              <span key={example}>
+                <button type="button" disabled={loading} onClick={() => void run(example)} className="font-mono text-foreground underline decoration-border-strong underline-offset-2 hover:text-primary">
+                  {example}
+                </button>
+                {index < EXAMPLES.length - 1 ? ", " : ""}
+              </span>
+            ))}
+          </p>
+        )}
+      </form>
+
+      <div ref={resultRef} tabIndex={-1} className="outline-none">
+        {state.status === "loading" && <AnalysisProgress stage={state.stage} username={state.username} />}
+        {state.status === "error" && <ErrorState error={state.error} onRetry={() => void run(state.username)} />}
+        {state.status === "done" && <Report result={state.result} />}
+      </div>
+    </div>
+  );
+}

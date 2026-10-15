@@ -1,9 +1,15 @@
-import { Activity, ArrowRight, CircleAlert, ShieldCheck, Sparkles } from "lucide-react";
-import { redirect } from "next/navigation";
+import Link from "next/link";
+import { ArrowDown, ArrowRight, CircleAlert } from "lucide-react";
+import { Report } from "@/components/report/report";
+import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import demoReport from "@/demo/demo-report.json";
 import { getSessionUser } from "@/lib/auth";
+import { analysisResultSchema } from "@/lib/schemas";
+
+// Validated at build time: a stale fixture fails the build instead of rendering a broken demo.
+const demo = analysisResultSchema.parse(demoReport);
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
   auth_cancelled: "Sign-in was cancelled.",
@@ -13,107 +19,118 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   auth_failed: "Sign-in failed. Please try again.",
 };
 
-function GoogleIcon() {
-  return (
-    <svg aria-hidden="true" className="size-5" viewBox="0 0 24 24">
-      <path
-        fill="#4285F4"
-        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"
-      />
-    </svg>
-  );
-}
+const STEPS = [
+  {
+    title: "Fetch",
+    body: "Five GitHub GraphQL requests pull repos, dependency manifests, CI workflows, commit authorship, and a year of contributions.",
+  },
+  {
+    title: "Score",
+    body: "A deterministic engine weights original work over forks and tutorial clones, and records the evidence behind every point.",
+  },
+  {
+    title: "Explain",
+    body: "An LLM writes the briefing from those facts. Every strength must cite a repository, and claims about undetected skills are removed.",
+  },
+];
+
+const GUARANTEES = [
+  ["Every point has evidence", "Expand any category to see the repos and signals that produced it."],
+  ["Skills come from code", "Dependencies, configs, and CI count. Keywords in a README don't."],
+  ["Padding doesn't pay", "Forks and empty repos score zero; ten tutorial clones count as one project."],
+  ["The AI can't invent skills", "Insights are checked against detected technologies before you see them."],
+];
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string | string[] }> }) {
-  if (await getSessionUser()) redirect("/dashboard");
-
+  const signedIn = Boolean(await getSessionUser());
   const { error } = await searchParams;
   const errorMessage = typeof error === "string" ? AUTH_ERROR_MESSAGES[error] : undefined;
 
   return (
-    <main className="relative flex min-h-screen flex-col overflow-hidden bg-background">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,color-mix(in_oklab,var(--primary)_28%,transparent),transparent_42%)]" />
-      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-[linear-gradient(to_top,color-mix(in_oklab,var(--card)_75%,transparent),transparent)]" />
-
-      <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-4 py-10">
-      <section className="w-full max-w-md">
-        <div className="mb-8 flex justify-center">
-          <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/25">
-              <Activity aria-hidden="true" className="size-6" />
-            </span>
-            <div>
-              <p className="text-lg font-semibold tracking-tight text-white">
-                DevPulse <span className="text-primary">AI</span>
-              </p>
-              <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-                Developer intelligence
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <Card className="rounded-2xl border-border/80 bg-card/85 shadow-2xl shadow-black/25 backdrop-blur">
-          <CardContent className="p-6 sm:p-8">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-              <ShieldCheck aria-hidden="true" className="size-3.5" />
-              Secure access
-            </div>
-
+    <>
+      <SiteHeader signedIn={signedIn} />
+      <main id="main">
+        <section className="bg-grid border-b border-border">
+          <div className="mx-auto max-w-6xl px-4 pb-16 pt-14 sm:px-6 sm:pb-24 sm:pt-20">
             {errorMessage && (
-              <Alert role="alert" className="mb-6 flex items-start gap-3 border-red-500/30 bg-red-500/10 text-red-100">
+              <Alert className="mb-8 max-w-xl">
                 <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
                 <p>{errorMessage}</p>
               </Alert>
             )}
-
-            <h1 className="text-balance text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-              Sign in to continue to DevPulse.
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary">GitHub profile → developer report</p>
+            <h1 className="mt-4 max-w-4xl text-balance font-display text-5xl leading-[1.02] tracking-tight sm:text-7xl">
+              Read a GitHub profile <em className="text-primary">the way an engineer would.</em>
             </h1>
-            <p className="mt-4 text-pretty text-sm leading-6 text-muted-foreground sm:text-base">
-              Analyze GitHub profiles, uncover developer strengths, and turn public engineering signals into recruiter-ready intelligence.
+            <p className="mt-6 max-w-2xl text-pretty text-lg leading-8 text-muted-foreground">
+              DevPulse turns any public GitHub profile into a recruiter-ready report in seconds: a 0–100 score with the evidence behind every
+              point, skills detected from real code, and AI insights that have to cite repositories.
             </p>
-
-            <Button asChild className="mt-8 h-12 w-full rounded-xl bg-white text-slate-950 shadow-lg shadow-black/20 transition hover:bg-slate-100">
-              <a href="/api/auth/login">
-                <GoogleIcon />
-                Continue with Google
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </a>
-            </Button>
-
-            <div className="mt-6 flex items-start gap-3 rounded-xl border border-border bg-background/55 p-4 text-sm text-muted-foreground">
-              <Sparkles aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-              <p>Use your Google account to access the DevPulse workspace.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button asChild size="lg">
+                {signedIn ? (
+                  <Link href="/dashboard">
+                    Open dashboard <ArrowRight aria-hidden="true" className="size-4" />
+                  </Link>
+                ) : (
+                  <a href="/api/auth/login">
+                    Sign in with Google <ArrowRight aria-hidden="true" className="size-4" />
+                  </a>
+                )}
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <a href="#sample">
+                  See a sample report <ArrowDown aria-hidden="true" className="size-4" />
+                </a>
+              </Button>
             </div>
-          </CardContent>
-        </Card>
-      </section>
-      </div>
+          </div>
+        </section>
 
-      <footer className="relative z-10 border-t border-border/60 bg-background/40 px-4 py-6 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-md flex-col items-center gap-3 text-center sm:flex-row sm:justify-between sm:text-left">
-          <p className="text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">DevPulse</span>{" "}
-            <span className="text-primary">AI</span>
-          </p>
-          <p className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()} DevPulse. All rights reserved.
-          </p>
-        </div>
-      </footer>
-    </main>
+        <section aria-labelledby="how-heading" className="border-b border-border">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+            <h2 id="how-heading" className="font-mono text-[11px] uppercase tracking-[0.2em] text-subtle-foreground">
+              How it works
+            </h2>
+            <ol className="mt-6 grid gap-8 md:grid-cols-3">
+              {STEPS.map((step, index) => (
+                <li key={step.title}>
+                  <p className="font-mono text-sm text-primary">0{index + 1}</p>
+                  <h3 className="mt-2 font-display text-3xl">{step.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{step.body}</p>
+                </li>
+              ))}
+            </ol>
+            <dl className="mt-14 grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
+              {GUARANTEES.map(([title, body]) => (
+                <div key={title} className="bg-card p-5">
+                  <dt className="text-sm font-semibold">{title}</dt>
+                  <dd className="mt-1 text-sm text-muted-foreground">{body}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        <section id="sample" aria-labelledby="sample-heading" className="scroll-mt-20">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 id="sample-heading" className="font-mono text-[11px] uppercase tracking-[0.2em] text-subtle-foreground">
+                  Sample report
+                </h2>
+                <p className="mt-2 font-display text-3xl">The author&apos;s own profile, unedited.</p>
+              </div>
+              <p className="text-xs text-subtle-foreground">
+                Generated <time dateTime={demo.meta.analyzedAt}>{new Date(demo.meta.analyzedAt).toLocaleDateString("en-US", { dateStyle: "medium" })}</time>{" "}
+                · static snapshot
+              </p>
+            </div>
+            <Report result={demo} shareable={false} />
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
+    </>
   );
 }

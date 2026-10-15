@@ -1,13 +1,14 @@
-import type { RecruiterInsights, TechnologyCategories } from "@/types";
+import type { TechCategory } from "@/engine";
+import type { CitedStrength, RecruiterInsights } from "@/types";
 import type { InsightsInput } from "./types";
 
 /**
- * Deterministic insights built only from computed signals. Used when no LLM is
- * configured, the daily AI budget is spent, or every provider failed — so the
- * report is always complete and never invents anything.
+ * Deterministic insights built only from engine output. Used when no LLM is
+ * configured, the daily AI budget is spent, or every provider failed, and to
+ * top up strengths when grounding removed too many. Never invents anything.
  */
 
-const LABELS: Record<keyof TechnologyCategories, string> = {
+const LABELS: Record<TechCategory, string> = {
   frontend: "Frontend",
   backend: "Backend",
   database: "Databases",
@@ -16,7 +17,7 @@ const LABELS: Record<keyof TechnologyCategories, string> = {
   testing: "Automated testing",
 };
 
-const ROLE_RULES: Array<{ role: string; when: (c: TechnologyCategories) => boolean }> = [
+const ROLE_RULES: Array<{ role: string; when: (c: Record<TechCategory, string[]>) => boolean }> = [
   { role: "Full-Stack Engineer", when: (c) => c.frontend.length > 0 && c.backend.length > 0 },
   { role: "Frontend Engineer", when: (c) => c.frontend.length >= 2 },
   { role: "Backend Engineer", when: (c) => c.backend.length > 0 && c.database.length > 0 },
@@ -28,43 +29,56 @@ export interface RuleBasedInsights extends RecruiterInsights {
   summary: string;
 }
 
-export function buildRuleBasedInsights({ github, technologyProfile, developerScore }: InsightsInput): RuleBasedInsights {
-  const categories = technologyProfile.categories;
-  const entries = (Object.keys(LABELS) as Array<keyof TechnologyCategories>).map((key) => ({
-    key,
-    label: LABELS[key],
-    technologies: categories[key],
-  }));
-  const covered = entries.filter((entry) => entry.technologies.length > 0).sort((a, b) => b.technologies.length - a.technologies.length);
-  const uncovered = entries.filter((entry) => entry.technologies.length === 0);
+export function ruleBasedStrengths({ engine }: InsightsInput): CitedStrength[] {
+  const reposFor = (names: string[]) => {
+    const repos = engine.technologies
+      .filter((technology) => names.includes(technology.name))
+      .flatMap((technology) => technology.evidence.map((item) => item.repo));
+    // Order by the engine's evidence ranking.
+    return engine.topRepos.filter((repo) => repos.includes(repo)).slice(0, 3);
+  };
 
-  const topLanguages = Object.entries(technologyProfile.languages)
-    .sort(([, a], [, b]) => b - a)
-    .slice(0, 3)
-    .map(([language]) => language);
+  const languages = Object.keys(engine.languageShare).filter((language) =>
+    engine.technologies.some((technology) => technology.name === language),
+  ).slice(0, 3);
 
-  const repositoryCount = github.repositories.length;
+  const covered = (Object.keys(LABELS) as TechCategory[])
+    .map((category) => ({ category, names: engine.techByCategory[category] }))
+    .filter((entry) => entry.names.length > 0)
+    .sort((a, b) => b.names.length - a.names.length);
+
+  return [
+    ...(languages.length > 0 ? [{ text: `Languages: ${languages.join(", ")}`, repos: reposFor(languages) }] : []),
+    ...covered.map((entry) => ({ text: `${LABELS[entry.category]}: ${entry.names.slice(0, 4).join(", ")}`, repos: reposFor(entry.names) })),
+  ]
+    .filter((strength) => strength.repos.length > 0)
+    .slice(0, 5);
+}
+
+export function buildRuleBasedInsights(input: InsightsInput): RuleBasedInsights {
+  const { profile, engine } = input;
+  const covered = (Object.keys(LABELS) as TechCategory[]).filter((category) => engine.techByCategory[category].length > 0);
+  const uncovered = (Object.keys(LABELS) as TechCategory[]).filter((category) => engine.techByCategory[category].length === 0);
+  // Programming languages only (markup like HTML/CSS/EJS isn't a "language" technology).
+  const topLanguages = Object.keys(engine.languageShare)
+    .filter((language) => engine.technologies.some((technology) => technology.name === language))
+    .slice(0, 3);
+  const original = engine.repoStats.original;
+
   const languagePhrase = topLanguages.length > 0 ? `, mostly in ${topLanguages.join(", ")}` : "";
-  const coveragePhrase =
-    covered.length > 0 ? ` Detected technologies span ${covered.map((entry) => entry.label.toLowerCase()).join(", ")}.` : "";
-
-  const breakdown = developerScore.breakdown;
-  const projectInsights = [
-    `Analysis covered ${repositoryCount} original public ${repositoryCount === 1 ? "repository" : "repositories"}${languagePhrase}.`,
-    `Score breakdown: repository quality ${breakdown.repositoryQuality}/30, project complexity ${breakdown.projectComplexity}/25,`,
-    `skill diversity ${breakdown.skillDiversity}/20, activity ${breakdown.activity}/15, engineering practices ${breakdown.engineeringPractices}/10.`,
-    "This summary was generated from DevPulse's scoring signals without an AI model.",
-  ].join(" ");
+  const coveragePhrase = covered.length > 0 ? ` Code-backed technologies span ${covered.map((key) => LABELS[key]).join(", ")}.` : "";
+  const top = engine.topRepos.slice(0, 3);
 
   return {
-    summary: `${github.user.name ?? github.user.login} has ${repositoryCount} original public ${repositoryCount === 1 ? "repository" : "repositories"}${languagePhrase}.${coveragePhrase}`,
-    strengths: [
-      ...(topLanguages.length > 0 ? [`Languages: ${topLanguages.join(", ")}`] : []),
-      ...covered.map((entry) => `${entry.label}: ${entry.technologies.slice(0, 4).join(", ")}`),
-    ].slice(0, 5),
-    limitedEvidence: uncovered.slice(0, 4).map((entry) => `${entry.label}: no public evidence detected`),
-    projectInsights,
-    recommendedRoles: ROLE_RULES.filter((rule) => rule.when(categories)).slice(0, 3).map((rule) => rule.role),
-    profileAssessment: `Rule-based overview: intelligence score ${developerScore.score}/100 across ${repositoryCount} analyzed repositories.`,
+    summary: `${profile.name ?? profile.login} has ${original} original public ${original === 1 ? "repository" : "repositories"}${languagePhrase}.${coveragePhrase}`,
+    strengths: ruleBasedStrengths(input),
+    limitedEvidence: uncovered.slice(0, 4).map((key) => `${LABELS[key]}: no code-backed evidence detected`),
+    projectInsights: [
+      top.length > 0 ? `The repositories with the most evidence are ${top.join(", ")}.` : "No repositories with substantial evidence were found.",
+      ...engine.categories.map((category) => `${category.label}: ${category.score}/${category.max}.`),
+      "This summary was generated from DevPulse's scoring signals without an AI model.",
+    ].join(" "),
+    recommendedRoles: ROLE_RULES.filter((rule) => rule.when(engine.techByCategory)).slice(0, 3).map((rule) => rule.role),
+    profileAssessment: `Rule-based overview: intelligence score ${engine.score}/100 across ${engine.repoStats.total} public repositories (${original} original).`,
   };
 }
