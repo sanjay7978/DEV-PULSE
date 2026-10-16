@@ -4,7 +4,11 @@ import type { AnalysisResult } from "@/types";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { ScoreBreakdown } from "./score-breakdown";
-import { ScoreGauge, scoreBand } from "./score-gauge";
+import type { RoleId } from "@/engine/roles";
+import { sortedLanguages } from "@/lib/languages";
+import { InterviewQuestions } from "./interview-questions";
+import { PrintButton } from "./print-button";
+import { ScorePanel } from "./score-panel";
 import { ShareButton } from "./share-button";
 import { LazySkillRadar } from "./lazy-skill-radar";
 
@@ -62,20 +66,24 @@ interface ReportProps {
   shareable?: boolean;
   /** Heading level of the person's name (h1 on the report page, h2 when embedded). */
   headingLevel?: "h1" | "h2";
+  /** Role weighting to show first (from ?role=). */
+  initialRole?: RoleId;
+  /** Show the interview-questions generator (signed-in contexts only). */
+  interviewQuestions?: boolean;
 }
 
 /**
  * The full developer report. Pure presentation: used by the dashboard, the
  * public /report/[username] page, and the landing-page demo.
  */
-export function Report({ result, shareable = true, headingLevel = "h2" }: ReportProps) {
+export function Report({ result, shareable = true, headingLevel = "h2", initialRole = "general", interviewQuestions = false }: ReportProps) {
   const { profile, repoStats, insights } = result;
   const owner = profile.username;
   // Keep a valid heading outline whether the report is the page (h1) or embedded (h2).
   const Name = headingLevel;
   const Section = headingLevel === "h1" ? "h2" : "h3";
   const Sub = headingLevel === "h1" ? "h3" : "h4";
-  const languages = Object.entries(result.languageShare).filter(([, share]) => share >= 1).slice(0, 6);
+  const languages = sortedLanguages(result.languageShare).filter(([, share]) => share >= 1).slice(0, 6);
   const mentionedOnly = result.technologies.filter((technology) => technology.strength === "weak");
   const techGroups = (Object.entries(result.techByCategory) as Array<[keyof AnalysisResult["techByCategory"], string[]]>).filter(
     ([, names]) => names.length > 0,
@@ -143,20 +151,15 @@ export function Report({ result, shareable = true, headingLevel = "h2" }: Report
               </span>
               <span aria-hidden="true">·</span>
               <span>Scoring v{result.scoring.version}</span>
-              {shareable && (
-                <span className="ml-auto">
-                  <ShareButton path={`/report/${profile.username.toLowerCase()}`} />
-                </span>
-              )}
+              <span className="ml-auto flex gap-2" data-print-hide>
+                <PrintButton fileName={`DevPulse report - ${profile.name ?? profile.username}`} />
+                {shareable && <ShareButton path={`/report/${profile.username.toLowerCase()}`} />}
+              </span>
             </div>
           </div>
 
           <div className="flex flex-col items-center justify-center gap-3 border-t border-border bg-muted/50 p-6 sm:p-8 lg:border-l lg:border-t-0">
-            <ScoreGauge score={result.score} />
-            <p className="text-center text-sm font-medium">{scoreBand(result.score)}</p>
-            <p className="max-w-[16rem] text-center text-xs text-muted-foreground">
-              Deterministic score from public GitHub data. No AI is involved in the number.
-            </p>
+            <ScorePanel result={result} initialRole={initialRole} syncUrl={shareable} />
           </div>
         </div>
       </Card>
@@ -182,7 +185,7 @@ export function Report({ result, shareable = true, headingLevel = "h2" }: Report
 
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         {/* 01 — Insights */}
-        <Card className="p-6 sm:p-8">
+        <Card className="p-6 sm:p-8" data-print-avoid-break>
           <SectionLabel as={Section} index="01">Insights</SectionLabel>
 
           <Sub className="text-sm font-semibold">Demonstrated strengths</Sub>
@@ -249,7 +252,7 @@ export function Report({ result, shareable = true, headingLevel = "h2" }: Report
         </Card>
 
         {/* 02 — Score evidence */}
-        <Card className="p-6">
+        <Card className="p-6" data-print-avoid-break>
           <SectionLabel as={Section} index="02">How the score was built</SectionLabel>
           <ScoreBreakdown categories={result.scoring.categories} owner={owner} />
         </Card>
@@ -257,7 +260,7 @@ export function Report({ result, shareable = true, headingLevel = "h2" }: Report
 
       <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
         {/* 03 — Skills */}
-        <Card className="p-6">
+        <Card className="p-6" data-print-avoid-break>
           <SectionLabel as={Section} index="03">Skill coverage</SectionLabel>
           <LazySkillRadar coverage={result.skillCoverage} />
           <p className="text-xs text-muted-foreground">Code-backed technologies per area; four or more counts as full coverage.</p>
@@ -285,7 +288,7 @@ export function Report({ result, shareable = true, headingLevel = "h2" }: Report
         </Card>
 
         {/* 04 — Repositories */}
-        <Card className="p-6 sm:p-8">
+        <Card className="p-6 sm:p-8" data-print-avoid-break>
           <SectionLabel as={Section} index="04">Top repositories</SectionLabel>
           <p className="-mt-2 mb-4 text-xs text-muted-foreground">Ranked by how much evidence each contributes, not by recency or stars.</p>
           {result.repositories.length > 0 ? (
@@ -337,7 +340,7 @@ export function Report({ result, shareable = true, headingLevel = "h2" }: Report
       </div>
 
       {/* 05 — Technology stack */}
-      <Card className="p-6 sm:p-8">
+      <Card className="p-6 sm:p-8" data-print-avoid-break>
         <SectionLabel as={Section} index="05">Technology stack</SectionLabel>
         {techGroups.length > 0 ? (
           <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -364,6 +367,12 @@ export function Report({ result, shareable = true, headingLevel = "h2" }: Report
           </p>
         )}
       </Card>
+
+      {interviewQuestions && (
+        <Card className="p-6 sm:p-8" data-print-avoid-break>
+          <InterviewQuestions username={profile.username} owner={owner} headingLevel={Section} />
+        </Card>
+      )}
 
       <p className="px-1 text-xs leading-5 text-subtle-foreground">
         DevPulse reports are automated assessments of public GitHub data only. They don&apos;t see private work, can&apos;t judge code quality line by line, and

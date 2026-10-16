@@ -6,8 +6,10 @@ import { Report } from "@/components/report/report";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AnalyzeError, requestAnalysis } from "@/lib/analyze-client";
-import { type AnalysisResult, type AnalysisStage, githubUsernameSchema } from "@/lib/schemas";
+import { isRoleId } from "@/engine/roles";
+import { type AnalysisResult, type AnalysisStage, githubUsernameSchema, type HistoryEntry } from "@/lib/schemas";
 import { AnalysisProgress } from "./analysis-progress";
+import { HistoryPanel } from "./history-panel";
 
 type State =
   | { status: "idle" }
@@ -16,6 +18,11 @@ type State =
   | { status: "done"; result: AnalysisResult };
 
 const EXAMPLES = ["karpathy", "kentcdodds", "sindresorhus"];
+
+function initialRole() {
+  const role = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("role");
+  return isRoleId(role) ? role : "general";
+}
 
 function ErrorState({ error, onRetry }: { error: AnalyzeError; onRetry: () => void }) {
   const variants: Partial<Record<AnalyzeError["code"], { icon: typeof CircleAlert; title: string }>> = {
@@ -51,8 +58,19 @@ function ErrorState({ error, onRetry }: { error: AnalyzeError; onRetry: () => vo
   );
 }
 
-export function Analyzer() {
+function toHistoryEntry(result: AnalysisResult): HistoryEntry {
+  return {
+    username: result.profile.username.toLowerCase(),
+    displayName: result.profile.name ?? result.profile.username,
+    avatarUrl: result.profile.avatarUrl,
+    score: result.score,
+    lastAnalyzedAt: new Date().toISOString(),
+  };
+}
+
+export function Analyzer({ initialHistory = [] }: { initialHistory?: HistoryEntry[] }) {
   const [input, setInput] = useState("");
+  const [history, setHistory] = useState<HistoryEntry[]>(initialHistory);
   const [validation, setValidation] = useState<string | null>(null);
   const [state, setState] = useState<State>({ status: "idle" });
   const resultRef = useRef<HTMLDivElement>(null);
@@ -68,13 +86,17 @@ export function Analyzer() {
     setInput(username);
     setState({ status: "loading", username, stage: null });
     // Keep the URL shareable within the dashboard (refresh re-opens the cached report).
-    window.history.replaceState(null, "", `/dashboard?u=${encodeURIComponent(username)}`);
+    const url = new URL(window.location.href);
+    url.searchParams.set("u", username);
+    window.history.replaceState(null, "", url); // keeps ?role= if present
 
     try {
       const result = await requestAnalysis(username, (stage) =>
         setState((current) => (current.status === "loading" ? { ...current, stage } : current)),
       );
       setState({ status: "done", result });
+      const entry = toHistoryEntry(result);
+      setHistory((current) => [entry, ...current.filter((item) => item.username !== entry.username)].slice(0, 12));
     } catch (error) {
       setState({
         status: "error",
@@ -95,6 +117,13 @@ export function Analyzer() {
     if (state.status === "done" || state.status === "error") resultRef.current?.focus();
   }, [state.status]);
 
+  async function removeFromHistory(username: string) {
+    const previous = history;
+    setHistory((current) => current.filter((item) => item.username !== username));
+    const response = await fetch(`/api/history/${encodeURIComponent(username)}`, { method: "DELETE" }).catch(() => null);
+    if (!response?.ok) setHistory(previous);
+  }
+
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (state.status !== "loading") void run(input);
@@ -104,7 +133,7 @@ export function Analyzer() {
 
   return (
     <div className="space-y-8">
-      <form onSubmit={onSubmit} noValidate className="max-w-2xl">
+      <form onSubmit={onSubmit} noValidate className="max-w-2xl" data-print-hide>
         <label htmlFor="github-username" className="text-sm font-medium">
           GitHub username
         </label>
@@ -155,10 +184,17 @@ export function Analyzer() {
         )}
       </form>
 
+      <section aria-labelledby="history-heading" data-print-hide>
+        <h2 id="history-heading" className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-subtle-foreground">
+          Recent analyses
+        </h2>
+        <HistoryPanel entries={history} disabled={loading} onOpen={(username) => void run(username)} onRemove={(username) => void removeFromHistory(username)} />
+      </section>
+
       <div ref={resultRef} tabIndex={-1} className="outline-none">
         {state.status === "loading" && <AnalysisProgress stage={state.stage} username={state.username} />}
         {state.status === "error" && <ErrorState error={state.error} onRetry={() => void run(state.username)} />}
-        {state.status === "done" && <Report result={state.result} />}
+        {state.status === "done" && <Report result={state.result} initialRole={initialRole()} interviewQuestions />}
       </div>
     </div>
   );

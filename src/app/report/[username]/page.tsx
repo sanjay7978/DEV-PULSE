@@ -9,8 +9,10 @@ import { Button } from "@/components/ui/button";
 import { getStoredReport } from "@/lib/analysis-cache";
 import { getSessionUser } from "@/lib/auth";
 import { githubUsernameSchema } from "@/lib/schemas";
+import { isRoleId } from "@/engine/roles";
 
 type Params = Promise<{ username: string }>;
+type SearchParams = Promise<{ role?: string | string[] }>;
 
 // One DB read per request, shared by generateMetadata and the page.
 const loadReport = cache(async (raw: string) => {
@@ -37,8 +39,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-export default async function ReportPage({ params }: { params: Params }) {
+export default async function ReportPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const { username, report } = await loadReport((await params).username);
+  const { role } = await searchParams;
   if (!username) notFound();
   const signedIn = Boolean(await getSessionUser());
 
@@ -47,7 +50,7 @@ export default async function ReportPage({ params }: { params: Params }) {
       <SiteHeader signedIn={signedIn} />
       <main id="main" className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
         {report ? (
-          <Report result={report} headingLevel="h1" />
+          <Report result={report} headingLevel="h1" initialRole={isRoleId(role) ? role : "general"} interviewQuestions={signedIn} />
         ) : (
           <div className="mx-auto max-w-lg rounded-xl border border-border bg-card p-8 text-center">
             <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-subtle-foreground">No report yet</p>

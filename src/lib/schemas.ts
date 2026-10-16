@@ -146,6 +146,33 @@ export const apiErrorSchema = z.object({
   }),
 });
 
+export const interviewQuestionSchema = z.object({
+  question: z.string(),
+  /** strength: probes demonstrated work; gap: probes an area with limited public evidence. */
+  focus: z.enum(["strength", "gap"]),
+  /** The repository the question is about, if any; always one of the analyzed user's counted repos. */
+  repo: z.string().nullable(),
+  rationale: z.string(),
+});
+
+export const interviewQuestionSetSchema = z.object({
+  questions: z.array(interviewQuestionSchema),
+  source: insightsSourceSchema,
+  generatedAt: z.string(),
+  /** analyzedAt of the report the questions were generated from. */
+  analyzedAt: z.string(),
+});
+
+export const interviewRequestSchema = z.object({ username: githubUsernameSchema }).strict();
+
+export const historyEntrySchema = z.object({
+  username: z.string(),
+  displayName: z.string(),
+  avatarUrl: z.string().url(),
+  score: z.number(),
+  lastAnalyzedAt: z.string(),
+});
+
 /** Progress stages streamed by POST /api/analyze, in order. */
 export const ANALYSIS_STAGES = ["fetching", "detecting", "scoring", "insights"] as const;
 export const analysisStageSchema = z.enum(ANALYSIS_STAGES);
@@ -157,6 +184,9 @@ export const analysisEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("error"), error: apiErrorSchema.shape.error }),
 ]);
 
+export type InterviewQuestion = z.infer<typeof interviewQuestionSchema>;
+export type InterviewQuestionSet = z.infer<typeof interviewQuestionSetSchema>;
+export type HistoryEntry = z.infer<typeof historyEntrySchema>;
 export type AnalysisStage = z.infer<typeof analysisStageSchema>;
 export type AnalysisEvent = z.infer<typeof analysisEventSchema>;
 export type AnalyzeRequest = z.infer<typeof analyzeRequestSchema>;

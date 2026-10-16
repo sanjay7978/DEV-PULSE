@@ -9,6 +9,8 @@ export interface LlmRequest {
   system: string;
   user: string;
   signal: AbortSignal;
+  /** Gemini responseSchema (OpenAPI subset). OpenRouter relies on JSON mode instead. */
+  responseSchema?: object;
 }
 
 export interface LlmUsage {

@@ -8,7 +8,11 @@ export function ShareButton({ path }: { path: string }) {
   const [copied, setCopied] = useState(false);
 
   async function share() {
-    const url = new URL(path, window.location.origin).toString();
+    const shareUrl = new URL(path, window.location.origin);
+    // Keep the selected role weighting in the shared link.
+    const role = new URLSearchParams(window.location.search).get("role");
+    if (role) shareUrl.searchParams.set("role", role);
+    const url = shareUrl.toString();
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);

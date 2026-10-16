@@ -1,0 +1,22 @@
+import { errorResponse, jsonError } from "@/lib/api";
+import { getSessionUser } from "@/lib/auth";
+import { removeHistory } from "@/lib/history";
+import { isSameOrigin } from "@/lib/request";
+import { githubUsernameSchema } from "@/lib/schemas";
+
+export const runtime = "nodejs";
+
+/** Removes one profile from the signed-in user's history. */
+export async function DELETE(request: Request, { params }: { params: Promise<{ username: string }> }): Promise<Response> {
+  try {
+    if (!isSameOrigin(request)) return jsonError("FORBIDDEN", "Cross-origin request rejected", 403);
+    const user = await getSessionUser();
+    if (!user) return jsonError("UNAUTHORIZED", "Please sign in", 401);
+
+    const username = githubUsernameSchema.parse(decodeURIComponent((await params).username));
+    await removeHistory(user.userId, username);
+    return new Response(null, { status: 204 });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}

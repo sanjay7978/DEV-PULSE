@@ -1,6 +1,7 @@
 import { getCachedAnalysis, storeAnalysis } from "@/lib/analysis-cache";
 import { errorResponse, jsonError, toApiError } from "@/lib/api";
 import { getSessionUser } from "@/lib/auth";
+import { recordHistory } from "@/lib/history";
 import { getRateLimitEnv } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { consumeRateLimits, rateLimitHeaders } from "@/lib/rate-limit";
@@ -34,6 +35,7 @@ export async function POST(request: Request): Promise<Response> {
     const cached = await getCachedAnalysis(username);
     if (cached) {
       console.info(JSON.stringify({ event: "analysis", username, cached: true }));
+      await recordHistory(user.userId, cached).catch((error) => console.error("Failed to record history", error));
       return Response.json(cached);
     }
 
@@ -81,7 +83,10 @@ export async function POST(request: Request): Promise<Response> {
             }),
           );
 
-          await storeAnalysis(result).catch((error) => console.error("Failed to cache analysis", error));
+          await Promise.all([
+            storeAnalysis(result).catch((error) => console.error("Failed to cache analysis", error)),
+            recordHistory(user.userId, result).catch((error) => console.error("Failed to record history", error)),
+          ]);
           send({ type: "result", result });
         } catch (error) {
           send({ type: "error", error: toApiError(error).error });
