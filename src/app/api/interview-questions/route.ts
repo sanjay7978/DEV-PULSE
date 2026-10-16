@@ -4,6 +4,7 @@ import { getSessionUser } from "@/lib/auth";
 import { getRateLimitEnv } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { getInterviewQuestions, storeInterviewQuestions } from "@/lib/interview-cache";
+import { withRequestLogging } from "@/lib/logger";
 import { consumeRateLimits, rateLimitHeaders } from "@/lib/rate-limit";
 import { isSameOrigin } from "@/lib/request";
 import { type InterviewQuestionSet, interviewQuestionSetSchema, interviewRequestSchema } from "@/lib/schemas";
@@ -17,7 +18,7 @@ const DAY_MS = 24 * HOUR_MS;
 const QUESTIONS_PER_USER_PER_HOUR = 20;
 
 /** Interview questions for an already-analyzed profile. Cached per report; regenerated when the report changes. */
-export async function POST(request: Request): Promise<Response> {
+export const POST = withRequestLogging("interview-questions", async (request, log) => {
   try {
     if (!isSameOrigin(request)) return jsonError("FORBIDDEN", "Cross-origin request rejected", 403);
     const user = await getSessionUser();
@@ -35,7 +36,10 @@ export async function POST(request: Request): Promise<Response> {
     if (!report) throw new AppError("Analyze this profile first, then generate interview questions.", 404, "REPORT_NOT_FOUND");
 
     const cached = await getInterviewQuestions(username, report.meta.analyzedAt);
-    if (cached) return Response.json(cached);
+    if (cached) {
+      log.info("interview_questions", { username, userId: user.userId, cached: true });
+      return Response.json(cached);
+    }
 
     const limit = await consumeRateLimits([
       { key: `questions:user:${user.userId}`, limit: QUESTIONS_PER_USER_PER_HOUR, windowMs: HOUR_MS },
@@ -52,7 +56,14 @@ export async function POST(request: Request): Promise<Response> {
     ]);
 
     const outcome = await generateInterviewQuestions(report, { aiAllowed: aiBudget.allowed });
-    console.info(JSON.stringify({ event: "interview_questions", username, source: outcome.source, attempts: outcome.attempts, grounding: outcome.grounding }));
+    log.info("interview_questions", {
+      username,
+      userId: user.userId,
+      source: outcome.source,
+      provider: outcome.attempts.find((attempt) => attempt.ok)?.provider ?? null,
+      attempts: outcome.attempts,
+      grounding: outcome.grounding,
+    });
 
     const set: InterviewQuestionSet = interviewQuestionSetSchema.parse({
       questions: outcome.questions,
@@ -62,10 +73,10 @@ export async function POST(request: Request): Promise<Response> {
     });
     // Don't pin rule-based questions: a later request may get AI ones.
     if (set.source !== "rules") {
-      await storeInterviewQuestions(username, set).catch((error) => console.error("Failed to store interview questions", error));
+      await storeInterviewQuestions(username, set).catch((error) => log.error("interview_store_failed", { username, error }));
     }
     return Response.json(set);
   } catch (error) {
-    return errorResponse(error);
+    return errorResponse(error, log);
   }
-}
+});

@@ -1,6 +1,7 @@
 import { AppError } from "@/lib/errors";
 import type { ContributionDay, ProfileInput, RepoFiles, RepoInput, RootEntry } from "@/engine";
 import { getAccountType, githubGraphQL } from "./client";
+import { logger } from "@/lib/logger";
 
 /**
  * Fetches everything the engine needs in five GraphQL requests, in two rounds:
@@ -237,7 +238,7 @@ export async function fetchGitHubProfile(username: string): Promise<FetchedProfi
     githubGraphQL<CalendarQuery>(CALENDAR_QUERY, { login: username }).catch((error: unknown) => {
       // Rate limiting must surface; anything else degrades to the pushed-at fallback.
       if (error instanceof AppError && error.code === "GITHUB_RATE_LIMITED") throw error;
-      console.warn("Contribution calendar unavailable", error);
+      logger.warn("github_calendar_unavailable", { username, error });
       return null;
     }),
   ]);
@@ -270,7 +271,7 @@ export async function fetchGitHubProfile(username: string): Promise<FetchedProfi
         // GitHub's time limit. Retry without commit counts rather than failing;
         // the engine treats missing counts as unknown, not as zero.
         if (error instanceof AppError && (error.code === "GITHUB_API_ERROR" || error.code === "GITHUB_TIMEOUT")) {
-          console.warn("Detail batch failed; retrying without commit history", error.message);
+          logger.warn("github_detail_batch_retry", { username, repos: batch.length, code: error.code });
           return githubGraphQL<Record<string, DetailNode | null>>(detailQuery(batch, { withHistory: false }), { owner: user.login });
         }
         throw error;

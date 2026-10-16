@@ -1,5 +1,6 @@
 import { getGitHubEnv } from "@/lib/env";
 import { AppError } from "@/lib/errors";
+import { logger } from "@/lib/logger";
 
 const GRAPHQL_ENDPOINT = "https://api.github.com/graphql";
 
@@ -49,7 +50,7 @@ export async function githubGraphQL<T>(query: string, variables: Record<string, 
 async function githubGraphQLOnce<T>(query: string, variables: Record<string, unknown>, timeoutMs: number): Promise<GraphQLResult<T>> {
   const token = getGitHubEnv().GITHUB_TOKEN;
   if (!token) {
-    console.error("GITHUB_TOKEN is not set; the GitHub GraphQL API requires a token.");
+    logger.error("github_token_missing", { hint: "Set GITHUB_TOKEN; the GraphQL API requires one." });
     throw new AppError("GitHub analysis is temporarily unavailable", 503, "SERVICE_UNAVAILABLE");
   }
 
@@ -74,7 +75,7 @@ async function githubGraphQLOnce<T>(query: string, variables: Record<string, unk
   }
 
   if (response.status === 401) {
-    console.error("GitHub rejected GITHUB_TOKEN (HTTP 401). Rotate the token.");
+    logger.error("github_token_rejected", { status: 401, hint: "Rotate GITHUB_TOKEN." });
     throw new AppError("GitHub analysis is temporarily unavailable", 503, "SERVICE_UNAVAILABLE");
   }
   if (response.status === 429 || (response.status === 403 && response.headers.get("x-ratelimit-remaining") === "0")) {
@@ -98,10 +99,10 @@ async function githubGraphQLOnce<T>(query: string, variables: Record<string, unk
   if (!payload.data) {
     if (errors.some((error) => error.type === "INSUFFICIENT_SCOPES")) {
       // A query field needs a token scope we don't ask for. This is a code bug, not a user error.
-      console.error("GitHub GraphQL query needs a token scope DevPulse doesn't require", errors.map((error) => error.message));
+      logger.error("github_insufficient_scopes", { messages: errors.map((error) => error.message) });
       throw new AppError("GitHub analysis is temporarily unavailable", 503, "SERVICE_UNAVAILABLE");
     }
-    console.error("GitHub GraphQL returned no data", errors.map((error) => error.message));
+    logger.error("github_no_data", { messages: errors.map((error) => error.message) });
     throw new AppError("GitHub API request failed", 502, "GITHUB_API_ERROR");
   }
   return { data: payload.data, errors };

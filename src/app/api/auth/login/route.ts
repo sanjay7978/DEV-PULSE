@@ -7,6 +7,7 @@ import {
   OAUTH_VERIFIER_COOKIE,
   oauthCookieOptions,
 } from "@/lib/google-oauth";
+import { logger } from "@/lib/logger";
 
 export const runtime = "nodejs";
 
@@ -15,7 +16,7 @@ export async function GET(request: Request) {
   try {
     client = createGoogleClient();
   } catch (error) {
-    console.error("Google OAuth is not configured", error);
+    logger.error("oauth_not_configured", { route: "auth/login", error });
     return NextResponse.redirect(new URL("/?error=auth_unavailable", request.url));
   }
 
