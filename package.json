@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "eval": "tsx --tsconfig tsconfig.json scripts/eval-insights.mts",
     "demo:generate": "tsx --tsconfig tsconfig.json scripts/generate-demo.mts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "screenshots": "SCREENSHOTS=1 playwright test e2e/screenshots.spec.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

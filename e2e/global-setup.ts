@@ -38,9 +38,16 @@ export default async function globalSetup() {
     const now = new Date();
     const far = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1_000);
     const base = { ...demoReport, meta: { ...demoReport.meta, scoringVersion: SCORING_VERSION, analyzedAt: now.toISOString() } };
+    // A synthetic second profile with a different shape, so comparisons and role weighting show real differences.
+    const factors: Record<string, number> = { repositoryQuality: 0.5, projectComplexity: 0.45, skillDiversity: 0.7, activity: 1, engineeringPractices: 1 };
+    const categories = base.scoring.categories.map((category) => ({
+      ...category,
+      score: Math.min(category.max, Math.round(category.score * (factors[category.id] ?? 1) + (category.id === "engineeringPractices" ? 4 : 0))),
+    }));
     const second = {
       ...base,
-      score: Math.max(0, base.score - 20),
+      score: categories.reduce((total, category) => total + category.score, 0),
+      scoring: { ...base.scoring, categories },
       profile: { ...base.profile, username: SECOND_USER, name: "Fixture Developer", url: `https://github.com/${SECOND_USER}` },
     };
     for (const report of [base, second]) {
