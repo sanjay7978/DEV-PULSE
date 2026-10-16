@@ -12,6 +12,8 @@ npm run typecheck    # tsc --noEmit
 npm run lint         # eslint, --max-warnings=0
 npm run build        # next build
 npm test             # vitest run (unit tests, no network)
+npm run test:e2e     # Playwright against the production build (npm run build first; local Postgres on :55432 or E2E_DATABASE_URL)
+npm run screenshots  # regenerate docs/screenshots (after npm run build)
 npm run eval         # AI insights eval against real profiles (needs GITHUB_TOKEN + an LLM key)
 npm run demo:generate  # regenerate the landing-page sample report
 npm run db:migrate   # prisma migrate dev (creates + applies migrations)
@@ -34,6 +36,8 @@ Run typecheck, lint, test, and build before every commit.
 - `src/lib/rate-limit.ts`: Postgres fixed-window limiter (`RateLimitBucket`, atomic `INSERT … ON CONFLICT`). Never use in-memory limiters: they don't work on serverless.
 - `src/lib/env.ts`: zod-validated env, split into `getAuthEnv / getGitHubEnv / getAiEnv / getRateLimitEnv / getCacheEnv` so one missing key only breaks its own feature. Every new env var goes here **and** in `.env.example`.
 - `src/lib/schemas.ts`: the API wire contract (request + response zod schemas). Types are inferred from it, and both server and client validate against it.
+- `src/lib/logger.ts`: dependency-free JSON logger. Wrap route handlers in `withRequestLogging("<route>", async (request, log) => …)` (request id, `X-Request-Id`, status + latency line) and log through `log`/`logger` with snake_case event names and flat fields, never `console.*` on the server. Never log tokens, cookies, emails, or IPs.
+- Tests: unit tests in `__tests__` next to the code (Vitest). E2E in `e2e/` (Playwright): `global-setup.ts` migrates a local Postgres, seeds a user + session + cached reports, and writes the cookie to `e2e/.auth/user.json`; the web server runs with every external key blanked, so tests never hit the network. Don't add test-only branches to production code; seed data instead. CI (`.github/workflows/ci.yml`) runs typecheck, lint, unit, build, and e2e on Node 22.
 - `src/lib/errors.ts` + `src/lib/api.ts`: `AppError` (user-safe message, `ErrorCode`, status) and `errorResponse()` / `jsonError()`. Unknown errors are logged, never echoed.
 - `src/services/ai/`: `LlmProvider` interface, `gemini.ts`, `openrouter.ts`, `prompt.ts` (system prompt + trusted facts + sanitized `<untrusted_profile_data>` block), `schema.ts` (zod output validation; strengths are `{ claim, repos[] }`), `grounding.ts` (drops strengths citing invalid repos or undetected tech, removes ungrounded sentences), `rules.ts` (deterministic fallback), `index.ts` (fallback chain with a 25 s budget).
 
@@ -55,4 +59,4 @@ Migrations live in `prisma/migrations`. Change `schema.prisma`, then `npm run db
 - Without any LLM key, insights come from `rules.ts` (`insightsSource: "rules"`).
 
 ## Roadmap status
-Done: Phases 2–5 (security/honesty, engine + GraphQL + grounded AI + eval, product/UX, roadmap features). Next: Phase 6 (Playwright e2e, GitHub Actions CI, structured logging, final README with screenshots and design decisions). Open PRs straight against `main` (stacked PRs don't retarget unless the base branch is deleted). Test GitHub access with the scopeless token in `.env.local`, not `gh auth token`.
+Done: Phases 2–6 (security/honesty, engine + GraphQL + grounded AI + eval, product/UX, roadmap features, e2e + CI + logging + final README). Open: a recorded demo GIF for the README. Open PRs straight against `main` (stacked PRs don't retarget unless the base branch is deleted). Test GitHub access with the scopeless token in `.env.local`, not `gh auth token`.
