@@ -228,6 +228,55 @@ export const scoreHistorySchema = z.object({
   snapshots: z.array(scoreSnapshotSchema),
 });
 
+export const CHAT_QUESTION_MAX = 500;
+export const CHAT_HISTORY_MAX = 6;
+
+export const chatMessageSchema = z.object({
+  role: z.enum(["user", "assistant"]),
+  content: z.string().trim().min(1).max(1_000),
+});
+
+export const profileChatRequestSchema = z
+  .object({
+    username: githubUsernameSchema,
+    question: z.string().trim().min(3, "Ask a question of at least 3 characters").max(CHAT_QUESTION_MAX, `Questions are limited to ${CHAT_QUESTION_MAX} characters`),
+    /** Previous turns, oldest first; only used as conversational context, never stored. */
+    history: z.array(chatMessageSchema).max(CHAT_HISTORY_MAX).default([]),
+  })
+  .strict();
+
+export const chatSourceSchema = z.object({
+  /** The number the answer cites as [S#]. */
+  id: z.number().int().positive(),
+  /** fact: written by DevPulse from the analysis. readme: the developer's own words (self-reported). */
+  kind: z.enum(["fact", "readme"]),
+  repo: z.string().nullable(),
+  heading: z.string().nullable(),
+  snippet: z.string(),
+});
+
+export const chatResultSchema = z.object({
+  answer: z.string(),
+  /** Source ids the answer actually cites (after invalid citations are removed). */
+  citations: z.array(z.number().int().positive()),
+  sources: z.array(chatSourceSchema),
+  /** True when the answer makes claims without citing any source. */
+  unsupported: z.boolean(),
+  /** "rules" means no LLM answered: only the retrieved passages are shown. */
+  source: insightsSourceSchema,
+});
+
+export const CHAT_STAGES = ["indexing", "retrieving", "answering"] as const;
+
+export const profileChatEventSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("stage"), stage: z.enum(CHAT_STAGES) }),
+  z.object({ type: z.literal("delta"), text: z.string() }),
+  /** The streamed text so far must be discarded (a provider failed mid-answer). */
+  z.object({ type: z.literal("reset") }),
+  z.object({ type: z.literal("result"), result: chatResultSchema }),
+  z.object({ type: z.literal("error"), error: apiErrorSchema.shape.error }),
+]);
+
 export const historyEntrySchema = z.object({
   username: z.string(),
   displayName: z.string(),
@@ -252,6 +301,10 @@ export type InterviewQuestionSet = z.infer<typeof interviewQuestionSetSchema>;
 export type HistoryEntry = z.infer<typeof historyEntrySchema>;
 export type ScoreSnapshot = z.infer<typeof scoreSnapshotSchema>;
 export type ScoreHistory = z.infer<typeof scoreHistorySchema>;
+export type ChatMessage = z.infer<typeof chatMessageSchema>;
+export type ChatSource = z.infer<typeof chatSourceSchema>;
+export type ChatResult = z.infer<typeof chatResultSchema>;
+export type ProfileChatEvent = z.infer<typeof profileChatEventSchema>;
 export type JobRequirement = z.infer<typeof jobRequirementSchema>;
 export type RequirementMatch = z.infer<typeof requirementMatchSchema>;
 export type JobMatchResult = z.infer<typeof jobMatchResultSchema>;
