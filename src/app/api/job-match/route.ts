@@ -66,9 +66,9 @@ export const POST = withRequestLogging("job-match", async (request, log) => {
         dropped: outcome.dropped,
         attempts: outcome.attempts,
       });
-      // Cache LLM extractions. Keyword-only results are cached only when no LLM is configured at all;
-      // after a provider failure or an exhausted daily budget, a later request may do better.
-      if (outcome.source !== "rules" || (aiBudget.allowed && outcome.attempts.length === 0)) {
+      // Only LLM extractions are cached. Keyword extraction is free and deterministic, and caching it
+      // would pin a weaker result after a provider failure, an exhausted budget, or before a key is added.
+      if (outcome.source !== "rules") {
         await storeRequirements(hash, EXTRACTOR_VERSION, extracted).catch((error) => log.error("job_requirements_store_failed", { error }));
       }
     }
