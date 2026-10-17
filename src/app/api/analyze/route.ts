@@ -3,6 +3,7 @@ import { errorResponse, jsonError, toApiError } from "@/lib/api";
 import { getSessionUser } from "@/lib/auth";
 import { recordHistory } from "@/lib/history";
 import { withRequestLogging } from "@/lib/logger";
+import { recordSnapshot } from "@/lib/score-history";
 import { getRateLimitEnv } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { consumeRateLimits, rateLimitHeaders } from "@/lib/rate-limit";
@@ -95,6 +96,7 @@ export const POST = withRequestLogging("analyze", async (request, log) => {
           await Promise.all([
             storeAnalysis(result).catch((error) => log.error("cache_store_failed", { username, error })),
             recordHistory(user.userId, result).catch((error) => log.error("history_record_failed", { username, error })),
+            recordSnapshot(result).catch((error) => log.error("snapshot_record_failed", { username, error })),
           ]);
           send({ type: "result", result });
         } catch (error) {

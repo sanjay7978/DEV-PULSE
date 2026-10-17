@@ -104,3 +104,38 @@ model JobRequirementSet {
 
   @@id([descriptionHash, extractorVersion])
 }
+
+/// One point in a profile's score history, recorded on every fresh analysis.
+/// Scores from different scoring versions aren't comparable; consumers must
+/// compare within a version.
+model ScoreSnapshot {
+  username       String
+  analyzedAt     DateTime
+  scoringVersion String
+  score          Int
+  /// { categoryId: score }
+  categories     Json
+  /// Code-backed technologies (languages excluded), sorted.
+  technologies   String[]
+  originalRepos  Int
+
+  @@id([username, analyzedAt])
+}
+
+/// Retrieval index for "Ask this profile": one row per chunk, rebuilt lazily
+/// when the report's analyzedAt changes. "fact" chunks are generated from the
+/// report (trusted); "readme" chunks are README text (self-reported).
+/// Full-text vectors are computed at query time: each profile has <100 chunks.
+model ProfileChunk {
+  username       String
+  chunkId        Int
+  analyzedAt     DateTime
+  repo           String?
+  kind           String
+  heading        String?
+  text           String
+  embeddingModel String?
+  embedding      Unsupported("vector(768)")?
+
+  @@id([username, chunkId])
+}

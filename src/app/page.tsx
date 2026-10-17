@@ -126,7 +126,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
                 · static snapshot
               </p>
             </div>
-            <Report result={demo} shareable={false} />
+            <Report result={demo} shareable={false} history={false} />
           </div>
         </section>
       </main>

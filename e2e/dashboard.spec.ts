@@ -53,6 +53,27 @@ test.describe.serial("signed-in flows", () => {
     await expect(section.getByLabel("Job description")).toBeVisible();
   });
 
+  test("ask a question about the profile", async ({ page }) => {
+    await page.goto(`/dashboard?u=${CACHED_USER}`);
+    const chat = page.locator('section[aria-labelledby="profile-chat-heading"]');
+    await chat.getByRole("button", { name: "How do they test their code?" }).click();
+
+    // No LLM or GitHub token on the e2e server: the index is built from report facts, retrieval is
+    // full-text only, and the answer falls back to showing the retrieved passages.
+    const answer = chat.getByTestId("chat-answer");
+    await expect(answer).toContainText("AI answers aren't available right now");
+    await expect(answer.locator('li[data-kind="fact"]').first()).toContainText("Code evidence");
+    await expect(chat.getByText("How do they test their code?")).toBeVisible();
+
+    // A follow-up reuses the index.
+    await chat.getByLabel("Ask a question about this profile").fill("What databases do they use?");
+    await chat.getByLabel("Ask a question about this profile").press("Enter");
+    await expect(chat.getByTestId("chat-answer")).toHaveCount(2);
+
+    await chat.getByRole("button", { name: "Clear chat" }).click();
+    await expect(chat.getByTestId("chat-answer")).toHaveCount(0);
+  });
+
   test("history lists analyzed profiles and can remove them", async ({ page }) => {
     await page.goto("/dashboard");
     const history = page.locator('section[aria-labelledby="history-heading"]');

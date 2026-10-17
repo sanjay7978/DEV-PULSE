@@ -40,7 +40,8 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:16-alpine
+        # pgvector for the "Ask this profile" index (Neon has the extension too).
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_PASSWORD: devpulse
           POSTGRES_DB: devpulse

@@ -11,6 +11,8 @@ import { InterviewQuestions } from "./interview-questions";
 import { JobMatch } from "./job-match";
 import { EmbedBadge } from "./embed-badge";
 import { NextSteps } from "./next-steps";
+import { ProfileChat } from "./profile-chat";
+import { ScoreHistory } from "./score-history";
 import { PrintButton } from "./print-button";
 import { ScorePanel } from "./score-panel";
 import { ShareButton } from "./share-button";
@@ -72,15 +74,17 @@ interface ReportProps {
   headingLevel?: "h1" | "h2";
   /** Role weighting to show first (from ?role=). */
   initialRole?: RoleId;
-  /** Show the signed-in tools: job-description match and interview questions. */
+  /** Show the signed-in tools: job-description match, profile chat, and interview questions. */
   interviewQuestions?: boolean;
+  /** Show score history (fetched client-side); off for the static demo. */
+  history?: boolean;
 }
 
 /**
  * The full developer report. Pure presentation: used by the dashboard, the
  * public /report/[username] page, and the landing-page demo.
  */
-export function Report({ result, shareable = true, headingLevel = "h2", initialRole = "general", interviewQuestions = false }: ReportProps) {
+export function Report({ result, shareable = true, headingLevel = "h2", initialRole = "general", interviewQuestions = false, history = true }: ReportProps) {
   const { profile, repoStats, insights } = result;
   const owner = profile.username;
   // Keep a valid heading outline whether the report is the page (h1) or embedded (h2).
@@ -263,10 +267,24 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
         </Card>
       </div>
 
-      {/* 03 — Next steps */}
+      {/* 03 — Progress and next steps */}
       <Card className="p-6 sm:p-8" data-print-avoid-break>
-        <SectionLabel as={Section} index="03">Next steps to strengthen this profile</SectionLabel>
-        <NextSteps actions={improvementPlan(result)} owner={owner} headingLevel={Sub} />
+        <SectionLabel as={Section} index="03">{history ? "Progress and next steps" : "Next steps to strengthen this profile"}</SectionLabel>
+        <div className={history ? "grid gap-8 lg:grid-cols-[17rem_1fr]" : undefined}>
+          {history && (
+            <div className="lg:border-r lg:border-border lg:pr-8">
+              <ScoreHistory
+                username={profile.username}
+                analyzedAt={result.meta.analyzedAt}
+                categoryLabels={Object.fromEntries(result.scoring.categories.map((category) => [category.id, category.label]))}
+              />
+            </div>
+          )}
+          <div>
+            {history && <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.16em] text-subtle-foreground">Next steps to strengthen this profile</p>}
+            <NextSteps actions={improvementPlan(result)} owner={owner} headingLevel={Sub} />
+          </div>
+        </div>
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
@@ -383,6 +401,9 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
         <>
           <Card className="p-6 sm:p-8" data-print-avoid-break>
             <JobMatch username={profile.username} owner={owner} headingLevel={Section} />
+          </Card>
+          <Card className="p-6 sm:p-8" data-print-hide>
+            <ProfileChat username={profile.username} owner={owner} headingLevel={Section} />
           </Card>
           <Card className="p-6 sm:p-8" data-print-avoid-break>
             <InterviewQuestions username={profile.username} owner={owner} headingLevel={Section} />
