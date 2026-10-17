@@ -1,12 +1,7 @@
+import { scoreBand } from "@/lib/score-band";
 import { cn } from "@/lib/utils";
 
-/** Neutral bands: they describe how much public evidence exists, not a person's worth. */
-export function scoreBand(score: number): string {
-  if (score >= 75) return "Strong public evidence";
-  if (score >= 50) return "Solid public evidence";
-  if (score >= 25) return "Developing public evidence";
-  return "Limited public evidence";
-}
+export { scoreBand };
 
 const RADIUS = 52;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;

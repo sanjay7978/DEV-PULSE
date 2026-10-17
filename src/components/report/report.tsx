@@ -8,6 +8,7 @@ import type { RoleId } from "@/engine/roles";
 import { sortedLanguages } from "@/lib/languages";
 import { improvementPlan } from "@/lib/improvement-plan";
 import { InterviewQuestions } from "./interview-questions";
+import { EmbedBadge } from "./embed-badge";
 import { NextSteps } from "./next-steps";
 import { PrintButton } from "./print-button";
 import { ScorePanel } from "./score-panel";
@@ -153,8 +154,9 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
               </span>
               <span aria-hidden="true">·</span>
               <span>Scoring v{result.scoring.version}</span>
-              <span className="ml-auto flex gap-2" data-print-hide>
+              <span className="ml-auto flex flex-wrap gap-2" data-print-hide>
                 <PrintButton fileName={`DevPulse report - ${profile.name ?? profile.username}`} />
+                {shareable && <EmbedBadge username={profile.username} />}
                 {shareable && <ShareButton path={`/report/${profile.username.toLowerCase()}`} />}
               </span>
             </div>
