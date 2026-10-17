@@ -63,6 +63,27 @@ export default async function globalSetup() {
     }
     if (base.profile.username.toLowerCase() !== CACHED_USER) throw new Error("demo-report.json no longer matches CACHED_USER");
 
+    // Score history: an earlier analysis 8 points lower, before Tailwind CSS showed up in code.
+    const categoryScores = Object.fromEntries(base.scoring.categories.map((category) => [category.id, category.score]));
+    const technologies = base.technologies
+      .filter((technology) => technology.strength === "strong" && technology.category !== "language")
+      .map((technology) => technology.name)
+      .sort();
+    await prisma.scoreSnapshot.createMany({
+      data: [
+        {
+          username: CACHED_USER,
+          analyzedAt: new Date(now.getTime() - 60 * 24 * 60 * 60 * 1_000),
+          scoringVersion: SCORING_VERSION,
+          score: base.score - 8,
+          categories: { ...categoryScores, repositoryQuality: categoryScores.repositoryQuality - 5, skillDiversity: categoryScores.skillDiversity - 3 },
+          technologies: technologies.filter((name) => name !== "Tailwind CSS"),
+          originalRepos: base.repoStats.original - 2,
+        },
+        { username: CACHED_USER, analyzedAt: now, scoringVersion: SCORING_VERSION, score: base.score, categories: categoryScores, technologies, originalRepos: base.repoStats.original },
+      ],
+    });
+
     mkdirSync(dirname(STORAGE_STATE), { recursive: true });
     writeFileSync(
       STORAGE_STATE,

@@ -44,6 +44,23 @@ test.describe("signed out", () => {
     await expect(page.getByRole("button", { name: "Generate interview questions" })).toHaveCount(0);
   });
 
+  test("a shared report shows score history and what changed", async ({ page }) => {
+    await page.goto(`/report/${CACHED_USER}`);
+    const history = page.getByTestId("score-history");
+    await expect(history.getByTestId("score-history-headline")).toHaveText(/^Up 8 since /);
+    await expect(history.getByRole("img", { name: /^Score history: / })).toBeVisible();
+    const changes = history.getByRole("list", { name: "What changed" });
+    await expect(changes).toContainText("Repository quality +5");
+    await expect(changes).toContainText("+ Tailwind CSS (code-backed)");
+    await expect(changes).toContainText("+2 original repos");
+  });
+
+  test("the landing demo has no score history", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("#sample").getByRole("heading", { name: "Next steps to strengthen this profile" })).toBeVisible();
+    await expect(page.getByTestId("score-history")).toHaveCount(0);
+  });
+
   test("a report nobody has generated yet says so", async ({ page }) => {
     await page.goto("/report/nobody-analyzed-this");
     await expect(page.getByText("No report yet")).toBeVisible();
