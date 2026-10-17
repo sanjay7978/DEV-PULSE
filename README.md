@@ -33,11 +33,22 @@ Enter a GitHub username and DevPulse produces a recruiter-ready report:
 Anyone can open the landing page and read a full sample report without signing in. Running new analyses requires Google sign-in. Every report gets a **shareable public URL** (`/report/<username>`) with a generated Open Graph preview image; report pages are `noindex`, because they are automated assessments of real people.
 
 **For hiring workflows** (signed in):
+- **Job-description match.** Paste a job description and see which requirements this person's code actually demonstrates: a job-fit score, "9 of 11 required skills demonstrated", every requirement with the repositories behind it, gaps to ask about in the interview, and what GitHub simply can't show (years of experience, soft skills). The LLM only *extracts* requirements from the JD, and anything it names that isn't in the text is dropped. The match itself is deterministic and uses the same evidence as the score. The JD text is never stored.
 - **Role-specific scoring.** Re-weight any report for Frontend, Backend, or ML/AI in one click. It runs in the browser from the stored evidence, with no refetch, and the choice is kept in share links (`?role=backend`).
 - **Side-by-side comparison** of two developers (`/compare?a=&b=`) under the same role weighting: component table, shared vs unique code-backed technologies, cited strengths.
 - **Interview questions** generated per report: strength questions about specific repositories the person wrote, plus neutral questions about areas with limited public evidence, each with what a strong answer shows. Grounded like the insights; cached per report.
 - **Analysis history** on the dashboard; reopening a report is instant and free (served from the cache).
 - **PDF export** via the browser's "Save as PDF", with a dedicated print stylesheet (light, evidence expanded, no navigation) and no PDF library.
+
+**For developers:**
+- **Next steps.** Every report lists the score signals with the most headroom, the potential gain, and which of your repos to start with ("Add a CI workflow, +3: start with Fin-Track, StudySync"). Only real engineering work is suggested, because the engine scores structure, not keywords.
+- **README badge.** Embed your score in your GitHub profile. It comes as a flat pill or a card with category bars, in light or dark, optionally role-weighted:
+
+  ```markdown
+  [![DevPulse score](https://dev-pulse-alpha-nine.vercel.app/api/badge/<username>?style=card)](https://dev-pulse-alpha-nine.vercel.app/report/<username>)
+  ```
+
+  The badge reads the stored report only, never starts an analysis, and is edge-cached for an hour.
 
 **UX details:** analysis progress is streamed from the server as real stages (fetching → detecting → scoring → insights), not a fake timer. Light and dark themes with no flash on load. Responsive down to 320 px. Specific states for user not found, organization accounts, rate limits, expired sessions, and profiles with no original repos. Axe (WCAG 2 A/AA + best practices) reports zero violations on the landing, dashboard, and report pages in both themes.
 
@@ -53,7 +64,11 @@ Anyone can open the landing page and read a full sample report without signing i
 |---|---|---|
 | ![Comparison of two developers by category](docs/screenshots/compare.png) | ![Score re-weighted for an ML role with stack fit](docs/screenshots/role-weighting.png) | ![Generated social preview card](docs/screenshots/og-image.png) |
 
-The comparison is against a synthetic fixture profile used by the e2e tests. A demo GIF of a live analysis (streamed stages → report) is still to be recorded: <!-- TODO: docs/demo.gif -->
+| Job-description match | Next steps | README badges |
+|---|---|---|
+| ![Job fit gauge with each requirement's status and evidence repositories](docs/screenshots/job-match.png) | ![Score signals with the most headroom and the repos to start with](docs/screenshots/next-steps.png) | ![Card and flat SVG badges in light and dark](docs/screenshots/badges.png) |
+
+The comparison is against a synthetic fixture profile used by the e2e tests. The job match uses [this sample job description](src/lib/__tests__/fixtures/ai-engineer-jd.txt) with keyword extraction (the e2e server has no LLM key). A demo GIF of a live analysis (streamed stages → report) is still to be recorded: <!-- TODO: docs/demo.gif -->
 
 ## Architecture
 
@@ -70,6 +85,8 @@ flowchart LR
     analyze
     share
     iq[/api/interview-questions/]
+    jm[/api/job-match/]
+    badge[/api/badge/:username/]
     pipeline[services/analysis.ts]
     engine[[src/engine<br/>pure + deterministic]]
     ai[services/ai<br/>Gemini → OpenRouter → rules]
@@ -80,6 +97,10 @@ flowchart LR
   pipeline --> engine
   pipeline --> ai
   iq --> ai
+  jm -->|extract requirements from the JD only| ai
+  jm --> pg
+  badge -->|stored report, edge-cached| pg
+  readme([GitHub README]) --> badge
   ai --> llm[(Gemini / OpenRouter)]
 
   auth --> pg[(Postgres / Neon)]
@@ -117,13 +138,16 @@ Browser ──► POST /api/analyze          (cache miss → NDJSON stream of st
 | `src/app/report/[username]/` | Public share page and its dynamic Open Graph image (`next/og`) |
 | `src/app/compare/` | Side-by-side comparison |
 | `src/app/api/interview-questions/`, `src/app/api/history/` | Interview questions (grounded LLM + cache) and history removal |
+| `src/app/api/job-match/`, `src/lib/job-match.ts`, `src/services/ai/job-requirements.ts` | JD requirement extraction (LLM + keyword fallback, grounded to the JD text, cached by hash) and the deterministic matcher |
+| `src/app/api/badge/[username]/`, `src/lib/badge.ts` | Public SVG score badge |
+| `src/lib/improvement-plan.ts` | "Next steps" derived from score signals with headroom |
 | `src/components/report/` | The report UI (gauge, evidence breakdown, cited insights, radar), shared by dashboard, share page, and landing demo |
 | `src/demo/demo-report.json` | Static sample report for the landing page (`npm run demo:generate`) |
 | `src/lib/` | Auth/sessions, rate limiter, analysis cache, env validation, shared API schemas, structured logger |
 | `scripts/eval-insights.mts` | Eval harness for the AI layer |
 | `e2e/` | Playwright tests and the seeded-database global setup |
 | `.github/workflows/ci.yml` | CI: typecheck, lint, unit tests, build, e2e |
-| `prisma/` | Schema and migrations (`User`, `Session`, `RateLimitBucket`, `Analysis`, `AnalysisHistory`, `InterviewQuestionSet`) |
+| `prisma/` | Schema and migrations (`User`, `Session`, `RateLimitBucket`, `Analysis`, `AnalysisHistory`, `InterviewQuestionSet`, `JobRequirementSet`) |
 
 ## How scoring works
 
@@ -190,8 +214,8 @@ Eight well-known profiles is a small sample; the filter's behavior on bad output
 
 | Layer | What it covers | Command |
 |---|---|---|
-| Unit (Vitest, 106 tests) | Engine signals and weights, including adversarial profiles (keyword stuffing, empty repos, tutorial clones, forks only); technology detection; role weighting; LLM output validation and the grounding filter with deliberately hallucinated input; provider fallback; logger | `npm test` |
-| End-to-end (Playwright, 18 tests) | Production build in Chromium: landing and sample report, theme persistence, auth redirects, public share page (`noindex`), 404, API guards (401, cross-origin 403, POST-only logout, validation, malformed JSON), and the signed-in flows: analyze, role switch, interview questions, history add/remove, deep links, GitHub-outage error state, compare | `npm run build && npm run test:e2e` |
+| Unit (Vitest, 145 tests) | Engine signals and weights, including adversarial profiles (keyword stuffing, empty repos, tutorial clones, forks only); technology detection; role weighting; LLM output validation and the grounding filter with deliberately hallucinated input; JD requirement canonicalization, matching math, and grounding (invented requirements dropped; "Java" isn't grounded by "JavaScript"; prompt injection in a JD changes nothing); next-steps plan; badge rendering and escaping; logger | `npm test` |
+| End-to-end (Playwright, 25 tests) | Production build in Chromium: landing and sample report, theme persistence, auth redirects, public share page (`noindex`), 404, API guards (401, cross-origin 403, POST-only logout, validation, malformed JSON), README badge (content type, edge-cache and CSP headers, placeholder, embed dialog), and the signed-in flows: analyze, role switch, job-description match, interview questions, history add/remove, deep links, GitHub-outage error state, compare | `npm run build && npm run test:e2e` |
 | AI eval | Real profiles through the real pipeline (see above) | `npm run eval` |
 
 The e2e suite needs no Google, GitHub, or LLM access, and production code has **no test-only branches**. Its global setup migrates a throwaway Postgres, seeds a user, a session (cookie token + stored hash, exactly what the OAuth callback creates), and two cached reports. A signed-in browser then exercises the real routes; analyses are served from the cache, and every external key is blanked, so a cache miss produces the real "service unavailable" path instead of a network call. The setup refuses to reset a database that isn't local.
@@ -232,6 +256,8 @@ Failures are logged with a code (`analysis_failed`, `github_detail_batch_retry`,
 **Streaming progress over NDJSON.** An analysis takes 5–20 s. The route streams real stage events (`fetching → detecting → scoring → insights`) followed by the result, which needs nothing beyond `fetch` and a `ReadableStream`: no WebSockets, and it fits Vercel's 60 s function limit. Errors before the stream starts are ordinary JSON responses with status codes.
 
 **Graceful degradation everywhere.** No LLM key, an exhausted daily cap, or a provider outage still produces a complete report with rule-based insights (labelled as such). A GitHub timeout on commit history retries without it. A missing env var only disables the feature that needs it.
+
+**Job match: the LLM reads the job, never the candidate.** The model's only task is to turn a job description into a list of requirements, and every requirement it returns must appear in the JD text (whole-term, alias-aware) or it's dropped. Matching those requirements against a candidate is deterministic code over the same evidence as the score. So a candidate can't write anything that inflates their own match, the same JD gives the same result for every candidate, and the fit score can't hallucinate. Requirements are cached by a hash of the normalized JD, so screening ten candidates against one role costs one LLM call. The JD text itself is never stored.
 
 **Print stylesheet instead of a PDF library.** PDF export uses `@media print` and the browser's "Save as PDF": zero dependencies and selectable text, versus several hundred KB for a client-side PDF renderer.
 
@@ -322,6 +348,7 @@ With no LLM key configured, the app still works and produces rule-based insights
 - [x] Landing page with a public sample report, streamed progress, shareable report URLs with OG images, light/dark mode, accessibility pass
 - [x] Analysis history, side-by-side comparison, interview questions, PDF export, role-specific weights
 - [x] Playwright e2e tests, GitHub Actions CI, structured logging
+- [x] Job-description match, README badge, "next steps" plan
 
 Ideas beyond this: a recorded demo GIF, background re-analysis of stale history entries, and per-organization role presets.
 
