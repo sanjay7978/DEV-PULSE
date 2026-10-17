@@ -46,13 +46,14 @@ test.describe("public", () => {
     await page.screenshot({ path: `${DIR}/report-dark.png` });
   });
 
-  test("next steps", async ({ page }) => {
+  test("progress and next steps", async ({ page }) => {
     await page.setViewportSize({ width: 1360, height: 1400 });
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto(`/report/${CACHED_USER}`);
     await settle(page);
-    const card = page.getByRole("heading", { name: "Next steps to strengthen this profile" }).locator("..");
-    await shootPadded(page, card, `${DIR}/next-steps.png`, 0);
+    await expect(page.getByTestId("score-history-headline")).toBeVisible();
+    const card = page.getByRole("heading", { name: "Progress and next steps" }).locator("..");
+    await shootPadded(page, card, `${DIR}/progress.png`, 0);
   });
 
   test("badges", async ({ page, request }) => {
