@@ -18,6 +18,9 @@ function fakeProvider(respond: () => string | Error): LlmProvider & { calls: num
       if (value instanceof Error) throw value;
       return { text: value, model: "fake", usage: { inputTokens: 10, outputTokens: 5 } };
     },
+    async *stream(): AsyncGenerator<never> {
+      throw new Error("not used");
+    },
   };
   return provider;
 }

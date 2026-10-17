@@ -24,9 +24,21 @@ export interface LlmResponse {
   usage: LlmUsage;
 }
 
+export interface LlmStreamRequest {
+  system: string;
+  user: string;
+  signal: AbortSignal;
+}
+
+/** A streamed answer arrives as text deltas, optionally followed by token usage. */
+export type LlmStreamChunk = { type: "text"; text: string } | { type: "usage"; usage: LlmUsage };
+
 export interface LlmProvider {
   name: "gemini" | "openrouter";
+  /** Structured (JSON) generation. */
   generate(request: LlmRequest): Promise<LlmResponse>;
+  /** Free-text generation streamed as it's produced. */
+  stream(request: LlmStreamRequest): AsyncGenerator<LlmStreamChunk>;
 }
 
 /** Thrown by providers. `retryable` is true for 429, 5xx, and timeouts. */

@@ -1,3 +1,4 @@
+import { parseEvent, readSse } from "./sse";
 import { type LlmProvider, ProviderError, providerFetch, readJson } from "./types";
 
 interface GeminiPayload {
@@ -44,6 +45,37 @@ export function createGeminiProvider(apiKey: string, model: string): LlmProvider
           outputTokens: payload.usageMetadata?.candidatesTokenCount,
         },
       };
+    },
+
+    async *stream({ system, user, signal }) {
+      const response = await providerFetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents: [{ role: "user", parts: [{ text: user }] }],
+            generationConfig: { temperature: 0.2, ...(/flash/i.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}) },
+          }),
+          signal,
+        },
+        "Gemini",
+      );
+
+      let produced = false;
+      let usage: GeminiPayload["usageMetadata"];
+      for await (const data of readSse(response.body, "Gemini")) {
+        const payload = parseEvent<GeminiPayload>(data, "Gemini");
+        const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
+        if (text) {
+          produced = true;
+          yield { type: "text", text };
+        }
+        if (payload.usageMetadata) usage = payload.usageMetadata;
+      }
+      if (!produced) throw new ProviderError("Gemini returned an empty stream", false);
+      yield { type: "usage", usage: { inputTokens: usage?.promptTokenCount, outputTokens: usage?.candidatesTokenCount } };
     },
   };
 }
