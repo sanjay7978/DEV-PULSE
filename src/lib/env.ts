@@ -27,6 +27,7 @@ const githubSchema = z.object({
 const aiSchema = z.object({
   GEMINI_API_KEY: optionalString,
   GEMINI_MODEL: z.string().min(1).default("gemini-2.5-flash"),
+  GEMINI_EMBEDDING_MODEL: z.string().min(1).default("gemini-embedding-001"),
   OPENROUTER_API_KEY: optionalString,
   OPENROUTER_MODEL: z.string().min(1).default("meta-llama/llama-3.3-70b-instruct:free"),
 });

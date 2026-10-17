@@ -308,3 +308,35 @@ export async function fetchGitHubProfile(username: string): Promise<FetchedProfi
     stats: { requests: 2 + batches.length, detailedRepos: detailed.length, graphqlCost: data.rateLimit?.cost ?? 0 },
   };
 }
+
+
+interface ReadmeNode {
+  readmeMd?: BlobNode | null;
+  readmeLower?: BlobNode | null;
+  readmeRst?: BlobNode | null;
+}
+
+const MAX_README_CHARS = 20_000;
+
+/**
+ * README text for specific repos of one owner, in a single GraphQL request.
+ * Used to build the "Ask this profile" index; only public objects are read,
+ * so a token with no scopes is enough.
+ */
+export async function fetchReadmes(owner: string, repoNames: string[]): Promise<Map<string, string>> {
+  if (repoNames.length === 0) return new Map();
+  const fields = repoNames
+    .map(
+      (name, index) =>
+        `r${index}: repository(owner: $owner, name: ${JSON.stringify(name)}) { ${blobField("readmeMd", "README.md")} ${blobField("readmeLower", "readme.md")} ${blobField("readmeRst", "README.rst")} }`,
+    )
+    .join("\n");
+  const { data } = await githubGraphQL<Record<string, ReadmeNode | null>>(`query Readmes($owner: String!) {\n${fields}\n}`, { owner });
+  const readmes = new Map<string, string>();
+  repoNames.forEach((name, index) => {
+    const node = data[`r${index}`];
+    const text = node?.readmeMd?.text ?? node?.readmeLower?.text ?? node?.readmeRst?.text;
+    if (text) readmes.set(name, text.slice(0, MAX_README_CHARS));
+  });
+  return readmes;
+}
