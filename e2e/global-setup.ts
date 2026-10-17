@@ -23,7 +23,7 @@ export default async function globalSetup() {
   const prisma = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
   try {
     await prisma.$executeRawUnsafe(
-      'TRUNCATE "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
+      'TRUNCATE "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
     );
 
     const user = await prisma.user.create({

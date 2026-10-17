@@ -213,6 +213,21 @@ export const jobMatchResultSchema = z.object({
   analyzedAt: z.string(),
 });
 
+export const scoreSnapshotSchema = z.object({
+  analyzedAt: z.string(),
+  scoringVersion: z.string(),
+  score: z.number(),
+  categories: z.record(z.number()),
+  technologies: z.array(z.string()),
+  originalRepos: z.number(),
+});
+
+export const scoreHistorySchema = z.object({
+  username: z.string(),
+  /** Oldest first. */
+  snapshots: z.array(scoreSnapshotSchema),
+});
+
 export const historyEntrySchema = z.object({
   username: z.string(),
   displayName: z.string(),
@@ -235,6 +250,8 @@ export const analysisEventSchema = z.discriminatedUnion("type", [
 export type InterviewQuestion = z.infer<typeof interviewQuestionSchema>;
 export type InterviewQuestionSet = z.infer<typeof interviewQuestionSetSchema>;
 export type HistoryEntry = z.infer<typeof historyEntrySchema>;
+export type ScoreSnapshot = z.infer<typeof scoreSnapshotSchema>;
+export type ScoreHistory = z.infer<typeof scoreHistorySchema>;
 export type JobRequirement = z.infer<typeof jobRequirementSchema>;
 export type RequirementMatch = z.infer<typeof requirementMatchSchema>;
 export type JobMatchResult = z.infer<typeof jobMatchResultSchema>;
