@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { CACHED_USER, SECOND_USER, STORAGE_STATE } from "./config";
 
 /**
@@ -46,6 +46,26 @@ test.describe("public", () => {
     await page.screenshot({ path: `${DIR}/report-dark.png` });
   });
 
+  test("next steps", async ({ page }) => {
+    await page.setViewportSize({ width: 1360, height: 1400 });
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(`/report/${CACHED_USER}`);
+    await settle(page);
+    const card = page.getByRole("heading", { name: "Next steps to strengthen this profile" }).locator("..");
+    await shootPadded(page, card, `${DIR}/next-steps.png`, 0);
+  });
+
+  test("badges", async ({ page, request }) => {
+    const svgs = await Promise.all(
+      ["?style=card", "?style=card&theme=dark", ""].map(async (query) => (await request.get(`/api/badge/${CACHED_USER}${query}`)).text()),
+    );
+    await page.setViewportSize({ width: 1000, height: 600 });
+    await page.setContent(
+      `<body style="margin:0"><div id="badges" style="display:inline-flex;flex-direction:column;gap:16px;padding:24px;background:#f5f3ee">${svgs.map((svg) => `<div>${svg}</div>`).join("")}</div></body>`,
+    );
+    await page.locator("#badges").screenshot({ path: `${DIR}/badges.png` });
+  });
+
   test("open graph image", async ({ request }) => {
     const response = await request.get(`/report/${CACHED_USER}/opengraph-image`);
     expect(response.ok()).toBe(true);
@@ -77,6 +97,18 @@ test.describe("signed in", () => {
     await expect(meter).toBeVisible();
     await settle(page);
     await shootPadded(page, page.getByRole("radiogroup", { name: "Score for role" }).locator(".."), `${DIR}/role-weighting.png`);
+  });
+
+  test("job match", async ({ page }) => {
+    await page.setViewportSize({ width: 1360, height: 1600 });
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(`/dashboard?u=${CACHED_USER}`);
+    const section = page.locator('section[aria-labelledby="job-match-heading"]');
+    await section.getByLabel("Job description").fill(readFileSync("src/lib/__tests__/fixtures/ai-engineer-jd.txt", "utf8"));
+    await section.getByRole("button", { name: "Match against this job" }).click();
+    await expect(section.getByTestId("required-summary")).toBeVisible();
+    await settle(page);
+    await shootPadded(page, section.locator(".."), `${DIR}/job-match.png`, 0);
   });
 
   test("compare", async ({ page }) => {

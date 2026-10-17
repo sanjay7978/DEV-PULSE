@@ -10,6 +10,8 @@ test.describe("signed out", () => {
     const sample = page.locator("#sample");
     await expect(sample.getByRole("meter", { name: "Developer Intelligence Score" })).toBeVisible();
     await expect(sample.getByRole("radiogroup", { name: "Score for role" })).toBeVisible();
+    await expect(sample.getByRole("heading", { name: "Next steps to strengthen this profile" })).toBeVisible();
+    await expect(sample.getByRole("heading", { name: /Add descriptions and topics/ })).toBeVisible();
   });
 
   test("theme toggle switches and persists the theme", async ({ page }) => {

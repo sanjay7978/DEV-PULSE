@@ -165,6 +165,54 @@ export const interviewQuestionSetSchema = z.object({
 
 export const interviewRequestSchema = z.object({ username: githubUsernameSchema }).strict();
 
+export const JOB_DESCRIPTION_MIN = 50;
+export const JOB_DESCRIPTION_MAX = 8_000;
+
+export const jobMatchRequestSchema = z
+  .object({
+    username: githubUsernameSchema,
+    jobDescription: z
+      .string()
+      .trim()
+      .min(JOB_DESCRIPTION_MIN, `Paste at least ${JOB_DESCRIPTION_MIN} characters of the job description`)
+      .max(JOB_DESCRIPTION_MAX, `Job descriptions are limited to ${JOB_DESCRIPTION_MAX.toLocaleString("en-US")} characters`),
+  })
+  .strict();
+
+export const requirementImportanceSchema = z.enum(["required", "preferred"]);
+export const requirementKindSchema = z.enum(["technology", "language", "practice", "other"]);
+
+/** One requirement extracted from a job description (by the LLM or the keyword rules). */
+export const jobRequirementSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  importance: requirementImportanceSchema,
+  kind: requirementKindSchema,
+});
+
+export const requirementStatusSchema = z.enum(["demonstrated", "mentioned", "no-evidence", "not-assessable"]);
+
+export const requirementMatchSchema = jobRequirementSchema.extend({
+  status: requirementStatusSchema,
+  /** What the requirement was matched to, e.g. "PostgreSQL" or "Automated tests". */
+  matchedAs: z.string().nullable(),
+  /** Repositories that provide the evidence; always the analyzed user's repos. */
+  repos: z.array(z.string()),
+  note: z.string(),
+});
+
+export const jobMatchResultSchema = z.object({
+  username: z.string(),
+  /** 0–100 over the requirements GitHub can evidence; null when none can be. */
+  fitScore: z.number().min(0).max(100).nullable(),
+  required: z.object({ demonstrated: z.number(), assessable: z.number() }),
+  requirements: z.array(requirementMatchSchema),
+  /** Who extracted the requirements. The match itself is always deterministic. */
+  source: insightsSourceSchema,
+  /** Extracted requirements dropped because they don't appear in the job description. */
+  droppedRequirements: z.number(),
+  analyzedAt: z.string(),
+});
+
 export const historyEntrySchema = z.object({
   username: z.string(),
   displayName: z.string(),
@@ -187,6 +235,9 @@ export const analysisEventSchema = z.discriminatedUnion("type", [
 export type InterviewQuestion = z.infer<typeof interviewQuestionSchema>;
 export type InterviewQuestionSet = z.infer<typeof interviewQuestionSetSchema>;
 export type HistoryEntry = z.infer<typeof historyEntrySchema>;
+export type JobRequirement = z.infer<typeof jobRequirementSchema>;
+export type RequirementMatch = z.infer<typeof requirementMatchSchema>;
+export type JobMatchResult = z.infer<typeof jobMatchResultSchema>;
 export type AnalysisStage = z.infer<typeof analysisStageSchema>;
 export type AnalysisEvent = z.infer<typeof analysisEventSchema>;
 export type AnalyzeRequest = z.infer<typeof analyzeRequestSchema>;

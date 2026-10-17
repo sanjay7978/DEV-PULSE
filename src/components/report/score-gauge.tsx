@@ -1,19 +1,24 @@
+import { scoreBand } from "@/lib/score-band";
 import { cn } from "@/lib/utils";
 
-/** Neutral bands: they describe how much public evidence exists, not a person's worth. */
-export function scoreBand(score: number): string {
-  if (score >= 75) return "Strong public evidence";
-  if (score >= 50) return "Solid public evidence";
-  if (score >= 25) return "Developing public evidence";
-  return "Limited public evidence";
-}
+export { scoreBand };
 
 const RADIUS = 52;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 // A 270° arc, open at the bottom.
 const ARC = CIRCUMFERENCE * 0.75;
 
-export function ScoreGauge({ score, size = 168, className }: { score: number; size?: number; className?: string }) {
+export function ScoreGauge({
+  score,
+  size = 168,
+  className,
+  label = "Developer Intelligence Score",
+}: {
+  score: number;
+  size?: number;
+  className?: string;
+  label?: string;
+}) {
   const clamped = Math.max(0, Math.min(100, score));
   const filled = (clamped / 100) * ARC;
 
@@ -24,7 +29,7 @@ export function ScoreGauge({ score, size = 168, className }: { score: number; si
       aria-valuemax={100}
       aria-valuenow={clamped}
       aria-valuetext={`${clamped} out of 100: ${scoreBand(clamped)}`}
-      aria-label="Developer Intelligence Score"
+      aria-label={label}
       className={cn("relative inline-grid place-items-center", className)}
       style={{ width: size, height: size }}
     >
