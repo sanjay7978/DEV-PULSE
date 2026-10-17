@@ -15,6 +15,14 @@ test.describe("API guards", () => {
     expect((await response.json()).error.code).toBe("FORBIDDEN");
   });
 
+  test("job match requires a session", async ({ request, baseURL }) => {
+    const response = await request.post("/api/job-match", {
+      data: { username: "octocat", jobDescription: "x".repeat(60) },
+      headers: { Origin: baseURL! },
+    });
+    expect(response.status()).toBe(401);
+  });
+
   test("logout is POST-only", async ({ request }) => {
     const response = await request.get("/api/auth/logout", { maxRedirects: 0 });
     expect(response.status()).toBe(405);
@@ -28,6 +36,24 @@ test.describe("API with a session", () => {
     const response = await request.post("/api/analyze", { data: { username: "-bad--name-" }, headers: { Origin: baseURL! } });
     expect(response.status()).toBe(400);
     expect((await response.json()).error.code).toBe("VALIDATION_ERROR");
+  });
+
+  test("job match validates input and needs an analyzed profile", async ({ request, baseURL }) => {
+    const headers = { Origin: baseURL! };
+    const tooShort = await request.post("/api/job-match", { data: { username: "sanjay7978", jobDescription: "React" }, headers });
+    expect(tooShort.status()).toBe(400);
+    expect((await tooShort.json()).error.code).toBe("VALIDATION_ERROR");
+
+    const jobDescription = "Requirements: TypeScript, React, PostgreSQL, and automated testing. Nice to have: Docker.";
+    const missing = await request.post("/api/job-match", { data: { username: "nobody-analyzed-this", jobDescription }, headers });
+    expect(missing.status()).toBe(404);
+    expect((await missing.json()).error.code).toBe("REPORT_NOT_FOUND");
+
+    const ok = await request.post("/api/job-match", { data: { username: "sanjay7978", jobDescription }, headers });
+    expect(ok.status()).toBe(200);
+    const result = await ok.json();
+    expect(result.source).toBe("rules");
+    expect(result.fitScore).toBeGreaterThan(0);
   });
 
   test("malformed JSON is a 400", async ({ request, baseURL }) => {

@@ -1,0 +1,219 @@
+"use client";
+
+import { Briefcase, CircleCheck, CircleDashed, CircleHelp, CircleMinus, LoaderCircle, RotateCcw } from "lucide-react";
+import { type FormEvent, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  apiErrorSchema,
+  JOB_DESCRIPTION_MAX,
+  JOB_DESCRIPTION_MIN,
+  type JobMatchResult,
+  jobMatchResultSchema,
+  type RequirementMatch,
+} from "@/lib/schemas";
+import { ScoreGauge } from "./score-gauge";
+
+type State = { status: "idle" } | { status: "loading" } | { status: "error"; message: string } | { status: "done"; result: JobMatchResult };
+
+const SOURCE_LABELS: Record<JobMatchResult["source"], string> = {
+  gemini: "Google Gemini",
+  openrouter: "OpenRouter",
+  rules: "DevPulse keyword rules (no AI)",
+};
+
+const STATUS: Record<RequirementMatch["status"], { label: string; icon: typeof CircleCheck; className: string }> = {
+  demonstrated: { label: "Demonstrated", icon: CircleCheck, className: "text-primary" },
+  mentioned: { label: "Mentioned only", icon: CircleDashed, className: "text-warning" },
+  "no-evidence": { label: "No public evidence", icon: CircleMinus, className: "text-danger" },
+  "not-assessable": { label: "Not assessable from GitHub", icon: CircleHelp, className: "text-subtle-foreground" },
+};
+
+function RequirementRow({ match, owner }: { match: RequirementMatch; owner: string }) {
+  const status = STATUS[match.status];
+  const Icon = status.icon;
+  return (
+    <li className="flex gap-3 py-3 first:pt-0 last:pb-0" data-status={match.status}>
+      <Icon aria-hidden="true" className={cn("mt-0.5 size-4 shrink-0", status.className)} />
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+          <span className="font-medium">{match.name}</span>
+          {match.matchedAs && match.matchedAs.toLowerCase() !== match.name.toLowerCase() && (
+            <span className="text-xs text-subtle-foreground">→ {match.matchedAs}</span>
+          )}
+          <span className={cn("ml-auto text-xs", status.className)}>{status.label}</span>
+        </p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{match.note}</p>
+        {match.repos.length > 0 && (
+          <p className="mt-1 flex flex-wrap gap-x-2.5 gap-y-1">
+            {match.repos.map((repo) => (
+              <a
+                key={repo}
+                href={`https://github.com/${owner}/${repo}`}
+                target="_blank"
+                rel="noreferrer"
+                className="font-mono text-xs text-muted-foreground underline decoration-border-strong underline-offset-2 hover:text-primary"
+              >
+                {repo}
+              </a>
+            ))}
+          </p>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function RequirementList({ title, matches, owner, Sub }: { title: string; matches: RequirementMatch[]; owner: string; Sub: "h3" | "h4" }) {
+  if (matches.length === 0) return null;
+  return (
+    <div>
+      <Sub className="font-mono text-[11px] font-normal uppercase tracking-[0.16em] text-subtle-foreground">
+        {title} · {matches.length}
+      </Sub>
+      <ul className="mt-3 divide-y divide-border">
+        {matches.map((match) => (
+          <RequirementRow key={`${match.importance}-${match.name}`} match={match} owner={owner} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Paste a job description; see which requirements this profile's code evidences. */
+export function JobMatch({ username, owner, headingLevel }: { username: string; owner: string; headingLevel: "h2" | "h3" }) {
+  const [text, setText] = useState("");
+  const [state, setState] = useState<State>({ status: "idle" });
+  const Heading = headingLevel;
+  const Sub = headingLevel === "h2" ? "h3" : "h4";
+  const length = text.trim().length;
+  const valid = length >= JOB_DESCRIPTION_MIN && length <= JOB_DESCRIPTION_MAX;
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!valid) return;
+    setState({ status: "loading" });
+    try {
+      const response = await fetch("/api/job-match", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, jobDescription: text }),
+      });
+      const data: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        const error = apiErrorSchema.safeParse(data);
+        setState({ status: "error", message: error.success ? error.data.error.message : "Couldn't match this job. Please try again." });
+        return;
+      }
+      const result = jobMatchResultSchema.safeParse(data);
+      setState(result.success ? { status: "done", result: result.data } : { status: "error", message: "The server returned an invalid response." });
+    } catch {
+      setState({ status: "error", message: "Network error. Please try again." });
+    }
+  }
+
+  return (
+    <section aria-labelledby="job-match-heading">
+      <Heading id="job-match-heading" className="mb-4 flex items-center gap-3 font-mono text-[11px] font-normal uppercase tracking-[0.18em] text-subtle-foreground">
+        <span className="text-primary" aria-hidden="true">
+          07
+        </span>
+        <span className="h-px w-6 bg-border-strong" aria-hidden="true" />
+        Match against a job
+      </Heading>
+
+      {state.status !== "done" ? (
+        <form onSubmit={onSubmit} data-print-hide>
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            Paste a job description. Each requirement is checked against this profile&apos;s code evidence, with the repositories that show it. The job
+            description itself is never stored.
+          </p>
+          <label htmlFor="job-description" className="sr-only">
+            Job description
+          </label>
+          <textarea
+            id="job-description"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            disabled={state.status === "loading"}
+            rows={8}
+            maxLength={JOB_DESCRIPTION_MAX + 500}
+            placeholder={"Requirements:\n- TypeScript and React\n- PostgreSQL\n- Experience with LLM APIs\n\nNice to have:\n- Docker"}
+            className="mt-4 w-full rounded-md border border-input bg-card p-4 font-mono text-sm outline-none placeholder:text-subtle-foreground focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+          />
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+            <span className={cn("font-mono text-xs tabular-nums", length > JOB_DESCRIPTION_MAX ? "text-danger" : "text-subtle-foreground")} aria-live="polite">
+              {length.toLocaleString("en-US")} / {JOB_DESCRIPTION_MAX.toLocaleString("en-US")}
+              {length > 0 && length < JOB_DESCRIPTION_MIN ? ` · at least ${JOB_DESCRIPTION_MIN}` : ""}
+            </span>
+            <Button type="submit" disabled={!valid || state.status === "loading"}>
+              {state.status === "loading" ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Briefcase aria-hidden="true" className="size-4" />}
+              {state.status === "loading" ? "Matching…" : "Match against this job"}
+            </Button>
+          </div>
+          {state.status === "error" && (
+            <p role="alert" className="mt-3 text-sm text-danger">
+              {state.message}
+            </p>
+          )}
+        </form>
+      ) : (
+        <Results result={state.result} owner={owner} Sub={Sub} onReset={() => setState({ status: "idle" })} />
+      )}
+    </section>
+  );
+}
+
+function Results({ result, owner, Sub, onReset }: { result: JobMatchResult; owner: string; Sub: "h3" | "h4"; onReset: () => void }) {
+  const assessable = result.requirements.filter((match) => match.status !== "not-assessable");
+  const required = assessable.filter((match) => match.importance === "required");
+  const preferred = assessable.filter((match) => match.importance === "preferred");
+  const notAssessable = result.requirements.filter((match) => match.status === "not-assessable");
+  const gaps = required.filter((match) => match.status === "no-evidence").map((match) => match.name);
+
+  return (
+    <div>
+      <div className="grid items-center gap-6 sm:grid-cols-[auto_1fr]">
+        {result.fitScore !== null ? (
+          <div className="flex flex-col items-center">
+            <ScoreGauge score={result.fitScore} size={132} label="Job fit score" />
+            <p className="mt-1 text-xs text-muted-foreground">Job fit</p>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">None of these requirements can be checked against GitHub.</p>
+        )}
+        <div>
+          <p className="text-lg font-medium" data-testid="required-summary">
+            {result.required.demonstrated} of {result.required.assessable} required skills demonstrated
+          </p>
+          {gaps.length > 0 ? (
+            <p className="mt-1 text-sm text-muted-foreground">
+              No public evidence for: <span className="text-foreground">{gaps.join(", ")}</span>. Worth asking about in the interview: public GitHub
+              rarely shows everything.
+            </p>
+          ) : (
+            <p className="mt-1 text-sm text-muted-foreground">Every assessable required skill has at least some public evidence.</p>
+          )}
+          <Button type="button" variant="outline" size="sm" className="mt-4" onClick={onReset} data-print-hide>
+            <RotateCcw aria-hidden="true" className="size-4" />
+            Try another job
+          </Button>
+        </div>
+      </div>
+
+      <div className="mt-8 grid gap-8 lg:grid-cols-2">
+        <RequirementList title="Required" matches={required} owner={owner} Sub={Sub} />
+        <div className="space-y-8">
+          <RequirementList title="Preferred" matches={preferred} owner={owner} Sub={Sub} />
+          <RequirementList title="Not assessable from GitHub" matches={notAssessable} owner={owner} Sub={Sub} />
+        </div>
+      </div>
+
+      <p className="mt-6 text-xs text-subtle-foreground">
+        Requirements extracted by {SOURCE_LABELS[result.source]}
+        {result.droppedRequirements > 0 ? ` (${result.droppedRequirements} not found in the text and removed)` : ""}. The match itself is
+        deterministic: it uses the same code evidence as the score, and job fit counts demonstrated skills fully and README mentions at a quarter.
+      </p>
+    </div>
+  );
+}

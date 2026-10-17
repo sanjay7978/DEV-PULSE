@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { CACHED_USER, SECOND_USER, STORAGE_STATE, UNCACHED_USER } from "./config";
 
@@ -26,6 +27,30 @@ test.describe.serial("signed-in flows", () => {
     await page.getByRole("button", { name: "Generate interview questions" }).click();
     await expect(page.getByRole("button", { name: "Copy all" })).toBeVisible();
     await expect(page.locator('section[aria-labelledby="interview-heading"] li').first()).toBeVisible();
+  });
+
+  test("match the report against a job description", async ({ page }) => {
+    await page.goto(`/dashboard?u=${CACHED_USER}`);
+    await expect(page.getByRole("meter", { name: "Developer Intelligence Score" })).toBeVisible();
+
+    const section = page.locator('section[aria-labelledby="job-match-heading"]');
+    const button = section.getByRole("button", { name: "Match against this job" });
+    await section.getByLabel("Job description").fill("Too short");
+    await expect(button).toBeDisabled();
+
+    await section.getByLabel("Job description").fill(readFileSync("src/lib/__tests__/fixtures/ai-engineer-jd.txt", "utf8"));
+    await button.click();
+
+    // No LLM key on the e2e server: requirements come from the keyword rules; the match is deterministic.
+    await expect(section.getByTestId("required-summary")).toHaveText(/\d+ of \d+ required skills demonstrated/);
+    await expect(section.getByRole("meter", { name: "Job fit score" })).toBeVisible();
+    const postgres = section.locator('li[data-status="demonstrated"]').filter({ hasText: "PostgreSQL" });
+    await expect(postgres.getByRole("link").first()).toHaveAttribute("href", new RegExp(`github\\.com/${CACHED_USER}/`));
+    await expect(section.locator('li[data-status="no-evidence"]').filter({ hasText: "Continuous integration" })).toBeVisible();
+    await expect(section.getByText("Requirements extracted by DevPulse keyword rules")).toBeVisible();
+
+    await section.getByRole("button", { name: "Try another job" }).click();
+    await expect(section.getByLabel("Job description")).toBeVisible();
   });
 
   test("history lists analyzed profiles and can remove them", async ({ page }) => {

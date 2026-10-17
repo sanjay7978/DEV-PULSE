@@ -8,6 +8,7 @@ import type { RoleId } from "@/engine/roles";
 import { sortedLanguages } from "@/lib/languages";
 import { improvementPlan } from "@/lib/improvement-plan";
 import { InterviewQuestions } from "./interview-questions";
+import { JobMatch } from "./job-match";
 import { EmbedBadge } from "./embed-badge";
 import { NextSteps } from "./next-steps";
 import { PrintButton } from "./print-button";
@@ -71,7 +72,7 @@ interface ReportProps {
   headingLevel?: "h1" | "h2";
   /** Role weighting to show first (from ?role=). */
   initialRole?: RoleId;
-  /** Show the interview-questions generator (signed-in contexts only). */
+  /** Show the signed-in tools: job-description match and interview questions. */
   interviewQuestions?: boolean;
 }
 
@@ -379,9 +380,14 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
       </Card>
 
       {interviewQuestions && (
-        <Card className="p-6 sm:p-8" data-print-avoid-break>
-          <InterviewQuestions username={profile.username} owner={owner} headingLevel={Section} />
-        </Card>
+        <>
+          <Card className="p-6 sm:p-8" data-print-avoid-break>
+            <JobMatch username={profile.username} owner={owner} headingLevel={Section} />
+          </Card>
+          <Card className="p-6 sm:p-8" data-print-avoid-break>
+            <InterviewQuestions username={profile.username} owner={owner} headingLevel={Section} />
+          </Card>
+        </>
       )}
 
       <p className="px-1 text-xs leading-5 text-subtle-foreground">
