@@ -140,12 +140,17 @@ function matchOne(requirement: JobRequirement, report: AnalysisResult): Requirem
 const WEIGHT = { required: 2, preferred: 1 } as const;
 const CREDIT = { demonstrated: 1, mentioned: 0.25, "no-evidence": 0, "not-assessable": 0 } as const;
 
+/** Identity of a requirement after canonicalization ("ReactJS" and "React" share one). */
+export function requirementKey(requirement: Pick<JobRequirement, "name" | "kind">): string {
+  const canonical = canonicalizeRequirement(requirement);
+  return canonical.type === "other" ? `other:${normalizeTerm(requirement.name)}` : `${canonical.type}:${canonical.name}`;
+}
+
 /** Merges requirements that map to the same thing; "required" wins over "preferred". */
 export function dedupeRequirements(requirements: JobRequirement[]): JobRequirement[] {
   const byKey = new Map<string, JobRequirement>();
   for (const requirement of requirements) {
-    const canonical = canonicalizeRequirement(requirement);
-    const key = canonical.type === "other" ? `other:${normalizeTerm(requirement.name)}` : `${canonical.type}:${canonical.name}`;
+    const key = requirementKey(requirement);
     const existing = byKey.get(key);
     if (!existing) byKey.set(key, requirement);
     else if (existing.importance === "preferred" && requirement.importance === "required") byKey.set(key, { ...existing, importance: "required" });

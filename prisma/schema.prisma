@@ -90,3 +90,17 @@ model InterviewQuestionSet {
 
   @@id([username, scoringVersion])
 }
+
+/// Requirements extracted from a job description, keyed by a hash of the
+/// normalized text. The raw job description is never stored. Shared across
+/// candidates: screening many profiles against one JD costs one LLM call.
+model JobRequirementSet {
+  descriptionHash  String
+  extractorVersion String
+  requirements     Json
+  source           String
+  droppedCount     Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  @@id([descriptionHash, extractorVersion])
+}
