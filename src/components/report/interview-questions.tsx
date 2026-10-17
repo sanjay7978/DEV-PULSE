@@ -55,7 +55,7 @@ export function InterviewQuestions({ username, owner, headingLevel }: { username
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Heading id="interview-heading" className="flex items-center gap-3 font-mono text-[11px] font-normal uppercase tracking-[0.18em] text-subtle-foreground">
           <span className="text-primary" aria-hidden="true">
-            08
+            09
           </span>
           <span className="h-px w-6 bg-border-strong" aria-hidden="true" />
           Interview questions

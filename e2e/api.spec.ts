@@ -23,6 +23,11 @@ test.describe("API guards", () => {
     expect(response.status()).toBe(401);
   });
 
+  test("profile chat requires a session", async ({ request, baseURL }) => {
+    const response = await request.post("/api/profile-chat", { data: { username: "octocat", question: "Anything?" }, headers: { Origin: baseURL! } });
+    expect(response.status()).toBe(401);
+  });
+
   test("logout is POST-only", async ({ request }) => {
     const response = await request.get("/api/auth/logout", { maxRedirects: 0 });
     expect(response.status()).toBe(405);

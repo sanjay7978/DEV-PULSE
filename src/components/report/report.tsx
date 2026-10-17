@@ -11,6 +11,7 @@ import { InterviewQuestions } from "./interview-questions";
 import { JobMatch } from "./job-match";
 import { EmbedBadge } from "./embed-badge";
 import { NextSteps } from "./next-steps";
+import { ProfileChat } from "./profile-chat";
 import { ScoreHistory } from "./score-history";
 import { PrintButton } from "./print-button";
 import { ScorePanel } from "./score-panel";
@@ -73,7 +74,7 @@ interface ReportProps {
   headingLevel?: "h1" | "h2";
   /** Role weighting to show first (from ?role=). */
   initialRole?: RoleId;
-  /** Show the signed-in tools: job-description match and interview questions. */
+  /** Show the signed-in tools: job-description match, profile chat, and interview questions. */
   interviewQuestions?: boolean;
   /** Show score history (fetched client-side); off for the static demo. */
   history?: boolean;
@@ -400,6 +401,9 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
         <>
           <Card className="p-6 sm:p-8" data-print-avoid-break>
             <JobMatch username={profile.username} owner={owner} headingLevel={Section} />
+          </Card>
+          <Card className="p-6 sm:p-8" data-print-hide>
+            <ProfileChat username={profile.username} owner={owner} headingLevel={Section} />
           </Card>
           <Card className="p-6 sm:p-8" data-print-avoid-break>
             <InterviewQuestions username={profile.username} owner={owner} headingLevel={Section} />
