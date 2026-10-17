@@ -1,0 +1,18 @@
+AI Engineer (Full-stack) at Example Labs
+
+We're building LLM-powered tools for support teams. You'll ship features end to end, from prompt design to production.
+
+Requirements:
+- 2+ years of professional software engineering experience
+- Strong TypeScript and React (Next.js) skills
+- Python for data work and model evaluation
+- Experience integrating LLM APIs such as OpenAI or Anthropic
+- PostgreSQL and REST API design
+- Automated testing and CI/CD with GitHub Actions
+- Clear written communication
+
+Nice to have:
+- Docker and Kubernetes
+- AWS
+- LangChain or similar orchestration frameworks
+- Rust
