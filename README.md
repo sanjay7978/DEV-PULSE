@@ -10,7 +10,9 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)](https://neon.tech/)
+[![CI](https://github.com/sanjay7978/DEV-PULSE/actions/workflows/ci.yml/badge.svg)](https://github.com/sanjay7978/DEV-PULSE/actions/workflows/ci.yml)
 [![Vitest](https://img.shields.io/badge/tested_with-Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Playwright](https://img.shields.io/badge/e2e-Playwright-2EAD33?logo=playwright&logoColor=white)](https://playwright.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22C55E)](./LICENSE)
 
 [Live demo](https://dev-pulse-alpha-nine.vercel.app) · [Report a bug](https://github.com/sanjay7978/DEV-PULSE/issues)
@@ -39,9 +41,54 @@ Anyone can open the landing page and read a full sample report without signing i
 
 **UX details:** analysis progress is streamed from the server as real stages (fetching → detecting → scoring → insights), not a fake timer. Light and dark themes with no flash on load. Responsive down to 320 px. Specific states for user not found, organization accounts, rate limits, expired sessions, and profiles with no original repos. Axe (WCAG 2 A/AA + best practices) reports zero violations on the landing, dashboard, and report pages in both themes.
 
+## Screenshots
+
+<!-- Regenerate with `npm run build && npm run screenshots` (Playwright, seeded local DB, no network). -->
+
+| Report on the dashboard | Shared report, dark theme |
+|---|---|
+| ![Dashboard report with score, evidence-backed insights, and the score breakdown](docs/screenshots/dashboard-report.png) | ![Public share page in dark mode](docs/screenshots/report-dark.png) |
+
+| Side-by-side comparison | Role weighting (ML / AI) | Open Graph image |
+|---|---|---|
+| ![Comparison of two developers by category](docs/screenshots/compare.png) | ![Score re-weighted for an ML role with stack fit](docs/screenshots/role-weighting.png) | ![Generated social preview card](docs/screenshots/og-image.png) |
+
+The comparison is against a synthetic fixture profile used by the e2e tests. A demo GIF of a live analysis (streamed stages → report) is still to be recorded: <!-- TODO: docs/demo.gif -->
+
 ## Architecture
 
 DevPulse is a single Next.js App Router application deployed on Vercel. There is no separate backend: API routes run as serverless functions.
+
+```mermaid
+flowchart LR
+  user([Browser]) -->|Google OAuth + PKCE| auth[/api/auth/*/]
+  user -->|POST username| analyze[/api/analyze/]
+  user -->|GET| share[/report/:username + OG image/]
+
+  subgraph vercel [Vercel serverless functions]
+    auth
+    analyze
+    share
+    iq[/api/interview-questions/]
+    pipeline[services/analysis.ts]
+    engine[[src/engine<br/>pure + deterministic]]
+    ai[services/ai<br/>Gemini → OpenRouter → rules]
+  end
+
+  analyze -->|cache miss| pipeline
+  pipeline --> gh[(GitHub GraphQL)]
+  pipeline --> engine
+  pipeline --> ai
+  iq --> ai
+  ai --> llm[(Gemini / OpenRouter)]
+
+  auth --> pg[(Postgres / Neon)]
+  analyze -->|sessions · rate limits · cache · history| pg
+  share --> pg
+  iq --> pg
+```
+
+The request path for an analysis:
 
 ```
 Browser ──► POST /api/analyze          (cache miss → NDJSON stream of stage events + result)
@@ -72,8 +119,10 @@ Browser ──► POST /api/analyze          (cache miss → NDJSON stream of st
 | `src/app/api/interview-questions/`, `src/app/api/history/` | Interview questions (grounded LLM + cache) and history removal |
 | `src/components/report/` | The report UI (gauge, evidence breakdown, cited insights, radar), shared by dashboard, share page, and landing demo |
 | `src/demo/demo-report.json` | Static sample report for the landing page (`npm run demo:generate`) |
-| `src/lib/` | Auth/sessions, rate limiter, analysis cache, env validation, shared API schemas |
+| `src/lib/` | Auth/sessions, rate limiter, analysis cache, env validation, shared API schemas, structured logger |
 | `scripts/eval-insights.mts` | Eval harness for the AI layer |
+| `e2e/` | Playwright tests and the seeded-database global setup |
+| `.github/workflows/ci.yml` | CI: typecheck, lint, unit tests, build, e2e |
 | `prisma/` | Schema and migrations (`User`, `Session`, `RateLimitBucket`, `Analysis`, `AnalysisHistory`, `InterviewQuestionSet`) |
 
 ## How scoring works
@@ -137,6 +186,55 @@ Five capped categories sum to 100. Each category is a set of signals; each signa
 
 Eight well-known profiles is a small sample; the filter's behavior on bad output is verified by unit tests with deliberately hallucinated input.
 
+## Testing and CI
+
+| Layer | What it covers | Command |
+|---|---|---|
+| Unit (Vitest, 106 tests) | Engine signals and weights, including adversarial profiles (keyword stuffing, empty repos, tutorial clones, forks only); technology detection; role weighting; LLM output validation and the grounding filter with deliberately hallucinated input; provider fallback; logger | `npm test` |
+| End-to-end (Playwright, 18 tests) | Production build in Chromium: landing and sample report, theme persistence, auth redirects, public share page (`noindex`), 404, API guards (401, cross-origin 403, POST-only logout, validation, malformed JSON), and the signed-in flows: analyze, role switch, interview questions, history add/remove, deep links, GitHub-outage error state, compare | `npm run build && npm run test:e2e` |
+| AI eval | Real profiles through the real pipeline (see above) | `npm run eval` |
+
+The e2e suite needs no Google, GitHub, or LLM access, and production code has **no test-only branches**. Its global setup migrates a throwaway Postgres, seeds a user, a session (cookie token + stored hash, exactly what the OAuth callback creates), and two cached reports. A signed-in browser then exercises the real routes; analyses are served from the cache, and every external key is blanked, so a cache miss produces the real "service unavailable" path instead of a network call. The setup refuses to reset a database that isn't local.
+
+Locally: `docker run -d --rm --name devpulse-pg -e POSTGRES_PASSWORD=devpulse -e POSTGRES_DB=devpulse -p 55432:5432 postgres:16-alpine` (or set `E2E_DATABASE_URL`), then `npx playwright install chromium` once.
+
+**CI** ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)) runs on every push to `main` and every pull request, on Node 22: one job for typecheck → lint → unit tests → build, and a parallel e2e job against a Postgres service container that uploads the Playwright report and traces on failure. It needs no secrets.
+
+## Observability
+
+Server logs are single-line JSON from a small dependency-free logger ([`src/lib/logger.ts`](./src/lib/logger.ts)), so Vercel's log search can filter on any field. Every API request gets a request id (Vercel's `x-vercel-id` when present), returned as `X-Request-Id` and attached to every line the request writes, plus a closing `request` line with status and latency.
+
+An uncached analysis logs one `analysis` event:
+
+```json
+{"level":"info","event":"analysis","requestId":"…","route":"analyze","username":"octocat","cached":false,
+ "score":61,"scoringVersion":"2026.10.1","timings":{"githubMs":2140,"engineMs":38,"aiMs":6120},
+ "insightsSource":"gemini","provider":"gemini","fallbackUsed":false,"inputTokens":3810,"outputTokens":702,
+ "grounding":{"strengthsDropped":0,"sentencesRemoved":1,"invalidCitations":[],"ungroundedTechnologies":["Kubernetes"]},"aiBudgetExhausted":false}
+```
+
+Failures are logged with a code (`analysis_failed`, `github_detail_batch_retry`, `github_token_rejected`, `cache_store_failed`…); unexpected errors include a short stack, but users only ever see the safe message. Tokens, cookies, emails, and IPs are never logged.
+
+## Design decisions
+
+**Database sessions, not JWTs.** A session is a random 256-bit token in an `HttpOnly` cookie; Postgres stores only its SHA-256 hash. Sessions can be revoked instantly (logout deletes the row), a database leak doesn't yield usable cookies, and the session lookup is one indexed query the dashboard needs anyway. JWTs would save that query but make revocation hard, which isn't a good trade for an app with a database already in the request path.
+
+**Postgres rate limiter, not Redis or in-memory.** On serverless, every instance has its own memory, so an in-memory limiter allows N × the limit. A fixed-window counter with one atomic `INSERT … ON CONFLICT DO UPDATE … RETURNING count` is correct across instances, costs one round trip, and needs no extra service on the free tier. Redis (e.g. Upstash) would be faster and offer sliding windows; at this traffic, the extra dependency isn't worth it.
+
+**A heuristic score with an LLM narrative, not an LLM score.** The number is computed by a pure, deterministic engine: the same input always gives the same score, every point has inspectable evidence, it can be unit-tested against adversarial profiles, and it can't be talked into a higher number. LLMs are good at the part that's actually language: summarizing, explaining, and writing questions. They're constrained to facts the engine produced and checked afterwards.
+
+**Grounding, not just prompting.** The prompt asks the model not to invent skills, and a post-filter enforces it: strengths must cite repos that exist and count, and sentences naming technologies the engine didn't detect are removed. Untrusted profile text (bios, repo descriptions) is sanitized and sent as delimited data, never as instructions. The eval reports how often the filter had to act.
+
+**GraphQL over REST.** The REST version made ~120 API calls and ~300 raw file fetches per profile and silently scored rate-limited runs as low. Five GraphQL requests fetch the same facts (root trees, manifests, READMEs, workflows, authored-commit counts). The query uses only fields a token with **no scopes** can read; organization accounts are detected with one unauthenticated REST call instead of a GraphQL field that needs `read:org`.
+
+**Cache keyed by scoring version.** Analyses are cached per `(username, SCORING_VERSION)`, and the version is stamped on every report. Changing the engine bumps the version, so old results are never served as if they came from new rules, and share links show which version produced them. AI results live 24 h; rule-based fallbacks only 1 h, so an LLM outage doesn't pin a worse report.
+
+**Streaming progress over NDJSON.** An analysis takes 5–20 s. The route streams real stage events (`fetching → detecting → scoring → insights`) followed by the result, which needs nothing beyond `fetch` and a `ReadableStream`: no WebSockets, and it fits Vercel's 60 s function limit. Errors before the stream starts are ordinary JSON responses with status codes.
+
+**Graceful degradation everywhere.** No LLM key, an exhausted daily cap, or a provider outage still produces a complete report with rule-based insights (labelled as such). A GitHub timeout on commit history retries without it. A missing env var only disables the feature that needs it.
+
+**Print stylesheet instead of a PDF library.** PDF export uses `@media print` and the browser's "Save as PDF": zero dependencies and selectable text, versus several hundred KB for a client-side PDF renderer.
+
 ## Security
 
 - Google OAuth 2.0 with `state` and PKCE (S256), verified in the callback.
@@ -147,7 +245,7 @@ Eight well-known profiles is a small sample; the filter's behavior on bad output
 
 ## Getting started
 
-**Prerequisites:** Node.js 20+, a PostgreSQL database (a free [Neon](https://neon.tech/) project works), a Google OAuth client, and a GitHub token.
+**Prerequisites:** Node.js 20.19+ (22 LTS recommended, see `.nvmrc`), a PostgreSQL database (a free [Neon](https://neon.tech/) project works), a Google OAuth client, and a GitHub token.
 
 ```bash
 git clone https://github.com/sanjay7978/DEV-PULSE.git
@@ -185,7 +283,9 @@ With no LLM key configured, the app still works and produces rule-based insights
 |---|---|
 | `npm run dev` | Start the dev server |
 | `npm run build` | Production build |
-| `npm test` | Vitest unit tests (engine, grounding, schemas) |
+| `npm test` | Vitest unit tests (engine, grounding, schemas, logger) |
+| `npm run test:e2e` | Playwright e2e tests against the production build (run `npm run build` first; needs local Postgres) |
+| `npm run screenshots` | Regenerate the README screenshots (after `npm run build`) |
 | `npm run eval` | AI insights eval against real profiles (needs GitHub + LLM keys) |
 | `npm run demo:generate` | Regenerate the landing-page sample report (`-- <username>` to pick another) |
 | `npm run typecheck` | `tsc --noEmit` |
@@ -209,7 +309,8 @@ With no LLM key configured, the app still works and produces rule-based insights
 | GitHub | GraphQL API v4 |
 | Auth | Google OAuth 2.0 via `google-auth-library`, database sessions |
 | AI | Google Gemini, OpenRouter (fallback) |
-| Validation & tests | zod, Vitest |
+| Validation & tests | zod, Vitest, Playwright |
+| CI & observability | GitHub Actions, structured JSON logs with request ids |
 | Hosting | Vercel |
 
 ## Roadmap
@@ -220,7 +321,9 @@ With no LLM key configured, the app still works and produces rule-based insights
 - [x] Citation-checked AI insights and an eval harness
 - [x] Landing page with a public sample report, streamed progress, shareable report URLs with OG images, light/dark mode, accessibility pass
 - [x] Analysis history, side-by-side comparison, interview questions, PDF export, role-specific weights
-- [ ] Playwright e2e tests, CI, structured logging
+- [x] Playwright e2e tests, GitHub Actions CI, structured logging
+
+Ideas beyond this: a recorded demo GIF, background re-analysis of stale history entries, and per-organization role presets.
 
 ## Author
 

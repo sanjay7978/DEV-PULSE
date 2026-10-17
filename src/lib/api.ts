@@ -1,5 +1,6 @@
 import { ZodError } from "zod";
 import { AppError, type ErrorCode } from "@/lib/errors";
+import { type Logger, logger } from "@/lib/logger";
 import type { ApiErrorResponse } from "@/lib/schemas";
 
 export function jsonError(
@@ -20,7 +21,7 @@ export function jsonError(
 }
 
 /** Maps any thrown value to a user-safe error body and status. Unknown errors are logged, never echoed. */
-export function toApiError(error: unknown): { status: number; error: ApiErrorResponse["error"] } {
+export function toApiError(error: unknown, log: Logger = logger): { status: number; error: ApiErrorResponse["error"] } {
   if (error instanceof AppError) {
     return {
       status: error.statusCode,
@@ -37,13 +38,13 @@ export function toApiError(error: unknown): { status: number; error: ApiErrorRes
       error: { code: "VALIDATION_ERROR", message: error.issues[0]?.message ?? "Invalid request", details: error.flatten() },
     };
   }
-  console.error("Unhandled API error", error);
+  log.error("unhandled_api_error", { error });
   return { status: 500, error: { code: "INTERNAL_ERROR", message: "An unexpected error occurred" } };
 }
 
 /** Converts any thrown value into a typed error response. */
-export function errorResponse(error: unknown): Response {
-  const { status, error: body } = toApiError(error);
+export function errorResponse(error: unknown, log: Logger = logger): Response {
+  const { status, error: body } = toApiError(error, log);
   return jsonError(body.code, body.message, status, {
     retryAfterSeconds: body.retryAfterSeconds,
     details: body.details,

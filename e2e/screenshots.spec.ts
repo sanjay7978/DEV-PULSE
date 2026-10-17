@@ -1,0 +1,90 @@
+import { expect, type Page, test } from "@playwright/test";
+import { writeFileSync } from "node:fs";
+import { CACHED_USER, SECOND_USER, STORAGE_STATE } from "./config";
+
+/**
+ * Regenerates the README screenshots in docs/screenshots. Skipped in normal
+ * runs; use `npm run screenshots` (after `npm run build`).
+ */
+test.skip(!process.env.SCREENSHOTS, "set SCREENSHOTS=1 to regenerate README screenshots");
+
+const DIR = "docs/screenshots";
+test.use({ viewport: { width: 1360, height: 860 }, deviceScaleFactor: 2 });
+
+async function settle(page: Page) {
+  // Let fonts, the lazy radar chart, and entry transitions finish; drop focus rings.
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(800);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+}
+
+/** Screenshot of an element plus padding, taken without scrolling it under the sticky header. */
+async function shootPadded(page: Page, selector: ReturnType<Page["locator"]>, path: string, padding = 24) {
+  // Scroll the element well clear of the sticky header first.
+  await selector.evaluate((element) => window.scrollBy(0, element.getBoundingClientRect().top - 160));
+  const box = await selector.boundingBox();
+  if (!box) throw new Error(`No bounding box for ${path}`);
+  await page.screenshot({
+    path,
+    clip: { x: box.x - padding, y: box.y - padding, width: box.width + padding * 2, height: box.height + padding * 2 },
+  });
+}
+
+test.describe("public", () => {
+  test("landing", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/");
+    await settle(page);
+    await page.screenshot({ path: `${DIR}/landing.png` });
+  });
+
+  test("share page, dark theme", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto(`/report/${CACHED_USER}`);
+    await expect(page.getByRole("meter", { name: "Developer Intelligence Score" })).toBeVisible();
+    await settle(page);
+    await page.screenshot({ path: `${DIR}/report-dark.png` });
+  });
+
+  test("open graph image", async ({ request }) => {
+    const response = await request.get(`/report/${CACHED_USER}/opengraph-image`);
+    expect(response.ok()).toBe(true);
+    writeFileSync(`${DIR}/og-image.png`, await response.body());
+  });
+});
+
+test.describe("signed in", () => {
+  test.use({ storageState: STORAGE_STATE });
+
+  test("dashboard report with evidence", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(`/dashboard?u=${CACHED_USER}`);
+    await expect(page.getByRole("meter", { name: "Developer Intelligence Score" })).toBeVisible();
+    await settle(page);
+    // Put the top of the report just below the sticky header.
+    await page.evaluate(() => {
+      const report = document.querySelector('[tabindex="-1"]');
+      if (report) window.scrollTo(0, report.getBoundingClientRect().top + window.scrollY - 88);
+    });
+    await page.screenshot({ path: `${DIR}/dashboard-report.png` });
+  });
+
+  test("role weighting", async ({ page }) => {
+    await page.setViewportSize({ width: 1360, height: 1500 });
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(`/dashboard?u=${CACHED_USER}&role=ml`);
+    const meter = page.getByRole("meter", { name: "Developer Intelligence Score" });
+    await expect(meter).toBeVisible();
+    await settle(page);
+    await shootPadded(page, page.getByRole("radiogroup", { name: "Score for role" }).locator(".."), `${DIR}/role-weighting.png`);
+  });
+
+  test("compare", async ({ page }) => {
+    await page.setViewportSize({ width: 1360, height: 1700 });
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(`/compare?a=${CACHED_USER}&b=${SECOND_USER}&role=backend`);
+    await expect(page.getByText("Fixture Developer").first()).toBeVisible();
+    await settle(page);
+    await page.screenshot({ path: `${DIR}/compare.png` });
+  });
+});

@@ -2,6 +2,7 @@ import { getCachedAnalysis, storeAnalysis } from "@/lib/analysis-cache";
 import { errorResponse, jsonError, toApiError } from "@/lib/api";
 import { getSessionUser } from "@/lib/auth";
 import { recordHistory } from "@/lib/history";
+import { withRequestLogging } from "@/lib/logger";
 import { getRateLimitEnv } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { consumeRateLimits, rateLimitHeaders } from "@/lib/rate-limit";
@@ -16,7 +17,7 @@ export const maxDuration = 60;
 const HOUR_MS = 60 * 60 * 1_000;
 const DAY_MS = 24 * HOUR_MS;
 
-export async function POST(request: Request): Promise<Response> {
+export const POST = withRequestLogging("analyze", async (request, log) => {
   try {
     if (!isSameOrigin(request)) return jsonError("FORBIDDEN", "Cross-origin request rejected", 403);
 
@@ -34,8 +35,8 @@ export async function POST(request: Request): Promise<Response> {
     // Cache hits cost no GitHub or LLM quota, so they don't count against the limit.
     const cached = await getCachedAnalysis(username);
     if (cached) {
-      console.info(JSON.stringify({ event: "analysis", username, cached: true }));
-      await recordHistory(user.userId, cached).catch((error) => console.error("Failed to record history", error));
+      log.info("analysis", { username, userId: user.userId, cached: true, score: cached.score });
+      await recordHistory(user.userId, cached).catch((error) => log.error("history_record_failed", { username, error }));
       return Response.json(cached);
     }
 
@@ -71,25 +72,35 @@ export async function POST(request: Request): Promise<Response> {
           });
           const result = analysisResultSchema.parse(run.result);
 
-          console.info(
-            JSON.stringify({
-              event: "analysis",
-              username,
-              cached: false,
-              score: result.score,
-              timings: run.timings,
-              github: run.github,
-              insights: { source: run.outcome.source, attempts: run.outcome.attempts, grounding: run.outcome.grounding },
-            }),
-          );
+          const attempts = run.outcome.attempts;
+          log.info("analysis", {
+            username,
+            userId: user.userId,
+            cached: false,
+            score: result.score,
+            scoringVersion: result.meta.scoringVersion,
+            timings: run.timings,
+            github: run.github,
+            insightsSource: run.outcome.source,
+            // The provider that produced the insights, and whether an earlier one failed first.
+            provider: attempts.find((attempt) => attempt.ok)?.provider ?? null,
+            fallbackUsed: run.outcome.source === "rules" || attempts.some((attempt) => !attempt.ok),
+            inputTokens: sum(attempts.map((attempt) => attempt.inputTokens)),
+            outputTokens: sum(attempts.map((attempt) => attempt.outputTokens)),
+            attempts,
+            grounding: run.outcome.grounding,
+            aiBudgetExhausted: !aiBudget.allowed,
+          });
 
           await Promise.all([
-            storeAnalysis(result).catch((error) => console.error("Failed to cache analysis", error)),
-            recordHistory(user.userId, result).catch((error) => console.error("Failed to record history", error)),
+            storeAnalysis(result).catch((error) => log.error("cache_store_failed", { username, error })),
+            recordHistory(user.userId, result).catch((error) => log.error("history_record_failed", { username, error })),
           ]);
           send({ type: "result", result });
         } catch (error) {
-          send({ type: "error", error: toApiError(error).error });
+          const { status, error: body } = toApiError(error, log);
+          log.warn("analysis_failed", { username, userId: user.userId, status, code: body.code });
+          send({ type: "error", error: body });
         } finally {
           controller.close();
         }
@@ -105,6 +116,11 @@ export async function POST(request: Request): Promise<Response> {
       },
     });
   } catch (error) {
-    return errorResponse(error);
+    return errorResponse(error, log);
   }
+});
+
+function sum(values: (number | undefined)[]): number | undefined {
+  const known = values.filter((value): value is number => value !== undefined);
+  return known.length ? known.reduce((total, value) => total + value, 0) : undefined;
 }

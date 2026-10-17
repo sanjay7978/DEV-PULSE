@@ -16,3 +16,8 @@
 
 # os
 .DS_Store
+
+# playwright
+/test-results/
+/playwright-report/
+/e2e/.auth/

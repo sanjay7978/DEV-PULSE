@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { logger } from "@/lib/logger";
 
 /**
  * Fixed-window rate limiter backed by Postgres.
@@ -67,7 +68,7 @@ export async function consumeRateLimits(rules: RateLimitRule[], now = Date.now()
   const results = await Promise.all(rules.map((rule) => increment(rule, now)));
 
   if (Math.random() < CLEANUP_PROBABILITY) {
-    cleanupExpiredBuckets().catch((error) => console.error("Rate-limit cleanup failed", error));
+    cleanupExpiredBuckets().catch((error) => logger.error("rate_limit_cleanup_failed", { error }));
   }
 
   return (

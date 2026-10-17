@@ -9,6 +9,7 @@ import {
   oauthCookieOptions,
 } from "@/lib/google-oauth";
 import { prisma } from "@/lib/prisma";
+import { logger } from "@/lib/logger";
 
 export const runtime = "nodejs";
 
@@ -75,7 +76,7 @@ export async function GET(request: NextRequest) {
     response.cookies.set({ ...sessionCookieOptions(expiresAt), value: token });
     return response;
   } catch (error) {
-    console.error("Google OAuth callback failed", error);
+    logger.error("oauth_callback_failed", { route: "auth/callback", error });
     return redirectWithError(request, "auth_failed");
   }
 }

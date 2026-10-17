@@ -1,0 +1,55 @@
+import { expect, test } from "@playwright/test";
+import { CACHED_USER } from "./config";
+
+test.describe("signed out", () => {
+  test("landing page shows the static sample report", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Read a GitHub profile");
+    await expect(page.getByRole("link", { name: /Sign in with Google/ })).toHaveAttribute("href", "/api/auth/login");
+
+    const sample = page.locator("#sample");
+    await expect(sample.getByRole("meter", { name: "Developer Intelligence Score" })).toBeVisible();
+    await expect(sample.getByRole("radiogroup", { name: "Score for role" })).toBeVisible();
+  });
+
+  test("theme toggle switches and persists the theme", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/");
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+    await page.getByRole("button", { name: "Switch to dark theme" }).click();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+  });
+
+  test("protected pages redirect to the landing page", async ({ page }) => {
+    for (const path of ["/dashboard", "/compare"]) {
+      await page.goto(path);
+      await expect(page).toHaveURL("/");
+    }
+  });
+
+  test("auth errors from the OAuth callback are explained", async ({ page }) => {
+    await page.goto("/?error=auth_state_mismatch");
+    await expect(page.getByText("Your sign-in session expired or was tampered with")).toBeVisible();
+  });
+
+  test("a shared report is public and not indexed", async ({ page }) => {
+    await page.goto(`/report/${CACHED_USER}`);
+    await expect(page.getByRole("meter", { name: "Developer Intelligence Score" })).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    // Interview questions need a session.
+    await expect(page.getByRole("button", { name: "Generate interview questions" })).toHaveCount(0);
+  });
+
+  test("a report nobody has generated yet says so", async ({ page }) => {
+    await page.goto("/report/nobody-analyzed-this");
+    await expect(page.getByText("No report yet")).toBeVisible();
+  });
+
+  test("unknown routes render the 404 page", async ({ page }) => {
+    const response = await page.goto("/definitely/not/here");
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  });
+});
