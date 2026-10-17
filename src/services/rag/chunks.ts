@@ -53,6 +53,7 @@ export function stripMarkdownNoise(markdown: string): string {
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/<[^>]+>/g, " ")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/(\*\*|__)(?=\S)([\s\S]*?\S)\1/g, "$2")
     .replace(/[ \t]+/g, " ");
 }
 

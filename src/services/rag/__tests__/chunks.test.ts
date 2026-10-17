@@ -42,6 +42,7 @@ describe("readmeChunks", () => {
 
   it("keeps link text but not link targets", () => {
     expect(stripMarkdownNoise("See [the docs](https://example.com/docs).")).toBe("See the docs.");
+    expect(stripMarkdownNoise("**BakeryMate** is a __beginner__ project with 2**3 math")).toBe("BakeryMate is a beginner project with 2**3 math");
   });
 });
 
