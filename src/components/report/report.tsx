@@ -6,7 +6,9 @@ import { Card } from "@/components/ui/card";
 import { ScoreBreakdown } from "./score-breakdown";
 import type { RoleId } from "@/engine/roles";
 import { sortedLanguages } from "@/lib/languages";
+import { improvementPlan } from "@/lib/improvement-plan";
 import { InterviewQuestions } from "./interview-questions";
+import { NextSteps } from "./next-steps";
 import { PrintButton } from "./print-button";
 import { ScorePanel } from "./score-panel";
 import { ShareButton } from "./share-button";
@@ -258,10 +260,16 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
         </Card>
       </div>
 
+      {/* 03 — Next steps */}
+      <Card className="p-6 sm:p-8" data-print-avoid-break>
+        <SectionLabel as={Section} index="03">Next steps to strengthen this profile</SectionLabel>
+        <NextSteps actions={improvementPlan(result)} owner={owner} headingLevel={Sub} />
+      </Card>
+
       <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
-        {/* 03 — Skills */}
+        {/* 04 — Skills */}
         <Card className="p-6" data-print-avoid-break>
-          <SectionLabel as={Section} index="03">Skill coverage</SectionLabel>
+          <SectionLabel as={Section} index="04">Skill coverage</SectionLabel>
           <LazySkillRadar coverage={result.skillCoverage} />
           <p className="text-xs text-muted-foreground">Code-backed technologies per area; four or more counts as full coverage.</p>
           {languages.length > 0 && (
@@ -287,9 +295,9 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
           )}
         </Card>
 
-        {/* 04 — Repositories */}
+        {/* 05 — Repositories */}
         <Card className="p-6 sm:p-8" data-print-avoid-break>
-          <SectionLabel as={Section} index="04">Top repositories</SectionLabel>
+          <SectionLabel as={Section} index="05">Top repositories</SectionLabel>
           <p className="-mt-2 mb-4 text-xs text-muted-foreground">Ranked by how much evidence each contributes, not by recency or stars.</p>
           {result.repositories.length > 0 ? (
             <ul className="divide-y divide-border">
@@ -339,9 +347,9 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
         </Card>
       </div>
 
-      {/* 05 — Technology stack */}
+      {/* 06 — Technology stack */}
       <Card className="p-6 sm:p-8" data-print-avoid-break>
-        <SectionLabel as={Section} index="05">Technology stack</SectionLabel>
+        <SectionLabel as={Section} index="06">Technology stack</SectionLabel>
         {techGroups.length > 0 ? (
           <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {techGroups.map(([category, names]) => (
