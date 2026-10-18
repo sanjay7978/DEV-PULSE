@@ -13,8 +13,26 @@ interface OpenRouterPayload {
   usage?: { prompt_tokens?: number; completion_tokens?: number };
 }
 
-/** OpenRouter's OpenAI-compatible chat API. Used as the fallback provider. */
-export function createOpenRouterProvider(apiKey: string, model: string): LlmProvider {
+/** OpenRouter accepts at most this many models in a fallback list. */
+const MAX_MODELS = 3;
+
+/** "a, b ,c" → ["a", "b", "c"], deduplicated, at most MAX_MODELS. */
+export function parseModelList(value: string | string[]): string[] {
+  const items = (Array.isArray(value) ? value : value.split(",")).map((item) => item.trim()).filter(Boolean);
+  return [...new Set(items)].slice(0, MAX_MODELS);
+}
+
+/**
+ * OpenRouter's OpenAI-compatible chat API, the fallback provider. With
+ * several models, OpenRouter's native `models` routing tries them in order
+ * server-side (e.g. when a free model is down or rate-limited), so a
+ * fallback costs no extra round trip.
+ */
+export function createOpenRouterProvider(apiKey: string, models: string | string[]): LlmProvider {
+  const list = parseModelList(models);
+  if (list.length === 0) throw new Error("OPENROUTER_MODEL must name at least one model");
+  const model = list[0];
+  const routing = list.length > 1 ? { models: list } : { model };
   return {
     name: "openrouter",
     async generate({ system, user, signal }) {
@@ -28,7 +46,7 @@ export function createOpenRouterProvider(apiKey: string, model: string): LlmProv
             "X-Title": "DevPulse AI",
           },
           body: JSON.stringify({
-            model,
+            ...routing,
             temperature: 0.2,
             response_format: { type: "json_object" },
             messages: [
@@ -59,7 +77,7 @@ export function createOpenRouterProvider(apiKey: string, model: string): LlmProv
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}`, "X-Title": "DevPulse AI" },
           body: JSON.stringify({
-            model,
+            ...routing,
             temperature: 0.2,
             stream: true,
             usage: { include: true },
