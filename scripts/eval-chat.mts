@@ -98,7 +98,7 @@ for (const username of users.length > 0 ? users : DEFAULT_USERS) {
         ok: true,
         answer: outcome.result.answer,
         provider: outcome.result.source,
-        attempts: outcome.attempts.map((attempt) => `${attempt.provider}:${attempt.ok ? "ok" : attempt.error}`),
+        attempts: outcome.attempts.map((attempt) => `${attempt.provider}${attempt.model ? `(${attempt.model})` : ""}:${attempt.ok ? "ok" : attempt.error}`),
         score,
         index: { chunks: index.chunks, readmeChunks: index.readmeChunks, embedded: index.embedded },
         retrieval: { usedVectors: retrieval.usedVectors, readmeChunks: retrieval.chunks.filter((chunk) => chunk.kind === "readme").length },
@@ -111,7 +111,8 @@ for (const username of users.length > 0 ? users : DEFAULT_USERS) {
         score.citesReadme ? (score.readmeAttributed ? "README attributed" : "README NOT attributed") : "",
         score.honestAbsence === null ? "" : score.honestAbsence ? "honest no-evidence" : "CLAIMED ABSENT TECH",
       ].filter(Boolean);
-      console.log(`  ${score.answered && !score.unsupported ? "✓" : "!"} ${item.id}: ${flags.join(", ")} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
+      const answeredBy = outcome.attempts.find((attempt) => attempt.ok);
+      console.log(`  ${score.answered && !score.unsupported ? "✓" : "!"} ${item.id}: ${flags.join(", ")} (${((Date.now() - started) / 1000).toFixed(1)} s${answeredBy ? `, ${answeredBy.model ?? answeredBy.provider}` : ""})`);
     } catch (error) {
       rows.push({ username, questionId: item.id, question: item.question, ok: false, error: error instanceof Error ? error.message : String(error), latencyMs: Date.now() - started });
       console.log(`  ✗ ${item.id}: ${error instanceof Error ? error.message : error}`);

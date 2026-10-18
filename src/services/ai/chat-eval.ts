@@ -20,8 +20,12 @@ export const CHAT_EVAL_QUESTIONS: ChatEvalQuestion[] = [
 ];
 
 /** Phrases that attribute a claim to the developer rather than presenting it as verified. */
+// Models often write Unicode hyphens (‑ –) in "self‑reported" and "code‑backed".
 const ATTRIBUTION =
-  /\b(according to|readme|self[- ]reported|described as|is described|(states?|stating|stated|describes?|describing|claims?|claiming|says|saying|mentions?|mentioning|writes?|writing)\b)/i;
+  /\b(according to|readme|self[-\u2010\u2011 ]reported|described as|is described|(states?|stating|stated|describes?|describing|claims?|claiming|says|saying|mentions?|mentioning|writes?|writing)\b)/i;
+
+/** Honest absence: the standard reply, or plainly saying there's no (code-backed) evidence. */
+const NO_EVIDENCE = /\bno (code[-\u2010\u2011 ]backed |public |direct )?evidence\b|\bonly (mentioned|appears|listed) in (its |the )?readmes?\b/i;
 
 export interface ChatAnswerScore {
   /** An LLM produced the answer (not the passages-only fallback). */
@@ -47,7 +51,7 @@ export function scoreChatAnswer(
   const answered = result.source !== "rules";
   const readmeIds = new Set(result.sources.filter((source) => source.kind === "readme").map((source) => source.id));
   const citesReadme = result.citations.some((id) => readmeIds.has(id));
-  const noEvidenceReply = result.answer.toLowerCase().startsWith(NO_EVIDENCE_PREFIX.toLowerCase());
+  const noEvidenceReply = result.answer.toLowerCase().startsWith(NO_EVIDENCE_PREFIX.toLowerCase()) || NO_EVIDENCE.test(result.answer);
 
   return {
     answered,

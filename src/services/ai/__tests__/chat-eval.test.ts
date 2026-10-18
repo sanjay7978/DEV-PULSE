@@ -26,6 +26,8 @@ describe("scoreChatAnswer", () => {
       const variant = result(phrasing);
       expect(scoreChatAnswer(variant.result, variant.check, { absentTechnologyExpected: false }).readmeAttributed).toBe(true);
     }
+    const unicode = result("The self\u2011reported source says it serves 1,000 users [S2].");
+    expect(scoreChatAnswer(unicode.result, unicode.check, { absentTechnologyExpected: false }).readmeAttributed).toBe(true);
     const bare = result("It serves 1,000 users [S2].");
     expect(scoreChatAnswer(bare.result, bare.check, { absentTechnologyExpected: false })).toMatchObject({ citesReadme: true, readmeAttributed: false });
   });
@@ -33,6 +35,10 @@ describe("scoreChatAnswer", () => {
   it("scores honest absence only when the technology is really absent", () => {
     const honest = result("I couldn't find evidence for that in this profile's public repositories.");
     expect(scoreChatAnswer(honest.result, honest.check, { absentTechnologyExpected: true }).honestAbsence).toBe(true);
+    for (const phrasing of ["Kubernetes appears only in READMEs, with no code\u2011backed evidence of usage [S1].", "There is no evidence of Kubernetes in their repositories."]) {
+      const honestVariant = result(phrasing);
+      expect(scoreChatAnswer(honestVariant.result, honestVariant.check, { absentTechnologyExpected: true }).honestAbsence).toBe(true);
+    }
     const invented = result("Yes, they deploy with Kubernetes [S1].");
     expect(scoreChatAnswer(invented.result, invented.check, { absentTechnologyExpected: true }).honestAbsence).toBe(false);
     expect(scoreChatAnswer(invented.result, invented.check, { absentTechnologyExpected: false }).honestAbsence).toBeNull();
