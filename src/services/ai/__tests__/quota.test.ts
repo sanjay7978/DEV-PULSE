@@ -1,0 +1,148 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_OPENROUTER_MODELS } from "@/lib/env";
+import { type AttemptLog, isCoolingDown, providerCooldowns, resetProviderCooldowns, runWithFallback, streamWithFallback } from "@/services/ai/fallback";
+import { createOpenRouterProvider, parseModelList } from "@/services/ai/openrouter";
+import { type LlmProvider, type LlmStreamChunk, ProviderError, providerFetch, quotaCooldownMs } from "@/services/ai/types";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+  resetProviderCooldowns();
+});
+
+// The body Gemini returns once the free daily quota is used (trimmed).
+const GEMINI_DAILY_429 = JSON.stringify({
+  error: {
+    code: 429,
+    message: "You exceeded your current quota… limit: 20, model: gemini-2.5-flash",
+    status: "RESOURCE_EXHAUSTED",
+    details: [
+      { "@type": "type.googleapis.com/google.rpc.QuotaFailure", violations: [{ quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier", quotaValue: "20" }] },
+      { "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay: "24620s" },
+    ],
+  },
+});
+
+describe("quotaCooldownMs", () => {
+  it("treats Gemini's daily quota as a cooldown until its retry delay", () => {
+    expect(quotaCooldownMs(GEMINI_DAILY_429, new Headers())).toBe(24_620_000);
+  });
+
+  it("treats a short per-minute limit as retryable", () => {
+    const body = JSON.stringify({ error: { details: [{ retryDelay: "12s", violations: [{ quotaId: "GenerateRequestsPerMinutePerProjectPerModel-FreeTier" }] }] } });
+    expect(quotaCooldownMs(body, new Headers())).toBeUndefined();
+    expect(quotaCooldownMs("not json", new Headers())).toBeUndefined();
+  });
+
+  it("understands OpenRouter's per-day message and reset header", () => {
+    const now = 1_000_000;
+    const body = JSON.stringify({ error: { message: "Rate limit exceeded: free-models-per-day" } });
+    expect(quotaCooldownMs(body, new Headers({ "x-ratelimit-reset": String(now + 3_600_000) }), now)).toBe(3_600_000);
+    // A daily limit with no reset time still cools down (for an hour).
+    expect(quotaCooldownMs(body, new Headers(), now)).toBe(3_600_000);
+  });
+});
+
+describe("providerFetch", () => {
+  it("turns an exhausted quota into a non-retryable error with a cooldown", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(GEMINI_DAILY_429, { status: 429 })));
+    const error = await providerFetch("https://example.test", {}, "Gemini").catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ProviderError);
+    expect(error).toMatchObject({ retryable: false, status: 429, cooldownMs: 24_620_000 });
+    // The provider's error body must not leak into the message.
+    expect((error as Error).message).not.toContain("limit: 20");
+  });
+
+  it("keeps a plain 429 retryable", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 429 })));
+    await expect(providerFetch("https://example.test", {}, "Gemini")).rejects.toMatchObject({ retryable: true, cooldownMs: undefined });
+  });
+});
+
+function fakeProvider(name: LlmProvider["name"], behaviour: () => string | Error) {
+  const provider = {
+    name,
+    calls: 0,
+    async generate() {
+      provider.calls += 1;
+      const value = behaviour();
+      if (value instanceof Error) throw value;
+      return { text: value, model: "fake", usage: {} };
+    },
+    async *stream(): AsyncGenerator<LlmStreamChunk> {
+      provider.calls += 1;
+      const value = behaviour();
+      if (value instanceof Error) throw value;
+      yield { type: "text", text: value };
+    },
+  };
+  return provider;
+}
+
+const exhausted = () => new ProviderError("Gemini quota exhausted (HTTP 429)", false, 429, 60 * 60 * 1_000);
+
+describe("provider cooldowns", () => {
+  it("skips an exhausted provider on later requests without calling it", async () => {
+    const gemini = fakeProvider("gemini", exhausted);
+    const openrouter = fakeProvider("openrouter", () => "answer");
+    const run = (attempts: AttemptLog[]) =>
+      runWithFallback({ system: "s", user: "u", parse: (text) => text, providers: [gemini, openrouter], budgetMs: 10_000, attempts });
+
+    const first: AttemptLog[] = [];
+    expect(await run(first)).toEqual({ value: "answer", provider: "openrouter" });
+    expect(gemini.calls).toBe(1); // non-retryable: no second doomed call
+    expect(isCoolingDown("gemini")).toBe(true);
+    expect(Object.keys(providerCooldowns())).toEqual(["gemini"]);
+
+    const second: AttemptLog[] = [];
+    expect(await run(second)).toEqual({ value: "answer", provider: "openrouter" });
+    expect(gemini.calls).toBe(1);
+    expect(second[0]).toMatchObject({ provider: "gemini", ok: false, error: "skipped: quota exhausted" });
+  });
+
+  it("applies to streaming answers too", async () => {
+    const gemini = fakeProvider("gemini", exhausted);
+    const openrouter = fakeProvider("openrouter", () => "streamed");
+    const options = (attempts: AttemptLog[]) => ({ system: "s", user: "u", providers: [gemini, openrouter], budgetMs: 10_000, attempts, onText: () => undefined, onReset: () => undefined });
+    await streamWithFallback(options([]));
+    const attempts: AttemptLog[] = [];
+    expect(await streamWithFallback(options(attempts))).toEqual({ text: "streamed", provider: "openrouter" });
+    expect(gemini.calls).toBe(1);
+  });
+
+  it("expires when the quota resets", () => {
+    vi.useFakeTimers();
+    const gemini = fakeProvider("gemini", exhausted);
+    return runWithFallback({ system: "s", user: "u", parse: (text) => text, providers: [gemini], budgetMs: 10_000, attempts: [] }).then(() => {
+      expect(isCoolingDown("gemini")).toBe(true);
+      vi.advanceTimersByTime(60 * 60 * 1_000 + 1);
+      expect(isCoolingDown("gemini")).toBe(false);
+    });
+  });
+});
+
+describe("OpenRouter model list", () => {
+  it("parses, trims, deduplicates, and caps at three", () => {
+    expect(parseModelList(" a:free , b:free,a:free,,c,d ")).toEqual(["a:free", "b:free", "c"]);
+    expect(parseModelList(DEFAULT_OPENROUTER_MODELS).every((model) => model.endsWith(":free") || model === "openrouter/free")).toBe(true);
+  });
+
+  it("sends OpenRouter's models array for a list and a single model otherwise", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+        return Response.json({ choices: [{ message: { content: "{}" } }], model: "google/gemma-4-31b-it:free" });
+      }),
+    );
+    const listed = await createOpenRouterProvider("key", "a:free,b:free").generate({ system: "s", user: "u", signal: AbortSignal.timeout(1_000) });
+    await createOpenRouterProvider("key", "a:free").generate({ system: "s", user: "u", signal: AbortSignal.timeout(1_000) });
+    expect(bodies[0]).toMatchObject({ models: ["a:free", "b:free"], response_format: { type: "json_object" } });
+    expect(bodies[0]).not.toHaveProperty("model");
+    expect(bodies[1]).toMatchObject({ model: "a:free" });
+    expect(bodies[1]).not.toHaveProperty("models");
+    // The model that actually answered is reported.
+    expect(listed.model).toBe("google/gemma-4-31b-it:free");
+  });
+});

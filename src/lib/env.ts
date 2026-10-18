@@ -24,12 +24,16 @@ const githubSchema = z.object({
   GITHUB_TOKEN: optionalString,
 });
 
+// Free models that exist as of 2026-10 and support JSON mode, then OpenRouter's router over whatever free models are up.
+export const DEFAULT_OPENROUTER_MODELS = "google/gemma-4-31b-it:free,nvidia/nemotron-3-super-120b-a12b:free,openrouter/free";
+
 const aiSchema = z.object({
   GEMINI_API_KEY: optionalString,
   GEMINI_MODEL: z.string().min(1).default("gemini-2.5-flash"),
   GEMINI_EMBEDDING_MODEL: z.string().min(1).default("gemini-embedding-001"),
   OPENROUTER_API_KEY: optionalString,
-  OPENROUTER_MODEL: z.string().min(1).default("meta-llama/llama-3.3-70b-instruct:free"),
+  /** One model or a comma-separated fallback list; OpenRouter tries them in order. Free variants end in ":free". */
+  OPENROUTER_MODEL: z.string().min(1).default(DEFAULT_OPENROUTER_MODELS),
 });
 
 const rateLimitSchema = z.object({
