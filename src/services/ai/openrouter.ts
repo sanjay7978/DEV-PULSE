@@ -2,6 +2,7 @@ import { parseEvent, readSse } from "./sse";
 import { type LlmProvider, ProviderError, providerFetch, readJson } from "./types";
 
 interface OpenRouterStreamEvent {
+  model?: string;
   choices?: Array<{ delta?: { content?: string | null } }>;
   usage?: { prompt_tokens?: number; completion_tokens?: number };
   error?: { message?: string };
@@ -92,6 +93,7 @@ export function createOpenRouterProvider(apiKey: string, models: string | string
       );
 
       let produced = false;
+      let answeredBy: string | undefined;
       let usage: OpenRouterStreamEvent["usage"];
       for await (const data of readSse(response.body, "OpenRouter")) {
         if (data.trim() === "[DONE]") break;
@@ -104,9 +106,10 @@ export function createOpenRouterProvider(apiKey: string, models: string | string
           yield { type: "text", text };
         }
         if (event.usage) usage = event.usage;
+        if (event.model) answeredBy = event.model;
       }
       if (!produced) throw new ProviderError("OpenRouter returned an empty stream", false);
-      yield { type: "usage", usage: { inputTokens: usage?.prompt_tokens, outputTokens: usage?.completion_tokens } };
+      yield { type: "usage", usage: { inputTokens: usage?.prompt_tokens, outputTokens: usage?.completion_tokens }, model: answeredBy };
     },
   };
 }

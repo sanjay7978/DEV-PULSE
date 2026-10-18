@@ -31,7 +31,7 @@ export interface LlmStreamRequest {
 }
 
 /** A streamed answer arrives as text deltas, optionally followed by token usage. */
-export type LlmStreamChunk = { type: "text"; text: string } | { type: "usage"; usage: LlmUsage };
+export type LlmStreamChunk = { type: "text"; text: string } | { type: "usage"; usage: LlmUsage; model?: string };
 
 export interface LlmProvider {
   name: "gemini" | "openrouter";
