@@ -15,6 +15,7 @@ npm test             # vitest run (unit tests, no network)
 npm run test:e2e     # Playwright against the production build (npm run build first; local Postgres on :55432 or E2E_DATABASE_URL)
 npm run screenshots  # regenerate docs/screenshots (after npm run build)
 npm run eval         # AI insights eval against real profiles (needs GITHUB_TOKEN + an LLM key)
+npm run eval:chat    # profile chat (RAG) eval; needs GEMINI_API_KEY and a LOCAL pgvector Postgres (EVAL_DATABASE_URL, refuses remote hosts)
 npm run demo:generate  # regenerate the landing-page sample report
 npm run db:migrate   # prisma migrate dev (creates + applies migrations)
 npm run db:deploy    # prisma migrate deploy (production)

@@ -230,13 +230,22 @@ Five capped categories sum to 100. Each category is a set of signals; each signa
 
 Eight well-known profiles is a small sample; the filter's behavior on bad output is verified by unit tests with deliberately hallucinated input.
 
+**Profile chat eval.** `npm run eval:chat` asks the same 8 profiles three fixed questions through the real RAG pipeline ("What has this person built with AI or machine learning?", "Is there evidence of production deployments?", "Do they have Kubernetes experience?") and reports:
+- answers that cite at least one source, and invalid citations caught
+- unsupported answers (claims with no citation)
+- README-based answers that attribute the claim to the developer
+- honest "no evidence" replies when the profile has no code evidence for the technology asked about
+- latency
+
+It needs a local Postgres with pgvector (it refuses to write to a remote database) and a Gemini key. Its first run already paid for itself: it caught an answer that described a project from its README as if it were verified, which led to a stricter attribution rule in the prompt.
+
 ## Testing and CI
 
 | Layer | What it covers | Command |
 |---|---|---|
-| Unit (Vitest, 179 tests) | Engine signals and weights, including adversarial profiles (keyword stuffing, empty repos, tutorial clones, forks only); technology detection; role weighting; LLM output validation and the grounding filter with deliberately hallucinated input; JD requirement canonicalization, matching math, and grounding (invented requirements dropped; "Java" isn't grounded by "JavaScript"; prompt injection in a JD changes nothing); next-steps plan; badge rendering and escaping; README chunking, reciprocal-rank fusion, chat prompt isolation and citation checks (an injected README instruction can't produce an unflagged claim); Gemini and OpenRouter SSE parsing and mid-stream fallback; score diffs across scoring versions; logger | `npm test` |
+| Unit (Vitest, 184 tests) | Engine signals and weights, including adversarial profiles (keyword stuffing, empty repos, tutorial clones, forks only); technology detection; role weighting; LLM output validation and the grounding filter with deliberately hallucinated input; JD requirement canonicalization, matching math, and grounding (invented requirements dropped; "Java" isn't grounded by "JavaScript"; prompt injection in a JD changes nothing); next-steps plan; badge rendering and escaping; README chunking, reciprocal-rank fusion, chat prompt isolation and citation checks (an injected README instruction can't produce an unflagged claim); Gemini and OpenRouter SSE parsing and mid-stream fallback; score diffs across scoring versions; logger | `npm test` |
 | End-to-end (Playwright, 29 tests) | Production build in Chromium: landing and sample report, theme persistence, auth redirects, public share page (`noindex`), 404, API guards (401, cross-origin 403, POST-only logout, validation, malformed JSON), README badge (content type, edge-cache and CSP headers, placeholder, embed dialog), score history on the share page, and the signed-in flows: analyze, role switch, job-description match, profile chat (offline index and passages fallback), interview questions, history add/remove, deep links, GitHub-outage error state, compare | `npm run build && npm run test:e2e` |
-| AI eval | Real profiles through the real pipeline (see above) | `npm run eval` |
+| AI eval | Real profiles through the real pipeline (see above) | `npm run eval`, `npm run eval:chat` |
 
 The e2e suite needs no Google, GitHub, or LLM access, and production code has **no test-only branches**. Its global setup migrates a throwaway Postgres, seeds a user, a session (cookie token + stored hash, exactly what the OAuth callback creates), and two cached reports. A signed-in browser then exercises the real routes; analyses are served from the cache, and every external key is blanked, so a cache miss produces the real "service unavailable" path instead of a network call. The setup refuses to reset a database that isn't local.
 
@@ -338,6 +347,7 @@ With no LLM key configured, the app still works and produces rule-based insights
 | `npm run test:e2e` | Playwright e2e tests against the production build (run `npm run build` first; needs local Postgres) |
 | `npm run screenshots` | Regenerate the README screenshots (after `npm run build`) |
 | `npm run eval` | AI insights eval against real profiles (needs GitHub + LLM keys) |
+| `npm run eval:chat` | Profile chat (RAG) eval against real profiles (needs GitHub + Gemini keys and a local pgvector Postgres) |
 | `npm run demo:generate` | Regenerate the landing-page sample report (`-- <username>` to pick another) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint, zero warnings allowed |
