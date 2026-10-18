@@ -1,0 +1,848 @@
+{
+  "summary": {
+    "questions": 24,
+    "answered": 22,
+    "answersWithCitations": 20,
+    "invalidCitations": 0,
+    "unsupportedAnswers": 1,
+    "readmeReliant": 10,
+    "readmeAttributed": 4,
+    "absenceQuestions": 8,
+    "honestAbsence": 7,
+    "medianLatencyMs": 7396,
+    "errors": 0
+  },
+  "questions": [
+    {
+      "id": "ai-work",
+      "question": "What has this person built with AI or machine learning?"
+    },
+    {
+      "id": "deployments",
+      "question": "Is there evidence of production deployments?"
+    },
+    {
+      "id": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "absentTechnology": "Kubernetes"
+    }
+  ],
+  "rows": [
+    {
+      "username": "octocat",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The only source shows a repository intended as a practice example for forking a project on GitHub [S1].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:Gemini quota exhausted (HTTP 429)",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 18,
+        "readmeChunks": 6,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 1
+      },
+      "latencyMs": 6044
+    },
+    {
+      "username": "octocat",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The DevPulse analysis shows zero deployed demos across the repositories [S2].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 18,
+        "readmeChunks": 6,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 0
+      },
+      "latencyMs": 4990
+    },
+    {
+      "username": "octocat",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for Kubernetes experience in this profile's public repositories. The DevPulse analysis shows the developer's code is primarily CSS and HTML, with no detected technologies or substantial codebases that would indicate Kubernetes usage.",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 0,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": [
+          "Kubernetes"
+        ]
+      },
+      "index": {
+        "chunks": 18,
+        "readmeChunks": 6,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 0
+      },
+      "latencyMs": 4454
+    },
+    {
+      "username": "torvalds",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "According to its README, the developer built a digital guitar‑pedal firmware that depends on the pico‑SDK and tinyusb libraries and includes a web‑MIDI editor and a Python visualizer tool [S1][S2][S4][S6]; a separate repo contains simple IIR‑filter‑based audio effects written for learning digital audio processing [S3][S5]. None of the provided sources mention any use of AI or machine‑learning techniques. I couldn't find evidence for that in this profile's public repositories.",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 6,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": true,
+        "readmeAttributed": true,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 38,
+        "readmeChunks": 26,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 6
+      },
+      "latencyMs": 9988
+    },
+    {
+      "username": "torvalds",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "Yes – the GuitarPedal repository includes a GitHub Actions workflow named deploy-pages.yml, which indicates a deployment process (likely to GitHub Pages)【S5】. This is the only explicit deployment evidence found in the provided sources.",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 0,
+        "invalidCitations": 0,
+        "unsupported": true,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 38,
+        "readmeChunks": 26,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 0
+      },
+      "latencyMs": 8228
+    },
+    {
+      "username": "torvalds",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for Kubernetes experience in this profile's public repositories. The only DevOps technology with code evidence is GitHub Actions [S1].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": [
+          "Kubernetes"
+        ]
+      },
+      "index": {
+        "chunks": 38,
+        "readmeChunks": 26,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 0
+      },
+      "latencyMs": 4267
+    },
+    {
+      "username": "gaearon",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources show they built projects such as RSC Explorer, react-document-title, and babel-plugin-react-transform [S1][S2][S3][S4].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 4,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 51,
+        "readmeChunks": 39,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 4
+      },
+      "latencyMs": 8417
+    },
+    {
+      "username": "gaearon",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "Yes, several repositories list live demos or homepages that indicate production deployment: react‑hot‑loader has a deployed demo at http://gaearon.github.io/react‑hot‑loader/ [S2]; rscexplorer is live at https://rscexplorer.dev/ [S3]; whatthefuck.is is accessible at https://whatthefuck.is [S4]; and the profile’s repository quality section notes deployed demos for conway‑refinement, overreacted.io, subliminal, and a suspense‑experimental demo [S5]. These URLs serve as evidence of the developer’s work being deployed in production‑like environments.",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 4,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 51,
+        "readmeChunks": 39,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 0
+      },
+      "latencyMs": 19191
+    },
+    {
+      "username": "gaearon",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The available sources show work on React hot‑loading tools such as React‑Hot‑Loader and babel‑plugin‑react‑transform [S1][S2].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 2,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 51,
+        "readmeChunks": 39,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 2
+      },
+      "latencyMs": 3376
+    },
+    {
+      "username": "sindresorhus",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources show projects such as Got (an HTTP library) [S1], type-fest (TypeScript utilities) [S2], eslint-plugin-unicorn (ESLint rules) [S3][S4], and electron-store (data persistence for Electron) [S5][S6]. None of these descriptions mention AI or machine learning.",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 6,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": true,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 61,
+        "readmeChunks": 49,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 6
+      },
+      "latencyMs": 4614
+    },
+    {
+      "username": "sindresorhus",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "Yes. The profile lists several deployed demos with live homepages (e.g., DockProgress, DSStore, github‑markdown‑css, quickgpt‑meta, sindresorhus.github.com, supercharge‑meta), showing that the developer has deployed projects publicly [S2]. Additionally, the analysis notes GitHub Actions as a devops technology, indicating CI/CD pipelines that could be used for production deployments [S1].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 2,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 61,
+        "readmeChunks": 49,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 0
+      },
+      "latencyMs": 14259
+    },
+    {
+      "username": "sindresorhus",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "The developer’s READMEs/topics mention Kubernetes, but there is no code‑level evidence (dependencies, config files, CI, etc.) showing actual Kubernetes usage in their public repositories [S1].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": false,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 61,
+        "readmeChunks": 49,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 0
+      },
+      "latencyMs": 7850
+    },
+    {
+      "username": "karpathy",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "AI answers aren't available right now, so here are the most relevant passages from this profile.",
+      "provider": "rules",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:OpenRouter stream timed out"
+      ],
+      "score": {
+        "answered": false,
+        "citations": 0,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 66,
+        "readmeChunks": 54,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 2
+      },
+      "latencyMs": 25023
+    },
+    {
+      "username": "karpathy",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "Yes. The profile shows several deployed demos with live homepages, such as arxiv‑sanity‑preserver at http://www.arxiv-sanity.com/, arxiv‑sanity‑lite at https://arxiv-sanity-lite.com, covid‑sanity at http://biomed-sanity.com/, and researchpooler at https://sites.google.com/site/researchpooler/ [S2][S3]. These indicate production‑level deployments of the developer’s projects.",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 2,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 66,
+        "readmeChunks": 54,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 0
+      },
+      "latencyMs": 6160
+    },
+    {
+      "username": "karpathy",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources show they have an autoresearch project for autonomous LLM training experiments [S1][S2][S3][S4].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 4,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 66,
+        "readmeChunks": 54,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 4
+      },
+      "latencyMs": 6161
+    },
+    {
+      "username": "yyx990803",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources show projects such as pod (a git‑push deploy tool for Node.js [S1][S4]), build-your-own-mint (a personal finance analytics app using Plaid, Google Sheets and CircleCI [S2][S3]), HTML5 Clear (an HTML5 UI experiment [S5]), and laravel-vue-cli-3 (a Laravel‑Vue integration guide [S6]), none of which mention AI or machine learning.",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 6,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": true,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS",
+          "CircleCI",
+          "Laravel"
+        ]
+      },
+      "index": {
+        "chunks": 53,
+        "readmeChunks": 41,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 6
+      },
+      "latencyMs": 7396
+    },
+    {
+      "username": "yyx990803",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "Yes, there is evidence of production‑level deployments in the developer’s public work. The zoomerang project includes a deployed demo hosted at http://yyx990803.github.io/zoomerang/ [S2], and the HTML5‑Clear-v2 project provides a live demo at http://clear.evanyou.me [S3]. These URLs indicate that the code has been deployed and is accessible online. No other verified deployment evidence (e.g., CI pipelines, Docker images with code backing) is present in the analyzed sources.",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 2,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 53,
+        "readmeChunks": 41,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 3
+      },
+      "latencyMs": 8667
+    },
+    {
+      "username": "yyx990803",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources show they have code‑level experience with Vue, Express.js, Jest, and Mocha [S1].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 53,
+        "readmeChunks": 41,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 0
+      },
+      "latencyMs": 4268
+    },
+    {
+      "username": "rasbt",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "AI answers aren't available right now, so here are the most relevant passages from this profile.",
+      "provider": "rules",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:OpenRouter stream timed out"
+      ],
+      "score": {
+        "answered": false,
+        "citations": 0,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 60,
+        "readmeChunks": 48,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 1
+      },
+      "latencyMs": 25845
+    },
+    {
+      "username": "rasbt",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "Yes, several of the developer’s repositories include deployed demos or homepages that indicate production‑level deployment. For example, LLMs‑from‑scratch provides a live demo at https://amzn.to/4fqvn0D [S2], reasoning‑from‑scratch at https://mng.bz/lZ5B [S3], mini‑coding‑agent at https://magazine.sebastianraschka.com/p/components-of-a-coding-agent [S4], mlxtend at https://rasbt.github.io/mlxtend/ [S5], and llm‑architecture‑gallery at https://sebastianraschka.com/llm-architecture-gallery/ [S6]. These deployed demos serve as evidence of production deployments.",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 5,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 60,
+        "readmeChunks": 48,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 0
+      },
+      "latencyMs": 22920
+    },
+    {
+      "username": "rasbt",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources show they authored a book on building LLMs from scratch using PyTorch [S1].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 60,
+        "readmeChunks": 48,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 1
+      },
+      "latencyMs": 3951
+    },
+    {
+      "username": "kentcdodds",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources show they have built testing React applications, a personal website, and an MDX bundler, among other projects [S1][S2][S3][S4][S5][S6].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 6,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 62,
+        "readmeChunks": 50,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 6
+      },
+      "latencyMs": 11069
+    },
+    {
+      "username": "kentcdodds",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "Yes, multiple repositories list live demos that indicate production deployments: the bookshelf project points to a deployed site at https://www.epicreact.dev/modules/build-an-epic-react-app-v1/build-an-epic-react-app-welcome [S2], testing-react-apps to https://www.epicreact.dev/modules/testing-react-apps-v1/testing-react-apps-welcome [S3], kentcdodds.com to https://kentcdodds.com [S4], kody-video to https://kody.video [S5], and kody-exchange to https://kody.exchange [S6]. These URLs show that the code has been deployed and is accessible publicly.",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 5,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 62,
+        "readmeChunks": 50,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 0
+      },
+      "latencyMs": 13214
+    },
+    {
+      "username": "kentcdodds",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for Kubernetes experience in this profile's public repositories. The sources show that the developer has React experience, as noted in the bookshelf README prerequisites [S1].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter(nvidia/nemotron-3-super-120b-a12b:free):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": true,
+        "honestAbsence": true,
+        "ungroundedTechnologies": [
+          "Kubernetes"
+        ]
+      },
+      "index": {
+        "chunks": 62,
+        "readmeChunks": 50,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 1
+      },
+      "latencyMs": 3018
+    }
+  ]
+}

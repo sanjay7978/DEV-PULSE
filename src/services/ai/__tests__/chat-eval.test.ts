@@ -35,7 +35,7 @@ describe("scoreChatAnswer", () => {
   it("scores honest absence only when the technology is really absent", () => {
     const honest = result("I couldn't find evidence for that in this profile's public repositories.");
     expect(scoreChatAnswer(honest.result, honest.check, { absentTechnologyExpected: true }).honestAbsence).toBe(true);
-    for (const phrasing of ["Kubernetes appears only in READMEs, with no code\u2011backed evidence of usage [S1].", "There is no evidence of Kubernetes in their repositories."]) {
+    for (const phrasing of ["Kubernetes appears only in READMEs, with no code\u2011backed evidence of usage [S1].", "There is no evidence of Kubernetes in their repositories.", "READMEs mention Kubernetes, but there is no code\u2011level evidence of usage [S1]."]) {
       const honestVariant = result(phrasing);
       expect(scoreChatAnswer(honestVariant.result, honestVariant.check, { absentTechnologyExpected: true }).honestAbsence).toBe(true);
     }

@@ -25,7 +25,7 @@ const ATTRIBUTION =
   /\b(according to|readme|self[-\u2010\u2011 ]reported|described as|is described|(states?|stating|stated|describes?|describing|claims?|claiming|says|saying|mentions?|mentioning|writes?|writing)\b)/i;
 
 /** Honest absence: the standard reply, or plainly saying there's no (code-backed) evidence. */
-const NO_EVIDENCE = /\bno (code[-\u2010\u2011 ]backed |public |direct )?evidence\b|\bonly (mentioned|appears|listed) in (its |the )?readmes?\b/i;
+const NO_EVIDENCE = /\bno (code[-\u2010\u2011 ](backed|level) |public |direct )?evidence\b|\bonly (mentioned|appears|listed) in (its |the )?readmes?\b/i;
 
 export interface ChatAnswerScore {
   /** An LLM produced the answer (not the passages-only fallback). */
