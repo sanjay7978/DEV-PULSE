@@ -237,13 +237,33 @@ Eight well-known profiles is a small sample; the filter's behavior on bad output
 - honest "no evidence" replies when the profile has no code evidence for the technology asked about
 - latency
 
-It needs a local Postgres with pgvector (it refuses to write to a remote database) and a Gemini key for embeddings; answers use Gemini and then OpenRouter, like the app. Its first run already paid for itself: it caught an answer that described a project from its README as if it were verified, which led to a stricter attribution rule in the prompt.
+It needs a local Postgres with pgvector (it refuses to write to a remote database) and a Gemini key for embeddings; answers use Gemini and then OpenRouter, like the app. Latest run (see [`eval/results/chat-2026-10-18T19-07-34-456Z.md`](./eval/results/chat-2026-10-18T19-07-34-456Z.md)): a **worst case**. Gemini's free daily quota was used up, so every answer came from the free OpenRouter fallback (`nemotron-3-super`), and Gemini embeddings were rate-limited, so retrieval ran on full-text search only.
+
+| Metric | Result |
+|---|---|
+| Questions answered | 22/24 (2 timed out on the free model) |
+| Invalid citations (sources that weren't provided) | 0 |
+| Answers that cite at least one source | 20/22 |
+| Uncited answers flagged as unsupported | 1/22¹ |
+| Honest "no evidence" when the profile lacks the technology | 7/8² |
+| README-based statements attributed to the developer | 4/10³ |
+| Median answer latency (retrieval + answer) | 7.4 s |
+
+¹ The model cited correctly but in full-width brackets (【S5】). The app now accepts those, so this answer would pass.
+² The eighth answer was also honest ("no code‑level evidence"). The checker missed the wording and now counts it.
+³ The real weakness: after "I couldn't find evidence…", the free model tends to add "The sources show they built X" without saying it comes from a README. The prompt asks for attribution, and the UI still badges every README source as self-reported.
+
+**What the eval has caught so far:**
+- an answer presenting README text as verified (the prompt now requires same-sentence attribution)
+- OpenRouter's free router sending a question to a content-safety classifier, which answered "User Safety: safe" (the default models are now explicit chat models)
+- citations in full-width brackets being ignored
+- three mistakes in its own checker
 
 ## Testing and CI
 
 | Layer | What it covers | Command |
 |---|---|---|
-| Unit (Vitest, 194 tests) | Engine signals and weights, including adversarial profiles (keyword stuffing, empty repos, tutorial clones, forks only); technology detection; role weighting; LLM output validation and the grounding filter with deliberately hallucinated input; JD requirement canonicalization, matching math, and grounding (invented requirements dropped; "Java" isn't grounded by "JavaScript"; prompt injection in a JD changes nothing); next-steps plan; badge rendering and escaping; README chunking, reciprocal-rank fusion, chat prompt isolation and citation checks (an injected README instruction can't produce an unflagged claim); Gemini and OpenRouter SSE parsing and mid-stream fallback; daily-quota detection and provider cooldowns; OpenRouter model-list routing; chat-eval scoring definitions; score diffs across scoring versions; logger | `npm test` |
+| Unit (Vitest, 195 tests) | Engine signals and weights, including adversarial profiles (keyword stuffing, empty repos, tutorial clones, forks only); technology detection; role weighting; LLM output validation and the grounding filter with deliberately hallucinated input; JD requirement canonicalization, matching math, and grounding (invented requirements dropped; "Java" isn't grounded by "JavaScript"; prompt injection in a JD changes nothing); next-steps plan; badge rendering and escaping; README chunking, reciprocal-rank fusion, chat prompt isolation and citation checks (an injected README instruction can't produce an unflagged claim); Gemini and OpenRouter SSE parsing and mid-stream fallback; daily-quota detection and provider cooldowns; OpenRouter model-list routing; chat-eval scoring definitions; score diffs across scoring versions; logger | `npm test` |
 | End-to-end (Playwright, 29 tests) | Production build in Chromium: landing and sample report, theme persistence, auth redirects, public share page (`noindex`), 404, API guards (401, cross-origin 403, POST-only logout, validation, malformed JSON), README badge (content type, edge-cache and CSP headers, placeholder, embed dialog), score history on the share page, and the signed-in flows: analyze, role switch, job-description match, profile chat (offline index and passages fallback), interview questions, history add/remove, deep links, GitHub-outage error state, compare | `npm run build && npm run test:e2e` |
 | AI eval | Real profiles through the real pipeline (see above) | `npm run eval`, `npm run eval:chat` |
 
