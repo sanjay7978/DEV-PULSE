@@ -79,6 +79,8 @@ export function checkAnswer(text: string, sourceCount: number, allowedTechnologi
   const invalid = new Set<number>();
   const cited = new Set<number>();
   const answer = text
+    // Some models cite with CJK or full-width brackets (【S5】, ［S5］); normalize them first.
+    .replace(/[【［]\s*(S\d+(?:\s*[,;，]\s*S?\d+)*)\s*[】］]/gi, (_, inner: string) => `[${inner.replace(/，/g, ",")}]`)
     .replace(/\[\s*S\d+(?:\s*[,;]\s*S?\d+)*\s*\]/gi, (group) =>
       (group.match(/\d+/g) ?? [])
         .map(Number)

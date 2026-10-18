@@ -64,6 +64,13 @@ describe("checkAnswer", () => {
     expect(check.unsupported).toBe(false);
   });
 
+  it("accepts citations in full-width and CJK brackets", () => {
+    const check = checkAnswer("It deploys to GitHub Pages【S2】 and runs tests［S1，S3］.", 3, []);
+    expect(check.answer).toBe("It deploys to GitHub Pages[S2] and runs tests[S1][S3].");
+    expect(check.citations).toEqual([1, 2, 3]);
+    expect(check.unsupported).toBe(false);
+  });
+
   it("flags uncited claims but not the no-evidence reply", () => {
     expect(checkAnswer("They are a payments expert.", 3, []).unsupported).toBe(true);
     expect(checkAnswer(`${NO_EVIDENCE_PREFIX} for that in this profile's public repositories.`, 3, []).unsupported).toBe(false);
