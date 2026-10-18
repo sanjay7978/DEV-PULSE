@@ -13,6 +13,8 @@ import { type LlmProvider, type LlmUsage, ProviderError } from "./types";
 
 export interface AttemptLog {
   provider: LlmProvider["name"];
+  /** The model that answered, when the provider reports it (OpenRouter may fail over between models). */
+  model?: string;
   ok: boolean;
   latencyMs: number;
   error?: string;
@@ -100,6 +102,7 @@ export async function runWithFallback<T>(options: {
         const value = options.parse(response.text);
         options.attempts.push({
           provider: provider.name,
+          model: response.model,
           ok: true,
           latencyMs: Date.now() - started,
           inputTokens: response.usage.inputTokens,
@@ -156,6 +159,7 @@ export async function streamWithFallback(options: {
       const started = Date.now();
       let text = "";
       let usage: LlmUsage = {};
+      let answeredBy: string | undefined;
       try {
         for await (const chunk of provider.stream({ system: options.system, user: options.user, signal: AbortSignal.timeout(remaining) })) {
           if (chunk.type === "text") {
@@ -163,9 +167,10 @@ export async function streamWithFallback(options: {
             options.onText(chunk.text);
           } else {
             usage = chunk.usage;
+            answeredBy = chunk.model;
           }
         }
-        options.attempts.push({ provider: provider.name, ok: true, latencyMs: Date.now() - started, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens });
+        options.attempts.push({ provider: provider.name, model: answeredBy, ok: true, latencyMs: Date.now() - started, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens });
         return { text, provider: provider.name };
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);

@@ -1,0 +1,851 @@
+{
+  "summary": {
+    "questions": 24,
+    "answered": 24,
+    "answersWithCitations": 20,
+    "invalidCitations": 0,
+    "unsupportedAnswers": 2,
+    "readmeReliant": 9,
+    "readmeAttributed": 5,
+    "absenceQuestions": 8,
+    "honestAbsence": 7,
+    "medianLatencyMs": 7316,
+    "errors": 0
+  },
+  "questions": [
+    {
+      "id": "ai-work",
+      "question": "What has this person built with AI or machine learning?"
+    },
+    {
+      "id": "deployments",
+      "question": "Is there evidence of production deployments?"
+    },
+    {
+      "id": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "absentTechnology": "Kubernetes"
+    }
+  ],
+  "rows": [
+    {
+      "username": "octocat",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The available sources show only simple repositories such as hello-worId and test-repo1 with no code-backed technologies detected, and the self-reported README describes a fork‑practice project unrelated to AI or machine learning [S4][S5][S1].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:Gemini quota exhausted (HTTP 429)",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 3,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": true,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 18,
+        "readmeChunks": 6,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 1
+      },
+      "latencyMs": 7316
+    },
+    {
+      "username": "octocat",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "I couldn't find evidence of production deployments in this profile's public repositories.\n\nWhat the sources do show:\n- The repository quality analysis recorded 0 deployed demos [S3]\n- No continuous integration or containerization was detected in the engineering-practices review [S5]",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 2,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 18,
+        "readmeChunks": 6,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 7565
+    },
+    {
+      "username": "octocat",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The analysis shows no code‑backed technologies detected and zero scores for containerization and CI/CD practices.",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 0,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 18,
+        "readmeChunks": 6,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 4644
+    },
+    {
+      "username": "torvalds",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources show they built guitar‑pedal‑related repositories focusing on digital audio effects and hardware [S1][S2][S3][S4][S5].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 5,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 38,
+        "readmeChunks": 26,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 5
+      },
+      "latencyMs": 13964
+    },
+    {
+      "username": "torvalds",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "Yes. The GuitarPedal repository includes a deploy‑pages.yml workflow, indicating a production deployment [S2]. The profile also lists GitHub Actions as a devops technology, suggesting CI/CD pipelines for deployments [S1].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 2,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 38,
+        "readmeChunks": 26,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 5825
+    },
+    {
+      "username": "torvalds",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for Kubernetes experience in this profile's public repositories. The sources show primarily C‑based projects (e.g., linux, GuitarPedal) with evidence of GitHub Actions for CI/CD, but no Kubernetes-related dependencies, configuration files, or workflows are mentioned [S1][S2][S4][S5].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 4,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": [
+          "Kubernetes"
+        ]
+      },
+      "index": {
+        "chunks": 38,
+        "readmeChunks": 26,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 4819
+    },
+    {
+      "username": "gaearon",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "I couldn't find evidence for this in this profile's public repositories. The profile summary notes that Anthropic and OpenAI appear only in READMEs or topics without code evidence [S2], and none of the repositories' code-backed technologies or README descriptions reference AI or ML [S1][S3][S4][S5][S6].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 6,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": true,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 51,
+        "readmeChunks": 39,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 3
+      },
+      "latencyMs": 18128
+    },
+    {
+      "username": "gaearon",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "Yes. Several of the developer’s repositories include deployed demos that are publicly accessible, indicating production‑level deployments: rscexplorer has a live site at https://rscexplorer.dev/ [S2], react‑hot‑loader is demoed at http://gaearon.github.io/react-hot-loader/ [S3], and whatthefuck.is is hosted at https://whatthefuck.is/ [S4]. These live URLs show that the code has been deployed and is running in a production environment.",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 3,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 51,
+        "readmeChunks": 39,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 17851
+    },
+    {
+      "username": "gaearon",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The code-backed technologies shown are frontend (Next.js, React, Tailwind CSS), backend (Express.js), devops (GitHub Actions), and testing (Jest, Mocha, Playwright, Vitest), with no Kubernetes references in dependencies, configs, or CI [S1][S3].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 2,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": [
+          "AWS",
+          "Kubernetes"
+        ]
+      },
+      "index": {
+        "chunks": 51,
+        "readmeChunks": 39,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 2
+      },
+      "latencyMs": 2613
+    },
+    {
+      "username": "sindresorhus",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The analyzed repositories (ky, modern-normalize) and self-reported projects (eslint-plugin-unicorn, got, type-fest) are JavaScript/TypeScript libraries and tooling with no code-backed AI/ML dependencies or implementations [S3][S4][S6]. The profile summary notes Anthropic appears only in READMEs or topics without code evidence [S3].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 3,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 61,
+        "readmeChunks": 49,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 3
+      },
+      "latencyMs": 11338
+    },
+    {
+      "username": "sindresorhus",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "I couldn't find evidence of production deployments in this profile's public repositories. The available sources (S1-S6) describe the repositories' primary languages (TypeScript, JavaScript), code-backed technologies (Express.js, GitHub Actions, Playwright, React), README content, test coverage, and contribution activity, but none explicitly mention production deployments, live services, or operational infrastructure. While several repositories use GitHub Actions for continuous integration and have substantial codebases, there is no direct evidence that any of them are actively deployed to production environments.",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 0,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 61,
+        "readmeChunks": 49,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 3923
+    },
+    {
+      "username": "sindresorhus",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "Kubernetes appears only in READMEs or repository topics with no code‑backed evidence of actual usage [S1]. The DevPulse analysis shows Kubernetes listed under \"Mentioned only in READMEs or topics (no code evidence)\" alongside other technologies like AWS and GraphQL. No repository analysis (ky, got, or others) reveals Kubernetes dependencies, configuration files, or CI workflows.",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": false,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 61,
+        "readmeChunks": 49,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 1
+      },
+      "latencyMs": 3577
+    },
+    {
+      "username": "karpathy",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "Based on verified code evidence, this developer has built several AI/ML projects:\n\n- **arxiv-sanity-preserver**: a web service that uses scikit-learn for paper similarity search and personalized recommendations on Arxiv papers [S2].\n- **llm.c**: a repository that integrates Hugging Face libraries for large language model training [S3].\n- **autoresearch**: an autonomous AI agent framework that uses OpenAI APIs to run overnight LLM training experiments [S3]; the README describes it as giving “an AI agent a small but real LLM training setup and let it experiment autonomously overnight” [S5].\n- **llama2.c**: a C implementation of the LLaMA 2 model (though the only code-backed technology detected is GitHub Actions) [S3].\n- **char-rnn** and **convnetjs**: substantial codebases (~44 KB and ~304 KB) that historically implement character-level RNNs and browser-based neural networks, respectively [S4].\n\nThe profile summary also confirms code-backed use of PyTorch, pandas/NumPy, and scikit-learn across multiple repositories [S1].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 5,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": true,
+        "readmeAttributed": true,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 66,
+        "readmeChunks": 54,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 2
+      },
+      "latencyMs": 20988
+    },
+    {
+      "username": "karpathy",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "There is evidence of at least one deployed demo: arxiv-sanity-preserver has a public homepage at http://www.arxiv-sanity.com/ [S1]. The other repositories in the profile don't show explicit production deployment evidence in the provided sources.",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 66,
+        "readmeChunks": 54,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 6982
+    },
+    {
+      "username": "karpathy",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for Kubernetes experience in this profile's public repositories. The DevPulse analysis shows GitHub Actions as the only DevOps technology with code evidence across the repositories [S1][S3][S5]. Docker is mentioned only in READMEs or topics without code evidence [S1].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 3,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": [
+          "Kubernetes"
+        ]
+      },
+      "index": {
+        "chunks": 66,
+        "readmeChunks": 54,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 3
+      },
+      "latencyMs": 4526
+    },
+    {
+      "username": "yyx990803",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources show they built Pod (a Node.js deployment tool) [S1][S4], a personal finance analytics app using Plaid and Google Sheets [S2][S3], an HTML5 UI experiment [S5], and a Laravel‑Vue integration [S6].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 6,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS",
+          "Laravel"
+        ]
+      },
+      "index": {
+        "chunks": 53,
+        "readmeChunks": 41,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 6
+      },
+      "latencyMs": 11781
+    },
+    {
+      "username": "yyx990803",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "Yes, there is evidence of deployed projects. Two repositories have live homepage URLs listed in the DevPulse analysis: zoomerang is deployed at http://yyx990803.github.io/zoomerang/ [S2], and HTML5-Clear-v2 is deployed at http://clear.evanyou.me [S3]. These indicate the developer has pushed working builds to hosted environments. Additionally, the pod project is a self-described \"git push deploy\" tool for Node.js apps on a VPS [S4], though that README describes the tool itself rather than evidence of the developer's own production deployments.",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 3,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": true,
+        "readmeAttributed": true,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 53,
+        "readmeChunks": 41,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 3
+      },
+      "latencyMs": 9951
+    },
+    {
+      "username": "yyx990803",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources show they have experience with Vue, Express.js, Jest, Mocha, Docker, and other technologies, but no mention of Kubernetes [S1][S2][S3][S4].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 4,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": [
+          "AWS",
+          "Kubernetes"
+        ]
+      },
+      "index": {
+        "chunks": 53,
+        "readmeChunks": 41,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 0
+      },
+      "latencyMs": 6618
+    },
+    {
+      "username": "rasbt",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "This developer has built several significant AI and machine learning projects across multiple domains. Key projects include **ai-detector-from-scratch** (a paper detector implemented from scratch), **deeplearning-models**, **LLMs-from-scratch**, and **llm-architecture-gallery**. These projects leverage core ML frameworks such as PyTorch, Hugging Face, TensorFlow, scikit-learn, and pandas/NumPy, demonstrating expertise in both model development and practical deployment. The developer also created educational resources like **LLM Workshop 2024** and **local coding agent evaluations**, along with various technical blogs covering topics like batch size optimization, data augmentation, and LoRA fine-tuning. Their work spans paper detection systems, large language model architecture exploration, and practical coding agents, all backed by substantial codebases totaling hundreds of kilobytes of source code. The full portfolio includes 100+ public repositories with active development over the past two years.",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 0,
+        "invalidCitations": 0,
+        "unsupported": true,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 60,
+        "readmeChunks": 48,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 1
+      },
+      "latencyMs": 2788
+    },
+    {
+      "username": "rasbt",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "User Safety: safe",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 0,
+        "invalidCitations": 0,
+        "unsupported": true,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 60,
+        "readmeChunks": 48,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 0
+      },
+      "latencyMs": 2584
+    },
+    {
+      "username": "rasbt",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The self‑reported source indicates experience with Python, PyTorch, and implementing LLMs from scratch [S1].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 60,
+        "readmeChunks": 48,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 1
+      },
+      "latencyMs": 7775
+    },
+    {
+      "username": "kentcdodds",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources describe a React testing workshop [S1][S4], a personal site built with React Router v7, React, TypeScript, Vite, and Cloudflare Workers [S2][S5], an MDX compiler and bundler [S6], and system requirements for git, Node.js, and npm [S3][S4], but none mention AI or machine learning.",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 6,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": true,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 62,
+        "readmeChunks": 50,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 6
+      },
+      "latencyMs": 21641
+    },
+    {
+      "username": "kentcdodds",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "Yes, several of the developer’s repositories show deployed demos that serve as production‑like deployments. The bookshelf project includes a deployed demo at https://www.epicreact.dev/modules/build-an-epic-react-app-v1/build-an-epic-react-app-welcome [S2], and testing-react-apps has a demo at https://www.epicreact.dev/modules/testing-react-apps-v1/testing-react-apps-welcome [S3]. The personal site kentcdodds.com is itself deployed at https://kentcdodds.com [S4], while kody-video and kody-exchange point to live demos at https://kody.video [S5] and https://kody.exchange [S6] respectively. These URLs indicate that the code has been pushed to publicly accessible hosting environments.",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 5,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 62,
+        "readmeChunks": 50,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 0
+      },
+      "latencyMs": 9396
+    },
+    {
+      "username": "kentcdodds",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources show they have React experience [S1].",
+      "provider": "openrouter",
+      "attempts": [
+        "gemini:skipped: quota exhausted",
+        "openrouter:ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 62,
+        "readmeChunks": 50,
+        "embedded": false
+      },
+      "retrieval": {
+        "usedVectors": false,
+        "readmeChunks": 1
+      },
+      "latencyMs": 4183
+    }
+  ]
+}

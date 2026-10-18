@@ -51,7 +51,7 @@ describe("provider streams", () => {
     expect(chunks).toEqual([
       { type: "text", text: "Hello " },
       { type: "text", text: "world" },
-      { type: "usage", usage: { inputTokens: 12, outputTokens: 3 } },
+      { type: "usage", usage: { inputTokens: 12, outputTokens: 3 }, model: "gemini-2.5-flash" },
     ]);
   });
 
@@ -62,7 +62,7 @@ describe("provider streams", () => {
         new Response(
           streamOf(
             ': OPENROUTER PROCESSING\n\n',
-            'data: {"choices":[{"delta":{"content":"Hi"}}]}\n\n',
+            'data: {"model":"google/gemma-4-31b-it:free","choices":[{"delta":{"content":"Hi"}}]}\n\n',
             'data: {"choices":[{"delta":{}}],"usage":{"prompt_tokens":5,"completion_tokens":1}}\n\n',
             "data: [DONE]\n\n",
           ),
@@ -72,7 +72,8 @@ describe("provider streams", () => {
     const chunks = await collect(createOpenRouterProvider("key", "m").stream({ system: "s", user: "u", signal: AbortSignal.timeout(1_000) }));
     expect(chunks).toEqual([
       { type: "text", text: "Hi" },
-      { type: "usage", usage: { inputTokens: 5, outputTokens: 1 } },
+      // OpenRouter reports which model in the fallback list answered.
+      { type: "usage", usage: { inputTokens: 5, outputTokens: 1 }, model: "google/gemma-4-31b-it:free" },
     ]);
   });
 

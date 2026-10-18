@@ -75,7 +75,7 @@ export function createGeminiProvider(apiKey: string, model: string): LlmProvider
         if (payload.usageMetadata) usage = payload.usageMetadata;
       }
       if (!produced) throw new ProviderError("Gemini returned an empty stream", false);
-      yield { type: "usage", usage: { inputTokens: usage?.promptTokenCount, outputTokens: usage?.candidatesTokenCount } };
+      yield { type: "usage", usage: { inputTokens: usage?.promptTokenCount, outputTokens: usage?.candidatesTokenCount }, model };
     },
   };
 }

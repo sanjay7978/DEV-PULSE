@@ -16,6 +16,7 @@ npm run test:e2e     # Playwright against the production build (npm run build fi
 npm run screenshots  # regenerate docs/screenshots (after npm run build)
 npm run eval         # AI insights eval against real profiles (needs GITHUB_TOKEN + an LLM key)
 npm run ai:status    # provider chain + remaining free AI quota (OpenRouter key info; -- --gemini spends 1 Gemini request)
+npm run eval:chat    # profile chat (RAG) eval; needs GEMINI_API_KEY for embeddings (answers come from Gemini, then OpenRouter) and a LOCAL pgvector Postgres (EVAL_DATABASE_URL, refuses remote hosts)
 npm run demo:generate  # regenerate the landing-page sample report
 npm run db:migrate   # prisma migrate dev (creates + applies migrations)
 npm run db:deploy    # prisma migrate deploy (production)

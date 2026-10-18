@@ -230,13 +230,42 @@ Five capped categories sum to 100. Each category is a set of signals; each signa
 
 Eight well-known profiles is a small sample; the filter's behavior on bad output is verified by unit tests with deliberately hallucinated input.
 
+**Profile chat eval.** `npm run eval:chat` asks the same 8 profiles three fixed questions through the real RAG pipeline ("What has this person built with AI or machine learning?", "Is there evidence of production deployments?", "Do they have Kubernetes experience?") and reports:
+- answers that cite at least one source, and invalid citations caught
+- unsupported answers (claims with no citation)
+- README-based answers that attribute the claim to the developer
+- honest "no evidence" replies when the profile has no code evidence for the technology asked about
+- latency
+
+It needs a local Postgres with pgvector (it refuses to write to a remote database) and a Gemini key for embeddings; answers use Gemini and then OpenRouter, like the app. Latest run (see [`eval/results/chat-2026-10-18T19-07-34-456Z.md`](./eval/results/chat-2026-10-18T19-07-34-456Z.md)): a **worst case**. Gemini's free daily quota was used up, so every answer came from the free OpenRouter fallback (`nemotron-3-super`), and Gemini embeddings were rate-limited, so retrieval ran on full-text search only.
+
+| Metric | Result |
+|---|---|
+| Questions answered | 22/24 (2 timed out on the free model) |
+| Invalid citations (sources that weren't provided) | 0 |
+| Answers that cite at least one source | 20/22 |
+| Uncited answers flagged as unsupported | 1/22¹ |
+| Honest "no evidence" when the profile lacks the technology | 7/8² |
+| README-based statements attributed to the developer | 4/10³ |
+| Median answer latency (retrieval + answer) | 7.4 s |
+
+¹ The model cited correctly but in full-width brackets (【S5】). The app now accepts those, so this answer would pass.
+² The eighth answer was also honest ("no code‑level evidence"). The checker missed the wording and now counts it.
+³ The real weakness: after "I couldn't find evidence…", the free model tends to add "The sources show they built X" without saying it comes from a README. The prompt asks for attribution, and the UI still badges every README source as self-reported.
+
+**What the eval has caught so far:**
+- an answer presenting README text as verified (the prompt now requires same-sentence attribution)
+- OpenRouter's free router sending a question to a content-safety classifier, which answered "User Safety: safe" (the default models are now explicit chat models)
+- citations in full-width brackets being ignored
+- three mistakes in its own checker
+
 ## Testing and CI
 
 | Layer | What it covers | Command |
 |---|---|---|
-| Unit (Vitest, 189 tests) | Engine signals and weights, including adversarial profiles (keyword stuffing, empty repos, tutorial clones, forks only); technology detection; role weighting; LLM output validation and the grounding filter with deliberately hallucinated input; JD requirement canonicalization, matching math, and grounding (invented requirements dropped; "Java" isn't grounded by "JavaScript"; prompt injection in a JD changes nothing); next-steps plan; badge rendering and escaping; README chunking, reciprocal-rank fusion, chat prompt isolation and citation checks (an injected README instruction can't produce an unflagged claim); Gemini and OpenRouter SSE parsing and mid-stream fallback; daily-quota detection and provider cooldowns; OpenRouter model-list routing; score diffs across scoring versions; logger | `npm test` |
+| Unit (Vitest, 195 tests) | Engine signals and weights, including adversarial profiles (keyword stuffing, empty repos, tutorial clones, forks only); technology detection; role weighting; LLM output validation and the grounding filter with deliberately hallucinated input; JD requirement canonicalization, matching math, and grounding (invented requirements dropped; "Java" isn't grounded by "JavaScript"; prompt injection in a JD changes nothing); next-steps plan; badge rendering and escaping; README chunking, reciprocal-rank fusion, chat prompt isolation and citation checks (an injected README instruction can't produce an unflagged claim); Gemini and OpenRouter SSE parsing and mid-stream fallback; daily-quota detection and provider cooldowns; OpenRouter model-list routing; chat-eval scoring definitions; score diffs across scoring versions; logger | `npm test` |
 | End-to-end (Playwright, 29 tests) | Production build in Chromium: landing and sample report, theme persistence, auth redirects, public share page (`noindex`), 404, API guards (401, cross-origin 403, POST-only logout, validation, malformed JSON), README badge (content type, edge-cache and CSP headers, placeholder, embed dialog), score history on the share page, and the signed-in flows: analyze, role switch, job-description match, profile chat (offline index and passages fallback), interview questions, history add/remove, deep links, GitHub-outage error state, compare | `npm run build && npm run test:e2e` |
-| AI eval | Real profiles through the real pipeline (see above) | `npm run eval` |
+| AI eval | Real profiles through the real pipeline (see above) | `npm run eval`, `npm run eval:chat` |
 
 The e2e suite needs no Google, GitHub, or LLM access, and production code has **no test-only branches**. Its global setup migrates a throwaway Postgres, seeds a user, a session (cookie token + stored hash, exactly what the OAuth callback creates), and two cached reports. A signed-in browser then exercises the real routes; analyses are served from the cache, and every external key is blanked, so a cache miss produces the real "service unavailable" path instead of a network call. The setup refuses to reset a database that isn't local.
 
@@ -325,7 +354,7 @@ Every variable is documented in [`.env.example`](./.env.example).
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | no | Primary LLM (free tier works) |
 | `GEMINI_EMBEDDING_MODEL` | no | Embeddings for "Ask this profile" (default `gemini-embedding-001`, 768-d); without a Gemini key, retrieval is full-text only |
 | `OPENROUTER_API_KEY` | recommended | Fallback LLM, free with a free account. Takes over when Gemini's free quota (20 requests/day per model) is used up |
-| `OPENROUTER_MODEL` | no | One model or a comma-separated fallback list; default `google/gemma-4-31b-it:free,nvidia/nemotron-3-super-120b-a12b:free,openrouter/free` |
+| `OPENROUTER_MODEL` | no | One model or a comma-separated fallback list; default `google/gemma-4-31b-it:free,nvidia/nemotron-3-super-120b-a12b:free,google/gemma-4-26b-a4b-it:free` |
 | `RATE_LIMIT_USER_PER_HOUR`, `RATE_LIMIT_IP_PER_HOUR`, `AI_DAILY_CALL_LIMIT` | no | Limits (defaults 10 / 20 / 200) |
 | `ANALYSIS_CACHE_TTL_HOURS` | no | Cache lifetime (default 24) |
 
@@ -342,6 +371,7 @@ With no LLM key configured, the app still works and produces rule-based insights
 | `npm run screenshots` | Regenerate the README screenshots (after `npm run build`) |
 | `npm run eval` | AI insights eval against real profiles (needs GitHub + LLM keys) |
 | `npm run ai:status` | Which AI providers are configured and how much free quota is left (`-- --gemini` also checks Gemini, using one request) |
+| `npm run eval:chat` | Profile chat (RAG) eval against real profiles (needs GitHub + Gemini keys (Gemini for embeddings; answers fall back to OpenRouter) and a local pgvector Postgres) |
 | `npm run demo:generate` | Regenerate the landing-page sample report (`-- <username>` to pick another) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint, zero warnings allowed |

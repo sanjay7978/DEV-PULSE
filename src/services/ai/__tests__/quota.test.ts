@@ -124,7 +124,8 @@ describe("provider cooldowns", () => {
 describe("OpenRouter model list", () => {
   it("parses, trims, deduplicates, and caps at three", () => {
     expect(parseModelList(" a:free , b:free,a:free,,c,d ")).toEqual(["a:free", "b:free", "c"]);
-    expect(parseModelList(DEFAULT_OPENROUTER_MODELS).every((model) => model.endsWith(":free") || model === "openrouter/free")).toBe(true);
+    // Only explicit free chat models: a router can pick a non-chat model.
+    expect(parseModelList(DEFAULT_OPENROUTER_MODELS).every((model) => model.endsWith(":free"))).toBe(true);
   });
 
   it("sends OpenRouter's models array for a list and a single model otherwise", async () => {
