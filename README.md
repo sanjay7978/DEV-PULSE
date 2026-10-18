@@ -237,13 +237,13 @@ Eight well-known profiles is a small sample; the filter's behavior on bad output
 - honest "no evidence" replies when the profile has no code evidence for the technology asked about
 - latency
 
-It needs a local Postgres with pgvector (it refuses to write to a remote database) and a Gemini key. Its first run already paid for itself: it caught an answer that described a project from its README as if it were verified, which led to a stricter attribution rule in the prompt.
+It needs a local Postgres with pgvector (it refuses to write to a remote database) and a Gemini key for embeddings; answers use Gemini and then OpenRouter, like the app. Its first run already paid for itself: it caught an answer that described a project from its README as if it were verified, which led to a stricter attribution rule in the prompt.
 
 ## Testing and CI
 
 | Layer | What it covers | Command |
 |---|---|---|
-| Unit (Vitest, 184 tests) | Engine signals and weights, including adversarial profiles (keyword stuffing, empty repos, tutorial clones, forks only); technology detection; role weighting; LLM output validation and the grounding filter with deliberately hallucinated input; JD requirement canonicalization, matching math, and grounding (invented requirements dropped; "Java" isn't grounded by "JavaScript"; prompt injection in a JD changes nothing); next-steps plan; badge rendering and escaping; README chunking, reciprocal-rank fusion, chat prompt isolation and citation checks (an injected README instruction can't produce an unflagged claim); Gemini and OpenRouter SSE parsing and mid-stream fallback; score diffs across scoring versions; logger | `npm test` |
+| Unit (Vitest, 194 tests) | Engine signals and weights, including adversarial profiles (keyword stuffing, empty repos, tutorial clones, forks only); technology detection; role weighting; LLM output validation and the grounding filter with deliberately hallucinated input; JD requirement canonicalization, matching math, and grounding (invented requirements dropped; "Java" isn't grounded by "JavaScript"; prompt injection in a JD changes nothing); next-steps plan; badge rendering and escaping; README chunking, reciprocal-rank fusion, chat prompt isolation and citation checks (an injected README instruction can't produce an unflagged claim); Gemini and OpenRouter SSE parsing and mid-stream fallback; daily-quota detection and provider cooldowns; OpenRouter model-list routing; chat-eval scoring definitions; score diffs across scoring versions; logger | `npm test` |
 | End-to-end (Playwright, 29 tests) | Production build in Chromium: landing and sample report, theme persistence, auth redirects, public share page (`noindex`), 404, API guards (401, cross-origin 403, POST-only logout, validation, malformed JSON), README badge (content type, edge-cache and CSP headers, placeholder, embed dialog), score history on the share page, and the signed-in flows: analyze, role switch, job-description match, profile chat (offline index and passages fallback), interview questions, history add/remove, deep links, GitHub-outage error state, compare | `npm run build && npm run test:e2e` |
 | AI eval | Real profiles through the real pipeline (see above) | `npm run eval`, `npm run eval:chat` |
 
@@ -283,6 +283,8 @@ Failures are logged with a code (`analysis_failed`, `github_detail_batch_retry`,
 **Cache keyed by scoring version.** Analyses are cached per `(username, SCORING_VERSION)`, and the version is stamped on every report. Changing the engine bumps the version, so old results are never served as if they came from new rules, and share links show which version produced them. AI results live 24 h; rule-based fallbacks only 1 h, so an LLM outage doesn't pin a worse report.
 
 **Streaming progress over NDJSON.** An analysis takes 5–20 s. The route streams real stage events (`fetching → detecting → scoring → insights`) followed by the result, which needs nothing beyond `fetch` and a `ReadableStream`: no WebSockets, and it fits Vercel's 60 s function limit. Errors before the stream starts are ordinary JSON responses with status codes.
+
+**Free-tier AI quotas are a design constraint.** Gemini's free tier allows 20 text requests per day per model, shared by insights, chat, interview questions and job-match extraction. A 429 that reports a *daily* quota (Gemini's `QuotaFailure`/`RetryInfo`, OpenRouter's per-day limit) is treated as non-retryable and puts that provider in a cooldown until it resets, so later requests go straight to OpenRouter's free models instead of spending two failing calls first. OpenRouter gets a list of free models and fails over between them server-side. When everything is exhausted, features fall back to their rule-based versions. `npm run ai:status` shows what's left.
 
 **Graceful degradation everywhere.** No LLM key, an exhausted daily cap, or a provider outage still produces a complete report with rule-based insights (labelled as such). A GitHub timeout on commit history retries without it. A missing env var only disables the feature that needs it.
 
@@ -331,7 +333,8 @@ Every variable is documented in [`.env.example`](./.env.example).
 | `GITHUB_TOKEN` | yes | The GraphQL API requires a token. A fine-grained PAT with public read-only access is enough |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | no | Primary LLM (free tier works) |
 | `GEMINI_EMBEDDING_MODEL` | no | Embeddings for "Ask this profile" (default `gemini-embedding-001`, 768-d); without a Gemini key, retrieval is full-text only |
-| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | no | Fallback LLM (free models available) |
+| `OPENROUTER_API_KEY` | recommended | Fallback LLM, free with a free account. Takes over when Gemini's free quota (20 requests/day per model) is used up |
+| `OPENROUTER_MODEL` | no | One model or a comma-separated fallback list; default `google/gemma-4-31b-it:free,nvidia/nemotron-3-super-120b-a12b:free,openrouter/free` |
 | `RATE_LIMIT_USER_PER_HOUR`, `RATE_LIMIT_IP_PER_HOUR`, `AI_DAILY_CALL_LIMIT` | no | Limits (defaults 10 / 20 / 200) |
 | `ANALYSIS_CACHE_TTL_HOURS` | no | Cache lifetime (default 24) |
 
@@ -347,7 +350,8 @@ With no LLM key configured, the app still works and produces rule-based insights
 | `npm run test:e2e` | Playwright e2e tests against the production build (run `npm run build` first; needs local Postgres) |
 | `npm run screenshots` | Regenerate the README screenshots (after `npm run build`) |
 | `npm run eval` | AI insights eval against real profiles (needs GitHub + LLM keys) |
-| `npm run eval:chat` | Profile chat (RAG) eval against real profiles (needs GitHub + Gemini keys and a local pgvector Postgres) |
+| `npm run ai:status` | Which AI providers are configured and how much free quota is left (`-- --gemini` also checks Gemini, using one request) |
+| `npm run eval:chat` | Profile chat (RAG) eval against real profiles (needs GitHub + Gemini keys (Gemini for embeddings; answers fall back to OpenRouter) and a local pgvector Postgres) |
 | `npm run demo:generate` | Regenerate the landing-page sample report (`-- <username>` to pick another) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint, zero warnings allowed |

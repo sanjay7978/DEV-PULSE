@@ -15,7 +15,8 @@ npm test             # vitest run (unit tests, no network)
 npm run test:e2e     # Playwright against the production build (npm run build first; local Postgres on :55432 or E2E_DATABASE_URL)
 npm run screenshots  # regenerate docs/screenshots (after npm run build)
 npm run eval         # AI insights eval against real profiles (needs GITHUB_TOKEN + an LLM key)
-npm run eval:chat    # profile chat (RAG) eval; needs GEMINI_API_KEY and a LOCAL pgvector Postgres (EVAL_DATABASE_URL, refuses remote hosts)
+npm run ai:status    # provider chain + remaining free AI quota (OpenRouter key info; -- --gemini spends 1 Gemini request)
+npm run eval:chat    # profile chat (RAG) eval; needs GEMINI_API_KEY for embeddings (answers come from Gemini, then OpenRouter) and a LOCAL pgvector Postgres (EVAL_DATABASE_URL, refuses remote hosts)
 npm run demo:generate  # regenerate the landing-page sample report
 npm run db:migrate   # prisma migrate dev (creates + applies migrations)
 npm run db:deploy    # prisma migrate deploy (production)
@@ -42,6 +43,7 @@ Run typecheck, lint, test, and build before every commit.
 - `src/lib/logger.ts`: dependency-free JSON logger. Wrap route handlers in `withRequestLogging("<route>", async (request, log) => …)` (request id, `X-Request-Id`, status + latency line) and log through `log`/`logger` with snake_case event names and flat fields, never `console.*` on the server. Never log tokens, cookies, emails, or IPs.
 - Tests: unit tests in `__tests__` next to the code (Vitest). E2E in `e2e/` (Playwright): `global-setup.ts` migrates a local Postgres, seeds a user + session + cached reports, and writes the cookie to `e2e/.auth/user.json`; the web server runs with every external key blanked, so tests never hit the network. Don't add test-only branches to production code; seed data instead. CI (`.github/workflows/ci.yml`) runs typecheck, lint, unit, build, and e2e on Node 22.
 - `src/lib/errors.ts` + `src/lib/api.ts`: `AppError` (user-safe message, `ErrorCode`, status) and `errorResponse()` / `jsonError()`. Unknown errors are logged, never echoed.
+- AI quotas: Gemini free tier = 20 text requests/day per model. `providerFetch` (`src/services/ai/types.ts`) turns a daily-quota 429 into a non-retryable `ProviderError` with `cooldownMs`; `runWithFallback`/`streamWithFallback` skip providers in cooldown (per-instance memory). `OPENROUTER_MODEL` is a comma-separated list sent as OpenRouter's `models` array; free model ids change, so check `https://openrouter.ai/api/v1/models` when the fallback starts returning 404s.
 - `src/services/ai/`: `LlmProvider` interface, `gemini.ts`, `openrouter.ts`, `prompt.ts` (system prompt + trusted facts + sanitized `<untrusted_profile_data>` block), `schema.ts` (zod output validation; strengths are `{ claim, repos[] }`), `grounding.ts` (drops strengths citing invalid repos or undetected tech, removes ungrounded sentences), `rules.ts` (deterministic fallback), `index.ts` (fallback chain with a 25 s budget).
 
 ## Conventions

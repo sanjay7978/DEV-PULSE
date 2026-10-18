@@ -17,7 +17,8 @@
     "demo:generate": "tsx --tsconfig tsconfig.json scripts/generate-demo.mts",
     "test:e2e": "playwright test",
     "screenshots": "SCREENSHOTS=1 playwright test e2e/screenshots.spec.ts",
-    "eval:chat": "tsx --tsconfig tsconfig.json scripts/eval-chat.mts"
+    "eval:chat": "tsx --tsconfig tsconfig.json scripts/eval-chat.mts",
+    "ai:status": "tsx --tsconfig tsconfig.json scripts/ai-status.mts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

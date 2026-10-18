@@ -30,6 +30,37 @@ const MIN_ATTEMPT_MS = 3_000;
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Providers whose quota is used up, until when. Module state, so it lives
+ * per server instance: enough to stop every request from spending two doomed
+ * calls (and a second of latency) on an exhausted daily quota.
+ */
+const cooldowns = new Map<LlmProvider["name"], number>();
+
+export function isCoolingDown(provider: LlmProvider["name"], now = Date.now()): boolean {
+  const until = cooldowns.get(provider);
+  if (until === undefined) return false;
+  if (until <= now) {
+    cooldowns.delete(provider);
+    return false;
+  }
+  return true;
+}
+
+function noteFailure(provider: LlmProvider["name"], error: unknown, now = Date.now()) {
+  if (error instanceof ProviderError && error.cooldownMs) cooldowns.set(provider, now + error.cooldownMs);
+}
+
+/** Snapshot for logs and `npm run ai:status`: provider → ISO time it becomes available again. */
+export function providerCooldowns(now = Date.now()): Record<string, string> {
+  return Object.fromEntries([...cooldowns.entries()].filter(([, until]) => until > now).map(([name, until]) => [name, new Date(until).toISOString()]));
+}
+
+/** Test hook. */
+export function resetProviderCooldowns(): void {
+  cooldowns.clear();
+}
+
 export function configuredProviders(): LlmProvider[] {
   const env = getAiEnv();
   const providers: LlmProvider[] = [];
@@ -50,6 +81,10 @@ export async function runWithFallback<T>(options: {
   const deadline = Date.now() + options.budgetMs;
 
   for (const provider of options.providers) {
+    if (isCoolingDown(provider.name)) {
+      options.attempts.push({ provider: provider.name, ok: false, latencyMs: 0, error: "skipped: quota exhausted" });
+      continue;
+    }
     for (let attempt = 0; attempt < 2; attempt++) {
       const remaining = deadline - Date.now();
       if (remaining < MIN_ATTEMPT_MS) return null;
@@ -74,6 +109,7 @@ export async function runWithFallback<T>(options: {
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         options.attempts.push({ provider: provider.name, ok: false, latencyMs: Date.now() - started, error: message });
+        noteFailure(provider.name, error);
 
         const retryable = error instanceof ProviderError && error.retryable;
         if (!retryable || attempt === 1) break;
@@ -109,6 +145,10 @@ export async function streamWithFallback(options: {
   const deadline = Date.now() + options.budgetMs;
 
   for (const provider of options.providers) {
+    if (isCoolingDown(provider.name)) {
+      options.attempts.push({ provider: provider.name, ok: false, latencyMs: 0, error: "skipped: quota exhausted" });
+      continue;
+    }
     for (let attempt = 0; attempt < 2; attempt++) {
       const remaining = deadline - Date.now();
       if (remaining < MIN_ATTEMPT_MS) return null;
@@ -130,6 +170,7 @@ export async function streamWithFallback(options: {
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         options.attempts.push({ provider: provider.name, ok: false, latencyMs: Date.now() - started, error: message });
+        noteFailure(provider.name, error);
         if (text) {
           // Partial output from a failed stream must not be shown as an answer.
           options.onReset();

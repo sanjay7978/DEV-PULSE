@@ -47,10 +47,59 @@ export class ProviderError extends Error {
     message: string,
     public readonly retryable: boolean,
     public readonly status?: number,
+    /** Set when the provider's quota is used up for a while (e.g. a daily limit): skip it until then. */
+    public readonly cooldownMs?: number,
   ) {
     super(message);
     this.name = "ProviderError";
   }
+}
+
+/** A 429 with a retry delay longer than this is a quota, not a burst: don't retry, cool down. */
+const LONG_RETRY_MS = 60_000;
+/** Cooldown when a daily limit is reported without a reset time. */
+const DEFAULT_DAILY_COOLDOWN_MS = 60 * 60 * 1_000;
+
+interface QuotaErrorBody {
+  error?: {
+    message?: string;
+    details?: Array<{ retryDelay?: string; violations?: Array<{ quotaId?: string }> }>;
+  };
+}
+
+/**
+ * Reads a 429 to tell a short burst limit (retry once) from an exhausted
+ * quota (skip this provider until it resets). Understands Gemini's
+ * QuotaFailure/RetryInfo details and OpenRouter's per-day message and
+ * X-RateLimit-Reset header. Returns the cooldown in ms, or undefined for a
+ * short, retryable limit. The body is parsed, never logged.
+ */
+export function quotaCooldownMs(body: string, headers: Headers, now = Date.now()): number | undefined {
+  let parsed: QuotaErrorBody = {};
+  try {
+    parsed = JSON.parse(body) as QuotaErrorBody;
+  } catch {
+    // Not JSON: fall through to headers.
+  }
+  const details = parsed.error?.details ?? [];
+  const daily =
+    details.some((detail) => detail.violations?.some((violation) => /PerDay/i.test(violation.quotaId ?? ""))) ||
+    /per[- ]day/i.test(parsed.error?.message ?? "");
+
+  const delays: number[] = [];
+  for (const detail of details) {
+    const match = /^(\d+(?:\.\d+)?)s$/.exec(detail.retryDelay ?? "");
+    if (match) delays.push(Number(match[1]) * 1_000);
+  }
+  const retryAfter = Number(headers.get("retry-after"));
+  if (Number.isFinite(retryAfter) && retryAfter > 0) delays.push(retryAfter * 1_000);
+  const reset = Number(headers.get("x-ratelimit-reset"));
+  // OpenRouter sends an epoch timestamp in milliseconds.
+  if (Number.isFinite(reset) && reset > now) delays.push(reset - now);
+
+  const delay = delays.length > 0 ? Math.max(...delays) : undefined;
+  if (daily) return Math.max(delay ?? DEFAULT_DAILY_COOLDOWN_MS, LONG_RETRY_MS);
+  return delay !== undefined && delay > LONG_RETRY_MS ? delay : undefined;
 }
 
 /** Parses a provider's JSON body; a truncated or non-JSON body is a retryable failure. */
@@ -71,8 +120,14 @@ export async function providerFetch(url: string, init: RequestInit, provider: st
     throw new ProviderError(`${provider} ${timedOut ? "timed out" : "unreachable"}`, true);
   }
   if (!response.ok) {
-    // Drain the body without echoing it: provider error bodies can contain request details.
-    await response.text().catch(() => undefined);
+    // Read the body only to classify the error; never echo it, since provider error bodies can contain request details.
+    const body = await response.text().catch(() => "");
+    if (response.status === 429) {
+      const cooldownMs = quotaCooldownMs(body, response.headers);
+      if (cooldownMs !== undefined) {
+        throw new ProviderError(`${provider} quota exhausted (HTTP 429)`, false, 429, cooldownMs);
+      }
+    }
     const retryable = response.status === 429 || response.status >= 500;
     throw new ProviderError(`${provider} returned HTTP ${response.status}`, retryable, response.status);
   }
