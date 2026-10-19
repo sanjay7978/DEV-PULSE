@@ -82,11 +82,15 @@ export async function runWithFallback<T>(options: {
 }): Promise<FallbackResult<T> | null> {
   const deadline = Date.now() + options.budgetMs;
 
-  for (const provider of options.providers) {
-    if (isCoolingDown(provider.name)) {
-      options.attempts.push({ provider: provider.name, ok: false, latencyMs: 0, error: "skipped: quota exhausted" });
-      continue;
-    }
+  const available = options.providers.filter((provider) => {
+    if (!isCoolingDown(provider.name)) return true;
+    options.attempts.push({ provider: provider.name, ok: false, latencyMs: 0, error: "skipped: quota exhausted" });
+    return false;
+  });
+
+  for (const [index, provider] of available.entries()) {
+    // The per-attempt cap only exists to leave time for the next provider; the last one may use the whole budget.
+    const last = index === available.length - 1;
     for (let attempt = 0; attempt < 2; attempt++) {
       const remaining = deadline - Date.now();
       if (remaining < MIN_ATTEMPT_MS) return null;
@@ -97,7 +101,7 @@ export async function runWithFallback<T>(options: {
           system: options.system,
           user: options.user,
           responseSchema: options.responseSchema,
-          signal: AbortSignal.timeout(Math.min(MAX_ATTEMPT_MS, remaining)),
+          signal: AbortSignal.timeout(last ? remaining : Math.min(MAX_ATTEMPT_MS, remaining)),
         });
         const value = options.parse(response.text);
         options.attempts.push({

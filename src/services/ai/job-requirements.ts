@@ -16,7 +16,8 @@ import type { LlmProvider } from "./types";
 export const EXTRACTOR_VERSION = "2026.10.1";
 
 const MAX_REQUIREMENTS = 25;
-const BUDGET_MS = 20_000;
+/** Leaves the OpenRouter fallback room for a slow free model; the route allows 60 s. */
+const BUDGET_MS = 30_000;
 
 export const JOB_REQUIREMENTS_SYSTEM_PROMPT = `You extract hiring requirements from a job description for DevPulse, a tool that checks them against a developer's public GitHub evidence.
 

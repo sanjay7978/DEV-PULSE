@@ -102,11 +102,19 @@ export function quotaCooldownMs(body: string, headers: Headers, now = Date.now()
   return delay !== undefined && delay > LONG_RETRY_MS ? delay : undefined;
 }
 
-/** Parses a provider's JSON body; a truncated or non-JSON body is a retryable failure. */
+const isAbort = (error: unknown) => error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+
+/**
+ * Parses a provider's JSON body; a truncated or non-JSON body is a retryable
+ * failure. The request's signal also covers the body, and OpenRouter sends
+ * headers right away and the body only when the model is done, so an abort
+ * here is a timeout, not a malformed body.
+ */
 export async function readJson<T>(response: Response, provider: string): Promise<T> {
   try {
     return (await response.json()) as T;
-  } catch {
+  } catch (error) {
+    if (isAbort(error)) throw new ProviderError(`${provider} timed out`, true);
     throw new ProviderError(`${provider} returned a malformed response body`, true);
   }
 }
@@ -116,8 +124,7 @@ export async function providerFetch(url: string, init: RequestInit, provider: st
   try {
     response = await fetch(url, init);
   } catch (error) {
-    const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
-    throw new ProviderError(`${provider} ${timedOut ? "timed out" : "unreachable"}`, true);
+    throw new ProviderError(`${provider} ${isAbort(error) ? "timed out" : "unreachable"}`, true);
   }
   if (!response.ok) {
     // Read the body only to classify the error; never echo it, since provider error bodies can contain request details.
