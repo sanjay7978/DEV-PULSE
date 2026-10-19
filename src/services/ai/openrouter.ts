@@ -49,7 +49,11 @@ export function createOpenRouterProvider(apiKey: string, models: string | string
           body: JSON.stringify({
             ...routing,
             temperature: 0.2,
-            response_format: { type: "json_object" },
+            // No JSON mode, and no reasoning: the free models in the default list reason for 25-115 s
+            // before answering in JSON mode, and with reasoning off JSON mode garbles the keys. With
+            // both off they return valid JSON in about 10-20 s; every caller's parser already
+            // extracts the object from fenced or chatty output and validates it with zod.
+            reasoning: { enabled: false },
             messages: [
               { role: "system", content: system },
               { role: "user", content: user },

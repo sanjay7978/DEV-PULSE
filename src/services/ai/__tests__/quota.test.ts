@@ -151,6 +151,40 @@ describe("provider cooldowns", () => {
   });
 });
 
+describe("per-attempt budget", () => {
+  const timeouts = () => {
+    const spy = vi.spyOn(AbortSignal, "timeout");
+    return () => {
+      const values = spy.mock.calls.map(([ms]) => ms);
+      spy.mockRestore();
+      return values;
+    };
+  };
+
+  it("caps an attempt that has a provider after it, so the next one still gets time", async () => {
+    const read = timeouts();
+    const gemini = fakeProvider("gemini", () => new ProviderError("bad", false));
+    const openrouter = fakeProvider("openrouter", () => "answer");
+    await runWithFallback({ system: "s", user: "u", parse: (text) => text, providers: [gemini, openrouter], budgetMs: 30_000, attempts: [] });
+    const [first, second] = read();
+    expect(first).toBe(20_000);
+    expect(second).toBeGreaterThan(29_000);
+  });
+
+  it("gives the last available provider the whole remaining budget when the first is in cooldown", async () => {
+    const gemini = fakeProvider("gemini", exhausted);
+    const openrouter = fakeProvider("openrouter", () => "answer");
+    await runWithFallback({ system: "s", user: "u", parse: (text) => text, providers: [gemini, openrouter], budgetMs: 30_000, attempts: [] });
+
+    const read = timeouts();
+    const attempts: AttemptLog[] = [];
+    expect(await runWithFallback({ system: "s", user: "u", parse: (text) => text, providers: [gemini, openrouter], budgetMs: 30_000, attempts })).toMatchObject({ provider: "openrouter" });
+    const [only] = read();
+    expect(only).toBeGreaterThan(29_000);
+    expect(attempts.map((attempt) => attempt.provider)).toEqual(["gemini", "openrouter"]);
+  });
+});
+
 describe("OpenRouter model list", () => {
   it("parses, trims, deduplicates, and caps at three", () => {
     expect(parseModelList(" a:free , b:free,a:free,,c,d ")).toEqual(["a:free", "b:free", "c"]);
@@ -169,7 +203,9 @@ describe("OpenRouter model list", () => {
     );
     const listed = await createOpenRouterProvider("key", "a:free,b:free").generate({ system: "s", user: "u", signal: AbortSignal.timeout(1_000) });
     await createOpenRouterProvider("key", "a:free").generate({ system: "s", user: "u", signal: AbortSignal.timeout(1_000) });
-    expect(bodies[0]).toMatchObject({ models: ["a:free", "b:free"], response_format: { type: "json_object" } });
+    expect(bodies[0]).toMatchObject({ models: ["a:free", "b:free"], reasoning: { enabled: false } });
+    // JSON mode makes the free models slow or garbled; the callers parse the JSON themselves.
+    expect(bodies[0]).not.toHaveProperty("response_format");
     expect(bodies[0]).not.toHaveProperty("model");
     expect(bodies[1]).toMatchObject({ model: "a:free" });
     expect(bodies[1]).not.toHaveProperty("models");
