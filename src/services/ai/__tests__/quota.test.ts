@@ -59,6 +59,36 @@ describe("providerFetch", () => {
   });
 });
 
+/** A response whose headers arrive at once but whose body never finishes, like OpenRouter while the model is still working. */
+function stalledBody(signal: AbortSignal) {
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode("\n"));
+      signal.addEventListener("abort", () => controller.error(signal.reason));
+    },
+  });
+  return new Response(body, { status: 200, headers: { "Content-Type": "application/json" } });
+}
+
+describe("readJson", () => {
+  it("reports an abort while reading the body as a retryable timeout, not a malformed body", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => stalledBody(init.signal!)));
+    const error = await createOpenRouterProvider("key", "a:free")
+      .generate({ system: "s", user: "u", signal: AbortSignal.timeout(20) })
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ProviderError);
+    expect(error).toMatchObject({ message: "OpenRouter timed out", retryable: true });
+  });
+
+  it("still reports a truncated body as malformed", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response('{"choices": [', { status: 200 })));
+    await expect(createOpenRouterProvider("key", "a:free").generate({ system: "s", user: "u", signal: AbortSignal.timeout(1_000) })).rejects.toMatchObject({
+      message: "OpenRouter returned a malformed response body",
+      retryable: true,
+    });
+  });
+});
+
 function fakeProvider(name: LlmProvider["name"], behaviour: () => string | Error) {
   const provider = {
     name,
