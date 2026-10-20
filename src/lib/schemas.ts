@@ -15,7 +15,13 @@ export const githubUsernameSchema = z
   .regex(/^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i, "Invalid GitHub username")
   .refine((value) => !value.includes("--"), "Invalid GitHub username");
 
-export const analyzeRequestSchema = z.object({ username: githubUsernameSchema }).strict();
+export const analyzeRequestSchema = z
+  .object({
+    username: githubUsernameSchema,
+    /** "rules" skips AI insights (shortlists rank without them to save the free AI quota). */
+    insights: z.enum(["ai", "rules"]).default("ai"),
+  })
+  .strict();
 
 const technologyListSchema = z.array(z.string());
 

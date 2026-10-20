@@ -31,7 +31,7 @@ export const POST = withRequestLogging("analyze", async (request, log) => {
     } catch {
       throw new AppError("Request body must be valid JSON", 400, "INVALID_JSON");
     }
-    const { username } = analyzeRequestSchema.parse(body);
+    const { username, insights } = analyzeRequestSchema.parse(body);
 
     // Cache hits cost no GitHub or LLM quota, so they don't count against the limit.
     const cached = await getCachedAnalysis(username);
@@ -56,9 +56,11 @@ export const POST = withRequestLogging("analyze", async (request, log) => {
 
     // A global daily cap keeps LLM usage inside free-tier quotas. Over the cap,
     // the analysis still completes with rule-based insights instead of failing.
-    const aiBudget = await consumeRateLimits([
-      { key: "ai:global:day", limit: limits.AI_DAILY_CALL_LIMIT, windowMs: DAY_MS },
-    ]);
+    // Rules-only requests (shortlists) don't touch the AI budget at all.
+    const aiBudget =
+      insights === "ai"
+        ? await consumeRateLimits([{ key: "ai:global:day", limit: limits.AI_DAILY_CALL_LIMIT, windowMs: DAY_MS }])
+        : { allowed: false };
 
     // Stream progress as NDJSON so the UI can show real stages. Errors after this
     // point arrive as an "error" event, since the 200 status is already sent.
@@ -90,7 +92,8 @@ export const POST = withRequestLogging("analyze", async (request, log) => {
             outputTokens: sum(attempts.map((attempt) => attempt.outputTokens)),
             attempts,
             grounding: run.outcome.grounding,
-            aiBudgetExhausted: !aiBudget.allowed,
+            insightsRequested: insights,
+            aiBudgetExhausted: insights === "ai" && !aiBudget.allowed,
           });
 
           await Promise.all([
