@@ -185,6 +185,9 @@ export const jobMatchRequestSchema = z
   })
   .strict();
 
+/** Requirements only (shortlists match each candidate in the browser with the pure matchJob). */
+export const jobRequirementsRequestSchema = jobMatchRequestSchema.pick({ jobDescription: true }).strict();
+
 export const requirementImportanceSchema = z.enum(["required", "preferred"]);
 export const requirementKindSchema = z.enum(["technology", "language", "practice", "other"]);
 
@@ -193,6 +196,12 @@ export const jobRequirementSchema = z.object({
   name: z.string().trim().min(1).max(80),
   importance: requirementImportanceSchema,
   kind: requirementKindSchema,
+});
+
+export const jobRequirementsResultSchema = z.object({
+  requirements: z.array(jobRequirementSchema),
+  source: insightsSourceSchema,
+  droppedRequirements: z.number(),
 });
 
 export const requirementStatusSchema = z.enum(["demonstrated", "mentioned", "no-evidence", "not-assessable"]);
@@ -314,6 +323,7 @@ export type ProfileChatEvent = z.infer<typeof profileChatEventSchema>;
 export type JobRequirement = z.infer<typeof jobRequirementSchema>;
 export type RequirementMatch = z.infer<typeof requirementMatchSchema>;
 export type JobMatchResult = z.infer<typeof jobMatchResultSchema>;
+export type JobRequirementsResult = z.infer<typeof jobRequirementsResultSchema>;
 export type AnalysisStage = z.infer<typeof analysisStageSchema>;
 export type AnalysisEvent = z.infer<typeof analysisEventSchema>;
 export type AnalyzeRequest = z.infer<typeof analyzeRequestSchema>;
