@@ -285,7 +285,9 @@ export function Shortlister({ initialUsernames = "", initialRole = "general" }: 
             aria-expanded={jobOpen}
             className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-medium"
           >
-            Rank against a job description <span className="text-muted-foreground">(optional)</span>
+            <span>
+              Rank against a job description <span className="font-normal text-muted-foreground">(optional)</span>
+            </span>
             <ChevronDown aria-hidden="true" className={cn("size-4 transition-transform", jobOpen && "rotate-180")} />
           </button>
           {jobOpen && (
