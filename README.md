@@ -33,6 +33,7 @@ Enter a GitHub username and DevPulse produces a recruiter-ready report:
 Anyone can open the landing page and read a full sample report without signing in. Running new analyses requires Google sign-in. Every report gets a **shareable public URL** (`/report/<username>`) with a generated Open Graph preview image; report pages are `noindex`, because they are automated assessments of real people.
 
 **For hiring workflows** (signed in):
+- **Shortlist mode.** Paste up to ten GitHub usernames, optionally with a job description, and get a ranked table: score (or role-weighted score), job fit with required skills and gaps, and top technologies, with a **CSV export**. The JD is read once for the whole shortlist and each candidate is matched in the browser. Shortlist analyses skip AI insights, so ranking ten people costs no AI quota. CSV cells that look like spreadsheet formulas are neutralized, because names and repos are user-written.
 - **Ask this profile (RAG).** Ask "What has this person built with AI?" or "Any production deployments?" and get a streamed answer where every claim links to its source. Sources are of two kinds, labelled for the recruiter:
   - **Code evidence:** facts DevPulse derived from dependencies, config, CI and commits.
   - **README · self-reported:** the developer's own words.
@@ -73,6 +74,10 @@ Anyone can open the landing page and read a full sample report without signing i
 | Ask this profile (real Gemini answer) | Job-description match |
 |---|---|
 | ![Streamed answer with S1–S3 citation chips and source cards labelled code evidence or README self-reported](docs/screenshots/profile-chat.png) | ![Job fit gauge with each requirement's status and evidence repositories](docs/screenshots/job-match.png) |
+
+**Shortlist: candidates ranked against a job**
+
+![Two candidates ranked by job fit with required skills, gaps, and a CSV export button](docs/screenshots/shortlist.png)
 
 | Score history and next steps | README badges |
 |---|---|
@@ -161,6 +166,7 @@ Browser ──► POST /api/analyze          (cache miss → NDJSON stream of st
 | `src/lib/improvement-plan.ts` | "Next steps" derived from score signals with headroom |
 | `src/services/rag/`, `src/services/ai/profile-chat.ts`, `src/app/api/profile-chat/` | "Ask this profile": chunking (trusted facts vs self-reported README text), pgvector + full-text retrieval with RRF, streamed answers with citation checks |
 | `src/lib/score-history.ts`, `src/lib/score-diff.ts`, `src/app/api/score-history/` | Score snapshots per analysis and "what changed" |
+| `src/app/shortlist/`, `src/lib/shortlist.ts`, `src/app/api/job-requirements/` | Shortlist mode: parsing, deterministic ranking, CSV export; JD requirements extracted once per shortlist |
 | `src/components/report/` | The report UI (gauge, evidence breakdown, cited insights, radar), shared by dashboard, share page, and landing demo |
 | `src/demo/demo-report.json` | Static sample report for the landing page (`npm run demo:generate`) |
 | `src/lib/` | Auth/sessions, rate limiter, analysis cache, env validation, shared API schemas, structured logger |
@@ -263,8 +269,8 @@ It needs a local Postgres with pgvector (it refuses to write to a remote databas
 
 | Layer | What it covers | Command |
 |---|---|---|
-| Unit (Vitest, 195 tests) | Engine signals and weights, including adversarial profiles (keyword stuffing, empty repos, tutorial clones, forks only); technology detection; role weighting; LLM output validation and the grounding filter with deliberately hallucinated input; JD requirement canonicalization, matching math, and grounding (invented requirements dropped; "Java" isn't grounded by "JavaScript"; prompt injection in a JD changes nothing); next-steps plan; badge rendering and escaping; README chunking, reciprocal-rank fusion, chat prompt isolation and citation checks (an injected README instruction can't produce an unflagged claim); Gemini and OpenRouter SSE parsing and mid-stream fallback; daily-quota detection and provider cooldowns; OpenRouter model-list routing; chat-eval scoring definitions; score diffs across scoring versions; logger | `npm test` |
-| End-to-end (Playwright, 29 tests) | Production build in Chromium: landing and sample report, theme persistence, auth redirects, public share page (`noindex`), 404, API guards (401, cross-origin 403, POST-only logout, validation, malformed JSON), README badge (content type, edge-cache and CSP headers, placeholder, embed dialog), score history on the share page, and the signed-in flows: analyze, role switch, job-description match, profile chat (offline index and passages fallback), interview questions, history add/remove, deep links, GitHub-outage error state, compare | `npm run build && npm run test:e2e` |
+| Unit (Vitest, 208 tests) | Engine signals and weights, including adversarial profiles (keyword stuffing, empty repos, tutorial clones, forks only); technology detection; role weighting; LLM output validation and the grounding filter with deliberately hallucinated input; JD requirement canonicalization, matching math, and grounding (invented requirements dropped; "Java" isn't grounded by "JavaScript"; prompt injection in a JD changes nothing); next-steps plan; badge rendering and escaping; README chunking, reciprocal-rank fusion, chat prompt isolation and citation checks (an injected README instruction can't produce an unflagged claim); Gemini and OpenRouter SSE parsing and mid-stream fallback; daily-quota detection and provider cooldowns; OpenRouter model-list routing; chat-eval scoring definitions; shortlist parsing, ranking, and CSV (including formula injection); score diffs across scoring versions; logger | `npm test` |
+| End-to-end (Playwright, 34 tests) | Production build in Chromium: landing and sample report, theme persistence, auth redirects, public share page (`noindex`), 404, API guards (401, cross-origin 403, POST-only logout, validation, malformed JSON), README badge (content type, edge-cache and CSP headers, placeholder, embed dialog), score history on the share page, and the signed-in flows: analyze, role switch, job-description match, profile chat (offline index and passages fallback), shortlist (ranking, failures, role switch, job fit, CSV download, URL re-open), interview questions, history add/remove, deep links, GitHub-outage error state, compare | `npm run build && npm run test:e2e` |
 | AI eval | Real profiles through the real pipeline (see above) | `npm run eval`, `npm run eval:chat` |
 
 The e2e suite needs no Google, GitHub, or LLM access, and production code has **no test-only branches**. Its global setup migrates a throwaway Postgres, seeds a user, a session (cookie token + stored hash, exactly what the OAuth callback creates), and two cached reports. A signed-in browser then exercises the real routes; analyses are served from the cache, and every external key is blanked, so a cache miss produces the real "service unavailable" path instead of a network call. The setup refuses to reset a database that isn't local.

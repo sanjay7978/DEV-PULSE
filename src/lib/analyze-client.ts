@@ -70,13 +70,17 @@ async function readStream(body: ReadableStream<Uint8Array>, onStage: (stage: Ana
  * Calls POST /api/analyze. Cache hits come back as plain JSON; fresh analyses
  * stream NDJSON progress events, reported through `onStage`.
  */
-export async function requestAnalysis(username: string, onStage: (stage: AnalysisStage) => void = () => {}): Promise<AnalysisResult> {
+export async function requestAnalysis(
+  username: string,
+  onStage: (stage: AnalysisStage) => void = () => {},
+  { insights }: { insights?: "ai" | "rules" } = {},
+): Promise<AnalysisResult> {
   let response: Response;
   try {
     response = await fetch("/api/analyze", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username }),
+      body: JSON.stringify(insights ? { username, insights } : { username }),
     });
   } catch {
     throw new AnalyzeError("Network error. Check your connection and try again.", "NETWORK_ERROR");
