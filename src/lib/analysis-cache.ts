@@ -50,3 +50,16 @@ export async function storeAnalysis(result: AnalysisResult, now = new Date()): P
   });
 }
 
+
+/** Stored reports for many usernames at once (pipeline boards), keyed by lowercase username. Invalid rows are skipped. */
+export async function getStoredReports(usernames: string[]): Promise<Map<string, AnalysisResult>> {
+  const keys = [...new Set(usernames.map((username) => username.toLowerCase()))];
+  if (keys.length === 0) return new Map();
+  const rows = await prisma.analysis.findMany({ where: { username: { in: keys }, scoringVersion: SCORING_VERSION }, select: { username: true, result: true } });
+  const reports = new Map<string, AnalysisResult>();
+  for (const row of rows) {
+    const parsed = analysisResultSchema.safeParse(row.result);
+    if (parsed.success) reports.set(row.username, { ...parsed.data, meta: { ...parsed.data.meta, cached: true } });
+  }
+  return reports;
+}

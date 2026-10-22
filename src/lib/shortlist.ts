@@ -62,6 +62,39 @@ export interface RankedCandidate {
   technologies?: string[];
 }
 
+export interface ReportSummary {
+  score: number;
+  roleScore: number;
+  fit?: { fitScore: number | null; demonstrated: number; assessable: number; gaps: string[] };
+  /** Top 3 code-backed technologies (languages excluded). */
+  technologies: string[];
+}
+
+/** The numbers a ranking row or pipeline card shows for one report. Pure; also used by the hiring board. */
+export function summarizeReport(report: AnalysisResult, role: RoleId, requirements: JobRequirement[] | null): ReportSummary {
+  const roleScore = scoreForRole({ categories: report.scoring.categories, skillCoverage: report.skillCoverage }, role).score;
+  let fit: ReportSummary["fit"];
+  if (requirements) {
+    const match = matchJob(requirements, report);
+    fit = {
+      fitScore: match.fitScore,
+      demonstrated: match.required.demonstrated,
+      assessable: match.required.assessable,
+      gaps: match.requirements.filter((item) => item.importance === "required" && item.status === "no-evidence").map((item) => item.name),
+    };
+  }
+  return {
+    score: report.score,
+    roleScore,
+    fit,
+    technologies: report.technologies
+      .filter((technology) => technology.strength === "strong" && technology.category !== "language")
+      .sort((a, b) => b.repos.length - a.repos.length || a.name.localeCompare(b.name))
+      .slice(0, 3)
+      .map((technology) => technology.name),
+  };
+}
+
 function summarize(candidate: CandidateState, role: RoleId, requirements: JobRequirement[] | null): RankedCandidate {
   if (candidate.status !== "done") {
     return {
@@ -73,31 +106,7 @@ function summarize(candidate: CandidateState, role: RoleId, requirements: JobReq
     };
   }
   const report = candidate.report;
-  const roleScore = scoreForRole({ categories: report.scoring.categories, skillCoverage: report.skillCoverage }, role).score;
-  let fit: RankedCandidate["fit"];
-  if (requirements) {
-    const match = matchJob(requirements, report);
-    fit = {
-      fitScore: match.fitScore,
-      demonstrated: match.required.demonstrated,
-      assessable: match.required.assessable,
-      gaps: match.requirements.filter((item) => item.importance === "required" && item.status === "no-evidence").map((item) => item.name),
-    };
-  }
-  return {
-    username: report.profile.username,
-    rank: null,
-    status: "done",
-    report,
-    score: report.score,
-    roleScore,
-    fit,
-    technologies: report.technologies
-      .filter((technology) => technology.strength === "strong" && technology.category !== "language")
-      .sort((a, b) => b.repos.length - a.repos.length || a.name.localeCompare(b.name))
-      .slice(0, 3)
-      .map((technology) => technology.name),
-  };
+  return { username: report.profile.username, rank: null, status: "done", report, ...summarizeReport(report, role, requirements) };
 }
 
 /**
