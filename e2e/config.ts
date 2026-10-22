@@ -14,3 +14,8 @@ export const CACHED_USER = "sanjay7978";
 export const SECOND_USER = "e2e-fixture";
 /** Not cached: analyzing it needs GitHub, which the e2e server has no token for. */
 export const UNCACHED_USER = "not-in-cache";
+
+/** A workspace the main user owns, for the hiring flows. */
+export const HIRING_WORKSPACE = { name: "E2E Hiring", slug: "e2e-hiring" };
+/** Seeded inside the outsider's workspace: the main user must never reach them. */
+export const FOREIGN_IDS = { job: "e2e-foreign-job", candidate: "e2e-foreign-candidate", application: "e2e-foreign-application" };

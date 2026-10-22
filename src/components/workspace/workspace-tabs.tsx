@@ -6,14 +6,16 @@ import { cn } from "@/lib/utils";
 
 export function WorkspaceTabs({ slug }: { slug: string }) {
   const pathname = usePathname();
+  const base = `/w/${slug}`;
   const tabs = [
-    { href: `/w/${slug}`, label: "Overview" },
-    { href: `/w/${slug}/settings`, label: "Settings" },
+    { href: base, label: "Jobs", active: pathname === base || pathname.startsWith(`${base}/jobs`) },
+    { href: `${base}/candidates`, label: "Candidates", active: pathname.startsWith(`${base}/candidates`) },
+    { href: `${base}/settings`, label: "Settings", active: pathname.startsWith(`${base}/settings`) },
   ];
   return (
     <nav aria-label="Workspace" className="flex gap-1 border-b border-border">
       {tabs.map((tab) => {
-        const active = pathname === tab.href;
+        const { active } = tab;
         return (
           <Link
             key={tab.href}
