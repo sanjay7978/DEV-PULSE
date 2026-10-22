@@ -14,6 +14,9 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
           {signedIn ? (
             <>
               <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+                <Link href="/w">Hiring</Link>
+              </Button>
+              <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
                 <Link href="/dashboard">Dashboard</Link>
               </Button>
               <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
