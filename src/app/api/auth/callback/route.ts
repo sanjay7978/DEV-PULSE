@@ -5,8 +5,10 @@ import { getAuthEnv } from "@/lib/env";
 import {
   createGoogleClient,
   OAUTH_STATE_COOKIE,
+  OAUTH_NEXT_COOKIE,
   OAUTH_VERIFIER_COOKIE,
   oauthCookieOptions,
+  safeNextPath,
 } from "@/lib/google-oauth";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
@@ -26,7 +28,7 @@ function redirectWithError(request: NextRequest, error: string) {
 }
 
 function clearOAuthCookies(response: NextResponse) {
-  for (const name of [OAUTH_STATE_COOKIE, OAUTH_VERIFIER_COOKIE]) {
+  for (const name of [OAUTH_STATE_COOKIE, OAUTH_VERIFIER_COOKIE, OAUTH_NEXT_COOKIE]) {
     response.cookies.set({ ...oauthCookieOptions(name), value: "", maxAge: 0 });
   }
 }
@@ -71,7 +73,8 @@ export async function GET(request: NextRequest) {
     });
 
     const { token, expiresAt } = await createSession(user.id);
-    const response = NextResponse.redirect(new URL("/dashboard", request.url));
+    const next = safeNextPath(request.cookies.get(OAUTH_NEXT_COOKIE)?.value) ?? "/dashboard";
+    const response = NextResponse.redirect(new URL(next, request.url));
     clearOAuthCookies(response);
     response.cookies.set({ ...sessionCookieOptions(expiresAt), value: token });
     return response;

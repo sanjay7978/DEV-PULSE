@@ -3,6 +3,8 @@ import { getAuthEnv } from "@/lib/env";
 
 export const OAUTH_STATE_COOKIE = "oauth_state";
 export const OAUTH_VERIFIER_COOKIE = "oauth_verifier";
+/** Where to go after signing in, e.g. back to an invite link. */
+export const OAUTH_NEXT_COOKIE = "oauth_next";
 export const OAUTH_COOKIE_MAX_AGE_SECONDS = 10 * 60;
 
 export function createGoogleClient(): OAuth2Client {
@@ -25,4 +27,20 @@ export function oauthCookieOptions(name: string) {
     path: "/api/auth",
     maxAge: OAUTH_COOKIE_MAX_AGE_SECONDS,
   };
+}
+
+/**
+ * A post-login destination, or null. Only same-origin relative paths are
+ * allowed, so the login can't be turned into an open redirect.
+ */
+export function safeNextPath(value: string | null | undefined): string | null {
+  if (!value || value.length > 512 || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return null;
+  if (/[\u0000-\u001f\u007f]/.test(value)) return null;
+  try {
+    const base = "http://devpulse.invalid";
+    const url = new URL(value, base);
+    return url.origin === base ? `${url.pathname}${url.search}` : null;
+  } catch {
+    return null;
+  }
 }
