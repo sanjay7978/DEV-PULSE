@@ -17,10 +17,14 @@ model User {
   avatar    String?
   createdAt DateTime @default(now())
 
-  sessions       Session[]
-  history        AnalysisHistory[]
-  memberships    Membership[]
-  invitesCreated Invite[]
+  sessions        Session[]
+  history         AnalysisHistory[]
+  memberships     Membership[]
+  invitesCreated  Invite[]
+  jobsCreated     Job[]
+  candidatesAdded Candidate[]
+  notes           Note[]
+  activities      Activity[]
 }
 
 /// Server-side session. Only the SHA-256 hash of the cookie token is stored,
@@ -157,8 +161,13 @@ model Organization {
   slug      String   @unique
   createdAt DateTime @default(now())
 
-  memberships Membership[]
-  invites     Invite[]
+  memberships  Membership[]
+  invites      Invite[]
+  jobs         Job[]
+  candidates   Candidate[]
+  applications Application[]
+  notes        Note[]
+  activities   Activity[]
 }
 
 model Membership {
@@ -190,4 +199,139 @@ model Invite {
   createdBy    User         @relation(fields: [createdById], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
+}
+
+enum JobType {
+  internship
+  full_time
+  campus_drive
+}
+
+enum JobStatus {
+  draft
+  open
+  closed
+}
+
+enum ApplicationStage {
+  applied
+  screened
+  online_test
+  interview
+  offer
+  hired
+  rejected
+}
+
+/// A role or campus drive. The description is the workspace's own posting;
+/// requirements are extracted from it once (see resolveJobRequirements).
+model Job {
+  id                 String    @id @default(cuid())
+  organizationId     String
+  title              String
+  type               JobType   @default(full_time)
+  status             JobStatus @default(open)
+  location           String?
+  description        String?
+  /// RoleId from src/engine/roles.ts, used to weight scores on the board.
+  rolePreset         String    @default("general")
+  /// JobRequirement[] (src/lib/schemas.ts), validated on read.
+  requirements       Json?
+  requirementsSource String?
+  createdById        String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  applications Application[]
+  activities   Activity[]
+
+  @@index([organizationId, status])
+}
+
+/// A person being hired. Candidate data is personal data: deleting a
+/// candidate deletes their applications, notes and activity too.
+model Candidate {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  email          String?
+  college        String?
+  graduationYear Int?
+  /// As entered (display); githubKey is the lowercase form, unique per workspace.
+  githubUsername String?
+  githubKey      String?
+  /// manual | shortlist (later: csv, apply)
+  source         String   @default("manual")
+  addedById      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  addedBy      User?         @relation(fields: [addedById], references: [id], onDelete: SetNull)
+  applications Application[]
+  notes        Note[]
+  activities   Activity[]
+
+  @@unique([organizationId, githubKey])
+  @@index([organizationId, createdAt])
+}
+
+/// A candidate in one job's pipeline. position orders cards within a stage.
+model Application {
+  id              String           @id @default(cuid())
+  organizationId  String
+  jobId           String
+  candidateId     String
+  stage           ApplicationStage @default(applied)
+  position        Int              @default(0)
+  rejectionReason String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  job          Job          @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  candidate    Candidate    @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, candidateId])
+  @@index([jobId, stage, position])
+  @@index([candidateId])
+}
+
+model Note {
+  id             String   @id @default(cuid())
+  organizationId String
+  candidateId    String
+  authorId       String?
+  body           String
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  candidate    Candidate    @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  author       User?        @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([candidateId, createdAt])
+}
+
+/// What happened in a workspace, newest first. The start of the audit log.
+model Activity {
+  id             String   @id @default(cuid())
+  organizationId String
+  actorId        String?
+  /// job_created | job_updated | candidate_added | candidate_updated | application_added | stage_changed | application_removed | note_added
+  type           String
+  jobId          String?
+  candidateId    String?
+  data           Json     @default("{}")
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor        User?        @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  job          Job?         @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  candidate    Candidate?   @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([candidateId, createdAt])
+  @@index([jobId, createdAt])
 }
