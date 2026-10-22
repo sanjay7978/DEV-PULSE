@@ -3,16 +3,18 @@ import { Shortlister } from "@/components/shortlist/shortlister";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { isRoleId } from "@/engine/roles";
 import { requireSessionUser } from "@/lib/auth";
+import { listImportTargets } from "@/lib/hiring";
 import { parseUsernames } from "@/lib/shortlist";
 
 export const metadata: Metadata = { title: "Shortlist", robots: { index: false } };
 
 export default async function ShortlistPage({ searchParams }: { searchParams: Promise<{ u?: string | string[]; role?: string | string[] }> }) {
-  await requireSessionUser();
+  const user = await requireSessionUser();
   const { u, role } = await searchParams;
   // Only valid usernames from the URL are pre-filled (and auto-run).
   const initial = typeof u === "string" ? parseUsernames(u).usernames.join(", ") : "";
   const initialRole = typeof role === "string" && isRoleId(role) ? role : "general";
+  const importTargets = await listImportTargets(user.userId);
 
   return (
     <>
@@ -25,7 +27,7 @@ export default async function ShortlistPage({ searchParams }: { searchParams: Pr
           side; export the result as CSV.
         </p>
         <div className="mt-8">
-          <Shortlister initialUsernames={initial} initialRole={initialRole} />
+          <Shortlister initialUsernames={initial} initialRole={initialRole} importTargets={importTargets} />
         </div>
       </main>
       <SiteFooter />
