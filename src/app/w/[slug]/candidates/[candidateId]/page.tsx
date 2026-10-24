@@ -5,10 +5,12 @@ import { notFound } from "next/navigation";
 import { ActivityFeed } from "@/components/hiring/activity-feed";
 import { AnalyzeGithubButton } from "@/components/hiring/analyze-github-button";
 import { CandidateProfile, type ProfileApplication, type ProfileNote } from "@/components/hiring/candidate-profile";
+import { CodingProfiles } from "@/components/hiring/coding-profiles";
 import { Report } from "@/components/report/report";
 import { Card } from "@/components/ui/card";
 import { isRoleId } from "@/engine/roles";
 import { getStoredReport } from "@/lib/analysis-cache";
+import { getCodingProfile } from "@/lib/coding-profile-cache";
 import { getCandidate, recentActivity } from "@/lib/hiring";
 import type { Stage } from "@/lib/pipeline";
 import { prisma } from "@/lib/prisma";
@@ -30,10 +32,12 @@ export default async function CandidatePage({ params }: Params) {
   const candidate = await getCandidate(org.id, candidateId);
   if (!candidate) notFound();
 
-  const [report, activity, openJobs] = await Promise.all([
+  const [report, activity, openJobs, leetcodeFacts, codeforcesFacts] = await Promise.all([
     candidate.githubUsername ? getStoredReport(candidate.githubUsername) : Promise.resolve(null),
     recentActivity(org.id, { candidateId: candidate.id }, 20),
     prisma.job.findMany({ where: { organizationId: org.id, status: { not: "closed" } }, orderBy: { createdAt: "desc" }, select: { id: true, title: true } }),
+    candidate.leetcodeUsername ? getCodingProfile("leetcode", candidate.leetcodeUsername) : Promise.resolve(null),
+    candidate.codeforcesHandle ? getCodingProfile("codeforces", candidate.codeforcesHandle) : Promise.resolve(null),
   ]);
   const inJobs = new Set(candidate.applications.map((application) => application.job.id));
   const applications: ProfileApplication[] = candidate.applications.map((application) => ({
@@ -70,7 +74,16 @@ export default async function CandidatePage({ params }: Params) {
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <CandidateProfile
           slug={org.slug}
-          candidate={{ id: candidate.id, name: candidate.name, email: candidate.email, college: candidate.college, graduationYear: candidate.graduationYear, githubUsername: candidate.githubUsername }}
+          candidate={{
+            id: candidate.id,
+            name: candidate.name,
+            email: candidate.email,
+            college: candidate.college,
+            graduationYear: candidate.graduationYear,
+            githubUsername: candidate.githubUsername,
+            leetcodeUsername: candidate.leetcodeUsername,
+            codeforcesHandle: candidate.codeforcesHandle,
+          }}
           applications={applications}
           availableJobs={openJobs.filter((job) => !inJobs.has(job.id))}
           notes={notes}
@@ -81,6 +94,16 @@ export default async function CandidatePage({ params }: Params) {
           <ActivityFeed slug={org.slug} items={activity} />
         </aside>
       </div>
+
+      <section aria-labelledby="problem-solving" className="space-y-4">
+        <h2 id="problem-solving" className="text-lg font-semibold">
+          Problem solving
+        </h2>
+        <CodingProfiles
+          leetcode={candidate.leetcodeUsername ? { handle: candidate.leetcodeUsername, facts: leetcodeFacts?.platform === "leetcode" ? leetcodeFacts : null } : null}
+          codeforces={candidate.codeforcesHandle ? { handle: candidate.codeforcesHandle, facts: codeforcesFacts?.platform === "codeforces" ? codeforcesFacts : null } : null}
+        />
+      </section>
 
       <section aria-labelledby="github-evidence" className="space-y-4">
         <h2 id="github-evidence" className="text-lg font-semibold">

@@ -9,6 +9,7 @@ import { selectClass, textareaClass } from "@/components/hiring/form-styles";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PLATFORM_LABELS, profileUrl } from "@/lib/coding-handles";
 import { errorMessage, hireRequest } from "@/lib/hire-client";
 import { NOTE_MAX } from "@/lib/hire-schemas";
 import { STAGE_LABELS, STAGES, type Stage } from "@/lib/pipeline";
@@ -20,6 +21,8 @@ export interface ProfileCandidate {
   college: string | null;
   graduationYear: number | null;
   githubUsername: string | null;
+  leetcodeUsername: string | null;
+  codeforcesHandle: string | null;
 }
 
 export interface ProfileApplication {
@@ -53,6 +56,8 @@ function toForm(candidate: ProfileCandidate): CandidateFormValues {
     email: candidate.email ?? "",
     college: candidate.college ?? "",
     graduationYear: candidate.graduationYear ? String(candidate.graduationYear) : "",
+    leetcodeUsername: candidate.leetcodeUsername ?? "",
+    codeforcesHandle: candidate.codeforcesHandle ?? "",
   };
 }
 
@@ -173,6 +178,23 @@ function DetailsCard({ slug, candidate, canDelete }: { slug: string; candidate: 
             <dt className="text-xs text-muted-foreground">Graduation year</dt>
             <dd>{candidate.graduationYear ?? <span className="text-subtle-foreground">Not added</span>}</dd>
           </div>
+          {(["leetcode", "codeforces"] as const).map((platform) => {
+            const handle = platform === "leetcode" ? candidate.leetcodeUsername : candidate.codeforcesHandle;
+            return (
+              <div key={platform}>
+                <dt className="text-xs text-muted-foreground">{PLATFORM_LABELS[platform]}</dt>
+                <dd>
+                  {handle ? (
+                    <a href={profileUrl(platform, handle)} className="underline-offset-2 hover:underline" rel="noreferrer" target="_blank">
+                      {handle}
+                    </a>
+                  ) : (
+                    <span className="text-subtle-foreground">Not added</span>
+                  )}
+                </dd>
+              </div>
+            );
+          })}
         </dl>
       )}
     </Card>

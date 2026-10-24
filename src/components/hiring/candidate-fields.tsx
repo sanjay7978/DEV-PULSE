@@ -9,9 +9,11 @@ export interface CandidateFormValues {
   email: string;
   college: string;
   graduationYear: string;
+  leetcodeUsername: string;
+  codeforcesHandle: string;
 }
 
-export const EMPTY_CANDIDATE: CandidateFormValues = { name: "", githubUsername: "", email: "", college: "", graduationYear: "" };
+export const EMPTY_CANDIDATE: CandidateFormValues = { name: "", githubUsername: "", email: "", college: "", graduationYear: "", leetcodeUsername: "", codeforcesHandle: "" };
 
 /** The candidate inputs, shared by "Add candidate" and the profile's edit form. */
 export function CandidateFields({ idPrefix, values, onChange, disabled }: { idPrefix: string; values: CandidateFormValues; onChange: (values: CandidateFormValues) => void; disabled?: boolean }) {
@@ -30,6 +32,8 @@ export function CandidateFields({ idPrefix, values, onChange, disabled }: { idPr
       {field("email", "Email", { type: "email", maxLength: 254, placeholder: "priya@college.edu", autoComplete: "off" })}
       {field("college", "College", { maxLength: 160, placeholder: "Optional", autoComplete: "off" })}
       {field("graduationYear", "Graduation year", { inputMode: "numeric", maxLength: 4, placeholder: "2027", autoComplete: "off" })}
+      {field("leetcodeUsername", "LeetCode username", { maxLength: 100, placeholder: "Optional, or leetcode.com/u/… link", autoComplete: "off", spellCheck: false })}
+      {field("codeforcesHandle", "Codeforces handle", { maxLength: 100, placeholder: "Optional, or codeforces.com/profile/… link", autoComplete: "off", spellCheck: false })}
     </div>
   );
 }

@@ -8,7 +8,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { AnalyzeError, requestAnalysis } from "@/lib/analyze-client";
-import { errorMessage, hireRequest } from "@/lib/hire-client";
+import { type CodingPlatform, PLATFORM_LABELS } from "@/lib/coding-handles";
+import { codingProfileResponseSchema } from "@/lib/coding-schemas";
+import { errorMessage, HireApiError, hireRequest } from "@/lib/hire-client";
 import { type Columns, moveCard, STAGE_LABELS, STAGES, type Stage, stageOf, toColumns } from "@/lib/pipeline";
 import type { ReportSummary } from "@/lib/shortlist";
 import { cn } from "@/lib/utils";
@@ -25,6 +27,10 @@ export interface CardData {
   rejectionReason: string | null;
   avatarUrl: string | null;
   summary: ReportSummary | null;
+  leetcodeUsername: string | null;
+  codeforcesHandle: string | null;
+  problemSolving: { score: number; basis: CodingPlatform } | null;
+  unfetched: Array<{ platform: CodingPlatform; handle: string }>;
 }
 
 interface Props {
@@ -54,7 +60,16 @@ export function PipelineBoard({ slug, cards, hasRequirements, roleLabel }: Props
   useEffect(() => setColumns(columnsFrom(cards)), [cards]);
 
   const byId = useMemo(() => new Map(cards.map((card) => [card.applicationId, card])), [cards]);
-  const unanalyzed = cards.filter((card) => card.githubUsername && !card.summary);
+  // Everything linked but not collected yet: GitHub analyses and coding profiles, deduplicated.
+  const pendingTasks = useMemo(() => {
+    const tasks = new Map<string, { kind: "github"; username: string } | { kind: "coding"; platform: CodingPlatform; handle: string }>();
+    for (const card of cards) {
+      if (card.githubUsername && !card.summary) tasks.set(`github:${card.githubUsername.toLowerCase()}`, { kind: "github", username: card.githubUsername });
+      for (const item of card.unfetched) tasks.set(`${item.platform}:${item.handle.toLowerCase()}`, { kind: "coding", ...item });
+    }
+    return [...tasks.values()];
+  }, [cards]);
+  const waitingCandidates = cards.filter((card) => (card.githubUsername && !card.summary) || card.unfetched.length > 0).length;
 
   async function move(id: string, stage: Stage, index: number) {
     const from = stageOf(columns, id);
@@ -93,8 +108,8 @@ export function PipelineBoard({ slug, cards, hasRequirements, roleLabel }: Props
     return index === -1 ? cardsInColumn.length : index;
   }
 
-  async function analyzeAll() {
-    const queue = unanalyzed.map((card) => card.githubUsername!).filter((name, i, all) => all.indexOf(name) === i);
+  async function collectAll() {
+    const queue = [...pendingTasks];
     let done = 0;
     let failed = 0;
     let stop = false;
@@ -102,12 +117,14 @@ export function PipelineBoard({ slug, cards, hasRequirements, roleLabel }: Props
     setError(null);
     const worker = async () => {
       while (queue.length > 0 && !stop) {
-        const username = queue.shift()!;
+        const task = queue.shift()!;
         try {
-          await requestAnalysis(username, undefined, { insights: "rules" });
+          if (task.kind === "github") await requestAnalysis(task.username, undefined, { insights: "rules" });
+          else await hireRequest("/api/coding-profiles", { method: "POST", body: { platform: task.platform, handle: task.handle }, schema: codingProfileResponseSchema });
         } catch (caught) {
           failed += 1;
-          if (caught instanceof AnalyzeError && caught.code === "RATE_LIMITED") {
+          const rateLimited = (caught instanceof AnalyzeError || caught instanceof HireApiError) && caught.code === "RATE_LIMITED";
+          if (rateLimited) {
             stop = true;
             setError(caught.message);
           }
@@ -118,21 +135,22 @@ export function PipelineBoard({ slug, cards, hasRequirements, roleLabel }: Props
     };
     await Promise.all(Array.from({ length: ANALYZE_CONCURRENCY }, worker));
     setAnalyzing(null);
+    if (failed > 0 && !stop) setError(`${failed} of ${done} couldn't be collected (an account may not exist, or a site was busy). Open the candidate to see why.`);
     router.refresh();
   }
 
   return (
     <div className="space-y-4">
-      {unanalyzed.length > 0 && (
+      {pendingTasks.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/50 px-4 py-3 text-sm">
           <Sparkles aria-hidden="true" className="size-4 text-primary" />
           <span className="flex-1">
-            {unanalyzed.length} {unanalyzed.length === 1 ? "candidate has" : "candidates have"} a GitHub profile that hasn&apos;t been analyzed yet.
+            {waitingCandidates} {waitingCandidates === 1 ? "candidate has" : "candidates have"} linked profiles (GitHub, LeetCode or Codeforces) that haven&apos;t been collected yet.
           </span>
-          <Button size="sm" onClick={analyzeAll} disabled={analyzing !== null}>
-            {analyzing ? `Analyzing ${analyzing.done}/${analyzing.total}…` : `Analyze ${unanalyzed.length} GitHub ${unanalyzed.length === 1 ? "profile" : "profiles"}`}
+          <Button size="sm" onClick={collectAll} disabled={analyzing !== null}>
+            {analyzing ? `Collecting ${analyzing.done}/${analyzing.total}…` : `Collect evidence (${pendingTasks.length})`}
           </Button>
-          <span className="w-full text-xs text-muted-foreground">Uses no AI quota. Profiles analyzed in the last day are instant; new ones count toward your hourly analysis limit.</span>
+          <span className="w-full text-xs text-muted-foreground">Uses no AI quota. Recently collected profiles are instant; new ones count toward your hourly limits.</span>
         </div>
       )}
       {error && <Alert>{error}</Alert>}
@@ -245,6 +263,15 @@ function Card({
           <p className="truncate text-xs text-muted-foreground">{details || (card.githubUsername ? `@${card.githubUsername}` : "No details yet")}</p>
         </div>
       </div>
+
+      {card.problemSolving && (
+        <p className="mt-2.5 text-xs">
+          <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono" title={`Problem solving, from ${PLATFORM_LABELS[card.problemSolving.basis]}`} data-testid="card-dsa">
+            DSA {card.problemSolving.score}
+          </span>
+          <span className="ml-1.5 text-muted-foreground">{PLATFORM_LABELS[card.problemSolving.basis]}</span>
+        </p>
+      )}
 
       {summary ? (
         <div className="mt-2.5 space-y-1.5">

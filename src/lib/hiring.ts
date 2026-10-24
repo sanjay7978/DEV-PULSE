@@ -1,6 +1,10 @@
 import { Prisma, type ApplicationStage } from "@prisma/client";
 import { isRoleId, type RoleId } from "@/engine/roles";
+import { problemSolving } from "@/engine/competitive";
 import { getStoredReports } from "@/lib/analysis-cache";
+import type { CodingPlatform } from "@/lib/coding-handles";
+import { codingKey, getCodingProfiles } from "@/lib/coding-profile-cache";
+import type { CodingFacts } from "@/lib/coding-schemas";
 import { AppError } from "@/lib/errors";
 import type { CandidateInput, JobInput } from "@/lib/hire-schemas";
 import type { Logger } from "@/lib/logger";
@@ -18,6 +22,15 @@ import { resolveJobRequirements } from "@/services/ai/resolve-job-requirements";
  */
 
 type Tx = Prisma.TransactionClient;
+
+/** Lowercase lookup keys stored next to each handle. */
+function handleKeys(input: CandidateInput) {
+  return {
+    githubKey: input.githubUsername?.toLowerCase() ?? null,
+    leetcodeKey: input.leetcodeUsername?.toLowerCase() ?? null,
+    codeforcesKey: input.codeforcesHandle?.toLowerCase() ?? null,
+  };
+}
 
 const notFound = (what: string) => new AppError(`${what} not found`, 404, "NOT_FOUND");
 
@@ -146,6 +159,12 @@ export interface BoardCard {
   rejectionReason: string | null;
   avatarUrl: string | null;
   summary: ReportSummary | null;
+  leetcodeUsername: string | null;
+  codeforcesHandle: string | null;
+  /** Best of LeetCode / Codeforces (null = not assessed), from stored facts only. */
+  problemSolving: { score: number; basis: CodingPlatform } | null;
+  /** Linked coding profiles that haven't been fetched yet. */
+  unfetched: Array<{ platform: CodingPlatform; handle: string }>;
 }
 
 /** Cards for one job, with each candidate's stored GitHub report summarized (no analysis is started). */
@@ -158,10 +177,17 @@ export async function getBoardCards(orgId: string, job: { id: string; rolePreset
       stage: true,
       position: true,
       rejectionReason: true,
-      candidate: { select: { id: true, name: true, githubUsername: true, college: true, graduationYear: true } },
+      candidate: { select: { id: true, name: true, githubUsername: true, leetcodeUsername: true, codeforcesHandle: true, college: true, graduationYear: true } },
     },
   });
-  const reports = await getStoredReports(applications.flatMap((application) => (application.candidate.githubUsername ? [application.candidate.githubUsername] : [])));
+  const linked = (candidate: { leetcodeUsername: string | null; codeforcesHandle: string | null }) => [
+    ...(candidate.leetcodeUsername ? [{ platform: "leetcode" as const, handle: candidate.leetcodeUsername }] : []),
+    ...(candidate.codeforcesHandle ? [{ platform: "codeforces" as const, handle: candidate.codeforcesHandle }] : []),
+  ];
+  const [reports, coding] = await Promise.all([
+    getStoredReports(applications.flatMap((application) => (application.candidate.githubUsername ? [application.candidate.githubUsername] : []))),
+    getCodingProfiles(applications.flatMap((application) => linked(application.candidate))),
+  ]);
   return applications.map((application) => {
     const { candidate } = application;
     const report = candidate.githubUsername ? reports.get(candidate.githubUsername.toLowerCase()) : undefined;
@@ -177,8 +203,22 @@ export async function getBoardCards(orgId: string, job: { id: string; rolePreset
       rejectionReason: application.rejectionReason,
       avatarUrl: report?.profile.avatarUrl ?? null,
       summary: report ? summarizeReport(report, job.rolePreset, job.requirements) : null,
+      leetcodeUsername: candidate.leetcodeUsername,
+      codeforcesHandle: candidate.codeforcesHandle,
+      ...codingSummary(linked(candidate), coding),
     };
   });
+}
+
+function codingSummary(linked: Array<{ platform: CodingPlatform; handle: string }>, coding: Map<string, CodingFacts>) {
+  const facts = new Map(linked.map((link) => [link.platform, coding.get(codingKey(link.platform, link.handle)) ?? null]));
+  const lc = facts.get("leetcode");
+  const cf = facts.get("codeforces");
+  const solving = problemSolving(lc?.platform === "leetcode" ? lc : null, cf?.platform === "codeforces" ? cf : null);
+  return {
+    problemSolving: solving.score !== null && solving.basis ? { score: solving.score, basis: solving.basis } : null,
+    unfetched: linked.filter((link) => !facts.get(link.platform)),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -221,7 +261,7 @@ export async function createCandidate(ctx: WorkspaceContext, input: CandidateInp
       const candidate =
         existing ??
         (await tx.candidate.create({
-          data: { organizationId: ctx.org.id, addedById: ctx.user.userId, source, ...input, githubKey },
+          data: { organizationId: ctx.org.id, addedById: ctx.user.userId, source, ...input, ...handleKeys(input) },
           select: { id: true, name: true },
         }));
       // Added straight into a job, "added X to <job>" says it all; one line, not two.
@@ -240,7 +280,7 @@ export async function updateCandidate(ctx: WorkspaceContext, candidateId: string
     await prisma.$transaction(async (tx) => {
       const { count } = await tx.candidate.updateMany({
         where: { id: candidateId, organizationId: ctx.org.id },
-        data: { ...input, githubKey: input.githubUsername?.toLowerCase() ?? null },
+        data: { ...input, ...handleKeys(input) },
       });
       if (count === 0) throw notFound("Candidate");
       await recordActivity(tx, ctx, "candidate_updated", { candidateId, data: { name: input.name } });
@@ -377,6 +417,8 @@ export async function listCandidates(orgId: string, query: string) {
               { name: { contains: q, mode: "insensitive" } },
               { email: { contains: q, mode: "insensitive" } },
               { githubKey: { contains: q.toLowerCase() } },
+              { leetcodeKey: { contains: q.toLowerCase() } },
+              { codeforcesKey: { contains: q.toLowerCase() } },
               { college: { contains: q, mode: "insensitive" } },
             ],
           }
@@ -407,6 +449,8 @@ export async function getCandidate(orgId: string, candidateId: string) {
       college: true,
       graduationYear: true,
       githubUsername: true,
+      leetcodeUsername: true,
+      codeforcesHandle: true,
       source: true,
       createdAt: true,
       addedBy: { select: { name: true } },

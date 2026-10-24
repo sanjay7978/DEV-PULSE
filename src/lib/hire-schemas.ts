@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ROLE_IDS } from "@/engine/roles";
+import { optionalHandleSchema } from "@/lib/coding-handles";
 import { JOB_STATUSES, JOB_TYPES, STAGES } from "@/lib/pipeline";
 import { githubUsernameSchema, JOB_DESCRIPTION_MAX } from "@/lib/schemas";
 import { WORKSPACE_NAME_MAX, WORKSPACE_NAME_MIN, WORKSPACE_ROLES, WORKSPACE_SLUG_PATTERN } from "@/lib/workspace-rules";
@@ -109,6 +110,8 @@ export const candidateInputSchema = z
       .optional()
       .transform((value) => (value ? value.replace(/^@/, "").replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, "").replace(/[/?#].*$/, "") : null))
       .pipe(githubUsernameSchema.nullable()),
+    leetcodeUsername: optionalHandleSchema("leetcode"),
+    codeforcesHandle: optionalHandleSchema("codeforces"),
   })
   .strict();
 
