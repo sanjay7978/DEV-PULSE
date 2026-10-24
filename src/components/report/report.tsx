@@ -1,5 +1,7 @@
 import Image from "next/image";
-import { AlertTriangle, ArrowUpRight, Check, ExternalLink, GitFork, Star } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, ArrowUpRight, Check, ExternalLink, FileCheck, GitFork, Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import type { AnalysisResult } from "@/types";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -163,6 +165,14 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
                 <PrintButton fileName={`DevPulse report - ${profile.name ?? profile.username}`} />
                 {shareable && <EmbedBadge username={profile.username} />}
                 {shareable && <ShareButton path={`/report/${profile.username.toLowerCase()}`} />}
+                {interviewQuestions && (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={`/resume-check?u=${encodeURIComponent(profile.username)}`}>
+                      <FileCheck aria-hidden="true" className="size-4" />
+                      Check a resume
+                    </Link>
+                  </Button>
+                )}
               </span>
             </div>
           </div>
