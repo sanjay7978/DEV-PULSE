@@ -13,7 +13,7 @@ import type { LlmProvider } from "./types";
  */
 
 /** Bump when the prompt or extraction rules change; it keys the requirements cache. */
-export const EXTRACTOR_VERSION = "2026.10.1";
+export const EXTRACTOR_VERSION = "2026.10.2";
 
 const MAX_REQUIREMENTS = 25;
 /** Leaves the OpenRouter fallback room for a slow free model; the route allows 60 s. */
