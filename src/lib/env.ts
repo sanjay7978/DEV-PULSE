@@ -75,3 +75,9 @@ export const getGitHubEnv = lazy("GitHub", githubSchema);
 export const getAiEnv = lazy("AI", aiSchema);
 export const getRateLimitEnv = lazy("rate limit", rateLimitSchema);
 export const getCacheEnv = lazy("cache", cacheSchema);
+
+const sourcesSchema = z.object({
+  /** Kill switch for LeetCode / Codeforces fetching (e.g. if a site starts blocking us). Stored profiles still show. */
+  CODING_SOURCES_ENABLED: z.enum(["true", "false"]).default("true"),
+});
+export const getSourcesEnv = lazy("coding sources", sourcesSchema);
