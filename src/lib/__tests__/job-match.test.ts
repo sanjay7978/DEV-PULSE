@@ -163,3 +163,13 @@ describe("adversarial input", () => {
     expect(anthropic.status).toBe("mentioned");
   });
 });
+
+describe("termPattern: React vs React Native", () => {
+  it("doesn't count React Native as React", async () => {
+    const { termPattern } = await import("@/lib/job-match");
+    expect(termPattern("React").test("Built with React Native and Expo")).toBe(false);
+    expect(termPattern("React").test("react-native app")).toBe(false);
+    expect(termPattern("React").test("React and React Native")).toBe(true);
+    expect(termPattern("React").test("React.js frontend")).toBe(true);
+  });
+});

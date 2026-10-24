@@ -139,3 +139,19 @@ model ProfileChunk {
 
   @@id([username, chunkId])
 }
+
+/// Claims extracted from a resume (skills, projects, experience), keyed by a
+/// hash of the redacted text. The resume itself is never stored. LLM
+/// extractions only; rows expire after 7 days.
+model ResumeClaimSet {
+  textHash         String
+  extractorVersion String
+  claims           Json
+  source           String
+  droppedCount     Int      @default(0)
+  createdAt        DateTime @default(now())
+  expiresAt        DateTime
+
+  @@id([textHash, extractorVersion])
+  @@index([expiresAt])
+}

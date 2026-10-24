@@ -85,7 +85,8 @@ export function canonicalizeRequirement(requirement: Pick<JobRequirement, "name"
 const LANGUAGE_DEMONSTRATED_SHARE = 5;
 const MAX_REPOS = 4;
 
-function matchOne(requirement: JobRequirement, report: AnalysisResult): RequirementMatch {
+/** How a single requirement or skill is evidenced in a report. Shared with the resume check. */
+export function matchOne(requirement: JobRequirement, report: AnalysisResult): RequirementMatch {
   const canonical = canonicalizeRequirement(requirement);
   const base = { ...requirement };
   const technologies = new Map(report.technologies.map((technology) => [technology.name.toLowerCase(), technology]));
@@ -193,10 +194,14 @@ const CASE_DISPLAY: Record<string, string> = {
  * "next js") and the term can't be part of a longer word ("Java" doesn't
  * match "JavaScript"). Ambiguous words are case-sensitive ("Go", not "go").
  */
+const NOT_FOLLOWED_BY: Record<string, string> = { react: "(?![\\s-]*[Nn]ative\\b)" };
+
 export function termPattern(term: string): RegExp {
   const chunks = term.split(/[\s._\-/]+/).filter(Boolean).map((chunk) => chunk.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const caseSensitive = CASE_SENSITIVE.has(term.toLowerCase()) || normalizeTerm(term).length <= 2;
-  return new RegExp(`(?<![A-Za-z0-9+#])${chunks.join("[\\s._\\-/]*")}(?![A-Za-z0-9+#])`, caseSensitive ? "" : "i");
+  // "React" must not match "React Native" (a different framework).
+  const notFollowedBy = NOT_FOLLOWED_BY[normalizeTerm(term)] ?? "";
+  return new RegExp(`(?<![A-Za-z0-9+#])${chunks.join("[\\s._\\-/]*")}(?![A-Za-z0-9+#])${notFollowedBy}`, caseSensitive ? "" : "i");
 }
 
 interface Phrase {

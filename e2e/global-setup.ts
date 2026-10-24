@@ -1,11 +1,14 @@
 import { execSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { SCORING_VERSION } from "../src/engine";
 import demoReport from "../src/demo/demo-report.json";
-import { CACHED_USER, E2E_DATABASE_URL, E2E_PORT, SECOND_USER, STORAGE_STATE } from "./config";
+import { hashResumeText } from "../src/lib/resume-claims-cache";
+import { normalizeResumeText, redactContactDetails, stripInstructions } from "../src/lib/resume-text";
+import { RESUME_EXTRACTOR_VERSION } from "../src/services/ai/resume-claims";
+import { CACHED_USER, E2E_DATABASE_URL, E2E_PORT, RESUME_TEXT_FIXTURE, SECOND_USER, STORAGE_STATE } from "./config";
 
 /** Resets the e2e database, seeds a signed-in user and two cached reports, and writes the session cookie. */
 export default async function globalSetup() {
@@ -23,7 +26,7 @@ export default async function globalSetup() {
   const prisma = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
   try {
     await prisma.$executeRawUnsafe(
-      'TRUNCATE "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
+      'TRUNCATE "ResumeClaimSet", "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
     );
 
     const user = await prisma.user.create({
@@ -62,6 +65,31 @@ export default async function globalSetup() {
       });
     }
     if (base.profile.username.toLowerCase() !== CACHED_USER) throw new Error("demo-report.json no longer matches CACHED_USER");
+
+    // The sample resume's claims, as a grounded LLM extraction would cache them.
+    const resumeText = redactContactDetails(stripInstructions(normalizeResumeText(readFileSync(RESUME_TEXT_FIXTURE, "utf8"))).text);
+    await prisma.resumeClaimSet.create({
+      data: {
+        textHash: hashResumeText(resumeText),
+        extractorVersion: RESUME_EXTRACTOR_VERSION,
+        source: "gemini",
+        droppedCount: 0,
+        expiresAt: far,
+        claims: {
+          skills: ["JavaScript", "React", "Node.js", "Express", "PostgreSQL", "Python", "Docker", "Kubernetes", "Leadership"],
+          projects: [
+            { name: "Kernel Log Analyzer", summary: "Root-cause analysis of Linux kernel logs in Python, with pytest tests.", technologies: ["Python", "pytest"], year: 2026, endYear: null },
+            { name: "Bakery AI Agent", summary: "Ordering assistant for a bakery.", technologies: ["Express", "Gemini", "PostgreSQL"], year: 2026, endYear: null },
+            { name: "FinTrack", summary: "Personal finance tracker.", technologies: ["React", "Node.js"], year: 2024, endYear: null },
+            { name: "Chat App", summary: "Real-time chat.", technologies: ["Socket.io", "Redis"], year: 2025, endYear: null },
+          ],
+          experience: [
+            { title: "Software Engineering Intern", organization: "Example Labs", kind: "internship", startYear: 2025, endYear: 2025 },
+            { title: "B.E. Computer Science", organization: null, kind: "education", startYear: 2022, endYear: 2026 },
+          ],
+        },
+      },
+    });
 
     // Score history: an earlier analysis 8 points lower, before Tailwind CSS showed up in code.
     const categoryScores = Object.fromEntries(base.scoring.categories.map((category) => [category.id, category.score]));

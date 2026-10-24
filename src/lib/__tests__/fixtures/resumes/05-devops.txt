@@ -1,0 +1,12 @@
+Kavya Menon
+DevOps & Cloud Enthusiast
+kavya.menon@example.net | +91-91234-56789
+
+Core skills: Docker, Kubernetes, Terraform, AWS, GitHub Actions, Linux, Bash, Python, Prometheus, Grafana
+
+Projects
+Infra-as-Code Starter (2025): Terraform modules for AWS VPC, ECS and RDS.
+K8s Monitoring Stack (2024): Kubernetes cluster monitoring with Prometheus and Grafana.
+
+Certifications: AWS Certified Cloud Practitioner (2024)
+Education: B.Tech ECE, NIT Calicut, 2021 – 2025

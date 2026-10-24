@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
-import { CACHED_USER, SECOND_USER, STORAGE_STATE } from "./config";
+import { CACHED_USER, RESUME_TEXT_FIXTURE, SECOND_USER, STORAGE_STATE } from "./config";
 
 /**
  * Regenerates the README screenshots in docs/screenshots. Skipped in normal
@@ -133,5 +133,17 @@ test.describe("signed in", () => {
     await expect(page.getByText("Fixture Developer").first()).toBeVisible();
     await settle(page);
     await page.screenshot({ path: `${DIR}/compare.png` });
+  });
+
+  test("resume check", async ({ page }) => {
+    await page.setViewportSize({ width: 1360, height: 1100 });
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/resume-check");
+    await page.getByRole("tab", { name: "Paste text" }).click();
+    await page.getByLabel("Resume text").fill(readFileSync(RESUME_TEXT_FIXTURE, "utf8"));
+    await page.getByRole("button", { name: "Check the resume" }).click();
+    await expect(page.getByTestId("resume-check-result")).toBeVisible();
+    await settle(page);
+    await shootPadded(page, page.getByTestId("resume-check-result"), `${DIR}/resume-check.png`);
   });
 });

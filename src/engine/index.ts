@@ -2,7 +2,7 @@ import { classifyRepo, isAuthorshipReliable } from "./classify";
 import { extractRepoFacts, type RepoFacts } from "./facts";
 import { scoreProfile } from "./scoring";
 import { computeLanguageShare, computeSkillCoverage, detectTechnologies, groupByCategory } from "./technology";
-import type { EngineResult, ProfileInput, RepoAssessment, RepoStats } from "./types";
+import type { EngineResult, ProfileInput, ProjectFacts, RepoAssessment, RepoStats } from "./types";
 
 export * from "./types";
 export { CATEGORY_MAX } from "./scoring";
@@ -13,7 +13,7 @@ export * from "./roles";
  * Bump whenever scoring logic changes in a way that changes results.
  * Cached analyses are keyed by this, so a bump invalidates them.
  */
-export const SCORING_VERSION = "2026.10.1";
+export const SCORING_VERSION = "2026.10.2";
 
 function rankRepos(facts: RepoFacts[], assessments: Map<string, RepoAssessment>): string[] {
   const value = (item: RepoFacts) => {
@@ -29,6 +29,39 @@ function rankRepos(facts: RepoFacts[], assessments: Map<string, RepoAssessment>)
     .map((item) => ({ name: item.repo.name, value: value(item) }))
     .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name))
     .map((item) => item.name);
+}
+
+/** Repos whose files were inspected, in evidence order, reduced to the facts a resume claim can be checked against. */
+function projectFacts(
+  facts: RepoFacts[],
+  assessments: Map<string, RepoAssessment>,
+  topRepos: string[],
+  languages: Set<string>,
+  authorshipReliable: boolean,
+): ProjectFacts[] {
+  const rank = new Map(topRepos.map((name, index) => [name, index]));
+  return facts
+    .filter((item) => item.repo.rootEntries !== null && !item.repo.isFork && !item.repo.isEmpty)
+    .sort((a, b) => (rank.get(a.repo.name) ?? Infinity) - (rank.get(b.repo.name) ?? Infinity) || a.repo.name.localeCompare(b.repo.name))
+    .map((item) => {
+      const { repo } = item;
+      return {
+        name: repo.name,
+        url: repo.url,
+        description: repo.description,
+        topics: repo.topics,
+        createdAt: repo.createdAt,
+        pushedAt: repo.pushedAt,
+        classification: assessments.get(repo.name)?.classification ?? "original",
+        commits: repo.commitCount,
+        authoredShare:
+          authorshipReliable && repo.commitCount && repo.authoredCommitCount !== null
+            ? Math.round(Math.min(1, repo.authoredCommitCount / repo.commitCount) * 100) / 100
+            : null,
+        technologies: [...item.strongTech.keys()].filter((name) => !languages.has(name)).sort(),
+        practices: { tests: item.tests.length > 0, ci: item.ci.length > 0 },
+      };
+    });
 }
 
 function repoStats(assessments: RepoAssessment[]): RepoStats {
@@ -59,6 +92,7 @@ export function analyzeProfile(profile: ProfileInput, now: Date): EngineResult {
   const technologies = detectTechnologies(facts, assessments, languageShare);
   const techByCategory = groupByCategory(technologies);
 
+  const topRepos = rankRepos(facts, assessments);
   const categories = scoreProfile(
     { facts, assessments, technologies, techByCategory, contributions: profile.contributions, now },
     authorshipReliable,
@@ -74,6 +108,7 @@ export function analyzeProfile(profile: ProfileInput, now: Date): EngineResult {
     skillCoverage: computeSkillCoverage(techByCategory),
     repos: assessmentList,
     repoStats: repoStats(assessmentList),
-    topRepos: rankRepos(facts, assessments),
+    topRepos,
+    projects: projectFacts(facts, assessments, topRepos, new Set(technologies.filter((item) => item.category === "language").map((item) => item.name)), authorshipReliable),
   };
 }

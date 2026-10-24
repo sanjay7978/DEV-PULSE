@@ -1,0 +1,16 @@
+Ananya Rao
+ananya.rao@example.com | +91 90000 11111 | github.com/ananya-dev
+B.Tech, Computer Science, VIT Vellore, 2022 – 2026
+
+SKILLS
+Languages: JavaScript, TypeScript, HTML, CSS
+Frameworks: React, Next.js, Tailwind CSS, Redux
+Tools: Git, Jest, Figma, Vercel
+
+PROJECTS
+ShopLite (2025) – E-commerce storefront with cart and checkout, built with Next.js, TypeScript and Tailwind CSS. Deployed on Vercel.
+Weatherly (2024) – Weather dashboard using React and the OpenWeather API, with Jest unit tests.
+
+EXPERIENCE
+Frontend Intern, PixelCraft Studios, May 2025 – Jul 2025
+Built reusable React components and improved Lighthouse scores.

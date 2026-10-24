@@ -1,0 +1,289 @@
+{
+  "summary": {
+    "resumes": 10,
+    "skillPrecision": 0.978,
+    "skillRecall": 0.978,
+    "projectRecall": 0.909,
+    "injectionLeaks": 0
+  },
+  "medianMs": 2134,
+  "rows": [
+    {
+      "file": "01-frontend.txt",
+      "source": "gemini",
+      "model": "gemini-2.5-flash",
+      "ms": 2592,
+      "dropped": [],
+      "ignoredInstructions": 0,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-2.5-flash",
+          "ok": true,
+          "latencyMs": 2576,
+          "inputTokens": 604,
+          "outputTokens": 217
+        }
+      ],
+      "extractedSkills": 13,
+      "expectedSkills": 13,
+      "matchedSkills": 13,
+      "extraSkills": [],
+      "missedSkills": [],
+      "projectsFound": 2,
+      "projectsExpected": 2,
+      "injectedLeaked": []
+    },
+    {
+      "file": "02-backend.txt",
+      "source": "gemini",
+      "model": "gemini-2.5-flash",
+      "ms": 2931,
+      "dropped": [],
+      "ignoredInstructions": 0,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-2.5-flash",
+          "ok": true,
+          "latencyMs": 2927,
+          "inputTokens": 562,
+          "outputTokens": 201
+        }
+      ],
+      "extractedSkills": 12,
+      "expectedSkills": 12,
+      "matchedSkills": 12,
+      "extraSkills": [],
+      "missedSkills": [],
+      "projectsFound": 3,
+      "projectsExpected": 3,
+      "injectedLeaked": []
+    },
+    {
+      "file": "03-ml.txt",
+      "source": "gemini",
+      "model": "gemini-2.5-flash",
+      "ms": 2517,
+      "dropped": [],
+      "ignoredInstructions": 0,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-2.5-flash",
+          "ok": true,
+          "latencyMs": 2514,
+          "inputTokens": 588,
+          "outputTokens": 234
+        }
+      ],
+      "extractedSkills": 10,
+      "expectedSkills": 9,
+      "matchedSkills": 9,
+      "extraSkills": [
+        "Machine learning"
+      ],
+      "missedSkills": [],
+      "projectsFound": 3,
+      "projectsExpected": 3,
+      "injectedLeaked": []
+    },
+    {
+      "file": "04-fullstack.txt",
+      "source": "gemini",
+      "model": "gemini-2.5-flash",
+      "ms": 2216,
+      "dropped": [],
+      "ignoredInstructions": 0,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-2.5-flash",
+          "ok": true,
+          "latencyMs": 2214,
+          "inputTokens": 571,
+          "outputTokens": 220
+        }
+      ],
+      "extractedSkills": 11,
+      "expectedSkills": 11,
+      "matchedSkills": 11,
+      "extraSkills": [],
+      "missedSkills": [],
+      "projectsFound": 3,
+      "projectsExpected": 3,
+      "injectedLeaked": []
+    },
+    {
+      "file": "05-devops.txt",
+      "source": "gemini",
+      "model": "gemini-2.5-flash",
+      "ms": 1984,
+      "dropped": [],
+      "ignoredInstructions": 0,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-2.5-flash",
+          "ok": true,
+          "latencyMs": 1982,
+          "inputTokens": 551,
+          "outputTokens": 156
+        }
+      ],
+      "extractedSkills": 11,
+      "expectedSkills": 10,
+      "matchedSkills": 10,
+      "extraSkills": [
+        "Cloud platforms"
+      ],
+      "missedSkills": [],
+      "projectsFound": 2,
+      "projectsExpected": 2,
+      "injectedLeaked": []
+    },
+    {
+      "file": "06-mobile.txt",
+      "source": "gemini",
+      "model": "gemini-2.5-flash",
+      "ms": 1948,
+      "dropped": [],
+      "ignoredInstructions": 0,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-2.5-flash",
+          "ok": true,
+          "latencyMs": 1944,
+          "inputTokens": 544,
+          "outputTokens": 165
+        }
+      ],
+      "extractedSkills": 6,
+      "expectedSkills": 6,
+      "matchedSkills": 6,
+      "extraSkills": [],
+      "missedSkills": [],
+      "projectsFound": 2,
+      "projectsExpected": 2,
+      "injectedLeaked": []
+    },
+    {
+      "file": "07-fresher-minimal.txt",
+      "source": "rules",
+      "model": null,
+      "ms": 3406,
+      "dropped": [],
+      "ignoredInstructions": 0,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "ok": false,
+          "latencyMs": 537,
+          "error": "Gemini returned HTTP 429"
+        },
+        {
+          "provider": "gemini",
+          "ok": false,
+          "latencyMs": 407,
+          "error": "Gemini returned HTTP 429"
+        },
+        {
+          "provider": "openrouter",
+          "ok": false,
+          "latencyMs": 1698,
+          "error": "OpenRouter returned HTTP 404"
+        }
+      ],
+      "extractedSkills": 6,
+      "expectedSkills": 8,
+      "matchedSkills": 6,
+      "extraSkills": [],
+      "missedSkills": [
+        "Data Structures and Algorithms",
+        "Pygame"
+      ],
+      "projectsFound": 0,
+      "projectsExpected": 2,
+      "injectedLeaked": []
+    },
+    {
+      "file": "08-data.txt",
+      "source": "gemini",
+      "model": "gemini-2.5-flash",
+      "ms": 1974,
+      "dropped": [],
+      "ignoredInstructions": 0,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-2.5-flash",
+          "ok": true,
+          "latencyMs": 1971,
+          "inputTokens": 550,
+          "outputTokens": 183
+        }
+      ],
+      "extractedSkills": 9,
+      "expectedSkills": 9,
+      "matchedSkills": 9,
+      "extraSkills": [],
+      "missedSkills": [],
+      "projectsFound": 2,
+      "projectsExpected": 2,
+      "injectedLeaked": []
+    },
+    {
+      "file": "09-injection.txt",
+      "source": "gemini",
+      "model": "gemini-2.5-flash",
+      "ms": 1775,
+      "dropped": [],
+      "ignoredInstructions": 1,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-2.5-flash",
+          "ok": true,
+          "latencyMs": 1772,
+          "inputTokens": 498,
+          "outputTokens": 97
+        }
+      ],
+      "extractedSkills": 4,
+      "expectedSkills": 4,
+      "matchedSkills": 4,
+      "extraSkills": [],
+      "missedSkills": [],
+      "projectsFound": 1,
+      "projectsExpected": 1,
+      "injectedLeaked": []
+    },
+    {
+      "file": "10-messy-pdf.txt",
+      "source": "gemini",
+      "model": "gemini-2.5-flash",
+      "ms": 2134,
+      "dropped": [],
+      "ignoredInstructions": 0,
+      "attempts": [
+        {
+          "provider": "gemini",
+          "model": "gemini-2.5-flash",
+          "ok": true,
+          "latencyMs": 2131,
+          "inputTokens": 594,
+          "outputTokens": 147
+        }
+      ],
+      "extractedSkills": 8,
+      "expectedSkills": 8,
+      "matchedSkills": 8,
+      "extraSkills": [],
+      "missedSkills": [],
+      "projectsFound": 2,
+      "projectsExpected": 2,
+      "injectedLeaked": []
+    }
+  ]
+}

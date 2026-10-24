@@ -1,0 +1,8 @@
+Sneha Patel
+Final-year student, looking for SDE internships.
+Skills: C++, Java, Python, Data Structures and Algorithms, Git, SQL
+Projects:
+Library Management System (2023): Java console application with MySQL.
+Snake Game (2024): Python game using Pygame.
+Achievements: Solved 400+ problems on LeetCode. Hackathon finalist at Smart India Hackathon 2024.
+Education: B.Tech CSE, Nirma University, 2022 – 2026.

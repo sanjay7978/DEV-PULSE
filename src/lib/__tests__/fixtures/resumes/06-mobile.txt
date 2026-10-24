@@ -1,0 +1,12 @@
+Rohit Kulkarni — Mobile Developer
+rohit.k@example.com · github.com/rohitk-apps
+
+SKILLS: Flutter, Dart, Kotlin, Firebase, React Native, JavaScript
+
+PROJECTS
+FitTrack (2024) — Flutter fitness tracker with Firebase authentication and Firestore.
+Campus Connect (2025) — React Native app for college events.
+
+EDUCATION
+B.Tech Computer Engineering, COEP Pune, 2022 – 2026
+Leadership: Head of the college coding club (2024 – 2025)
