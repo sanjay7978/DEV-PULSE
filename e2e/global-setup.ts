@@ -7,6 +7,7 @@ import { SCORING_VERSION } from "../src/engine";
 import demoReport from "../src/demo/demo-report.json";
 import {
   CACHED_USER,
+  CODING,
   E2E_DATABASE_URL,
   E2E_PORT,
   FOREIGN_IDS,
@@ -66,7 +67,7 @@ export default async function globalSetup() {
   const prisma = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
   try {
     await prisma.$executeRawUnsafe(
-      'TRUNCATE "Activity", "Note", "Application", "Candidate", "Job", "Invite", "Membership", "Organization", "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
+      'TRUNCATE "CodingProfile", "Activity", "Note", "Application", "Candidate", "Job", "Invite", "Membership", "Organization", "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
     );
 
     const user = await prisma.user.create({
@@ -123,6 +124,58 @@ export default async function globalSetup() {
       });
     }
     if (base.profile.username.toLowerCase() !== CACHED_USER) throw new Error("demo-report.json no longer matches CACHED_USER");
+
+    // Coding profiles, as the fetchers would store them.
+    const fetchedAt = now.toISOString();
+    await prisma.codingProfile.createMany({
+      data: [
+        {
+          platform: "leetcode",
+          handle: CODING.leetcode,
+          version: 1,
+          fetchedAt: now,
+          facts: {
+            platform: "leetcode",
+            handle: CODING.leetcode,
+            solved: { easy: 90, medium: 140, hard: 25 },
+            topics: ["Array", "String", "Hash Table", "Two Pointers", "Sliding Window", "Binary Search", "Tree", "Depth-First Search", "Breadth-First Search", "Dynamic Programming", "Greedy", "Stack"].map((name, i) => ({ name, solved: 40 - i * 2 })),
+            languages: [{ name: "C++", solved: 255 }],
+            contest: { rating: 1820, attended: 14, topPercentage: 9.4 },
+            activity: { activeDays: 110, submissions: 520, busiestWeekShare: 0.06, lastActiveAt: fetchedAt },
+            fetchedAt,
+          },
+        },
+        {
+          platform: "codeforces",
+          handle: CODING.codeforces,
+          version: 1,
+          fetchedAt: now,
+          facts: {
+            platform: "codeforces",
+            handle: CODING.codeforces,
+            rating: 1380,
+            maxRating: 1452,
+            rank: "pupil",
+            maxRank: "specialist",
+            registeredAt: "2024-08-01T00:00:00.000Z",
+            contests: 9,
+            lastContestAt: fetchedAt,
+            solved: 140,
+            solvedByRating: [
+              { rating: 800, count: 60 },
+              { rating: 1100, count: 50 },
+              { rating: 1400, count: 30 },
+            ],
+            topTags: [
+              { name: "greedy", count: 55 },
+              { name: "math", count: 48 },
+            ],
+            activity: { solvedLastYear: 70, activeDays: 45, lastAcceptedAt: fetchedAt },
+            fetchedAt,
+          },
+        },
+      ],
+    });
 
     // Score history: an earlier analysis 8 points lower, before Tailwind CSS showed up in code.
     const categoryScores = Object.fromEntries(base.scoring.categories.map((category) => [category.id, category.score]));

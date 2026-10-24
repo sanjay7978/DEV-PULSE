@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
-import { CACHED_USER, HIRING_WORKSPACE, SECOND_USER, STORAGE_STATE } from "./config";
+import { CACHED_USER, CODING, HIRING_WORKSPACE, SECOND_USER, STORAGE_STATE } from "./config";
 
 /**
  * Regenerates the README screenshots in docs/screenshots. Skipped in normal
@@ -165,5 +165,19 @@ test.describe("signed in", () => {
     await page.getByRole("button", { name: "Add a candidate" }).waitFor();
     await settle(page);
     await page.screenshot({ path: `${DIR}/hiring-board.png` });
+  });
+
+  test("problem solving (LeetCode + Codeforces)", async ({ page, baseURL }) => {
+    const created = await page.request.post(`/api/workspaces/${HIRING_WORKSPACE.slug}/candidates`, {
+      data: { name: "Ananya Rao", college: "BITS Pilani", graduationYear: 2027, leetcodeUsername: CODING.leetcode, codeforcesHandle: CODING.codeforces },
+      headers: { Origin: baseURL! },
+    });
+    const { id } = (await created.json()) as { id: string };
+    await page.setViewportSize({ width: 1360, height: 1100 });
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(`/w/${HIRING_WORKSPACE.slug}/candidates/${id}`);
+    await page.getByTestId("coding-leetcode").getByText(/How the \d+ is calculated/).click();
+    await settle(page);
+    await shootPadded(page, page.locator('section[aria-labelledby="problem-solving"]'), `${DIR}/problem-solving.png`);
   });
 });

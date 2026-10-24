@@ -33,6 +33,7 @@ export default defineConfig({
       GITHUB_TOKEN: "",
       GEMINI_API_KEY: "",
       OPENROUTER_API_KEY: "",
+      CODING_SOURCES_ENABLED: "false",
       GOOGLE_CLIENT_ID: "e2e-client-id",
       GOOGLE_CLIENT_SECRET: "e2e-client-secret",
       GOOGLE_REDIRECT_URI: `http://localhost:${E2E_PORT}/api/auth/callback`,

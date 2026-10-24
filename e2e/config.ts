@@ -19,3 +19,6 @@ export const UNCACHED_USER = "not-in-cache";
 export const HIRING_WORKSPACE = { name: "E2E Hiring", slug: "e2e-hiring" };
 /** Seeded inside the outsider's workspace: the main user must never reach them. */
 export const FOREIGN_IDS = { job: "e2e-foreign-job", candidate: "e2e-foreign-candidate", application: "e2e-foreign-application" };
+
+/** Coding profiles seeded into the cache (the e2e server never fetches LeetCode or Codeforces). */
+export const CODING = { leetcode: "e2e_leet", codeforces: "e2e_cf", unfetched: "e2e_never_fetched" };
