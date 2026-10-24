@@ -1,0 +1,15 @@
+R Sanjay
+sanjay@example.com | +91 90000 00000 | github.com/sanjay7978
+
+SKILLS
+JavaScript, React, Node.js, Express, PostgreSQL, Python, Docker, Kubernetes, Leadership
+
+PROJECTS
+Kernel Log Analyzer (2026) - root-cause analysis of Linux kernel logs in Python, with pytest tests.
+Bakery AI Agent (2026) - ordering assistant for a bakery built with Express, Gemini and PostgreSQL.
+FinTrack (2024) - personal finance tracker built with React and Node.js.
+Chat App (2025) - real-time chat using Socket.io and Redis.
+
+EXPERIENCE
+Software Engineering Intern, Example Labs, 2025
+B.E. Computer Science, 2022 - 2026

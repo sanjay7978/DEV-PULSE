@@ -8,3 +8,8 @@ export const CACHED_USER = "sanjay7978";
 export const SECOND_USER = "e2e-fixture";
 /** Not cached: analyzing it needs GitHub, which the e2e server has no token for. */
 export const UNCACHED_USER = "not-in-cache";
+
+/** A sample resume for the seeded profile. Its claims are seeded as a cached LLM extraction, so e2e checks run offline. */
+export const RESUME_TEXT_FIXTURE = "e2e/fixtures/resume-sanjay.txt";
+/** The same resume as a PDF; its extracted text differs in whitespace, so it falls back to keyword rules. */
+export const RESUME_PDF_FIXTURE = "e2e/fixtures/resume-sanjay.pdf";
