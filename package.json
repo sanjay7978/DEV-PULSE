@@ -18,6 +18,7 @@
     "test:e2e": "playwright test",
     "screenshots": "SCREENSHOTS=1 playwright test e2e/screenshots.spec.ts",
     "eval:chat": "tsx --tsconfig tsconfig.json scripts/eval-chat.mts",
+    "eval:resume": "tsx --tsconfig tsconfig.json scripts/eval-resume.mts",
     "ai:status": "tsx --tsconfig tsconfig.json scripts/ai-status.mts"
   },
   "dependencies": {
@@ -33,6 +34,7 @@
     "react-dom": "^19.0.0",
     "recharts": "^3.8.1",
     "tailwind-merge": "^3.0.0",
+    "unpdf": "1.8.1",
     "zod": "^3.24.1"
   },
   "devDependencies": {
