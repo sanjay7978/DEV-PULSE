@@ -130,6 +130,22 @@ export const analysisResultSchema = z.object({
       technologies: z.array(z.string()),
     }),
   ),
+  /** Every inspected repo with dates, authorship, code-backed tech, and practices (used by the resume check). */
+  projects: z.array(
+    z.object({
+      name: z.string(),
+      url: z.string().url(),
+      description: z.string().nullable(),
+      topics: z.array(z.string()),
+      createdAt: z.string(),
+      pushedAt: z.string().nullable(),
+      classification: repoClassificationSchema,
+      commits: z.number().int().min(0).nullable(),
+      authoredShare: z.number().min(0).max(1).nullable(),
+      technologies: z.array(z.string()),
+      practices: z.object({ tests: z.boolean(), ci: z.boolean() }),
+    }),
+  ),
   summary: z.string(),
   experienceLevel: z.union([experienceLevelSchema, z.literal("Unavailable")]),
   /** Where the narrative insights came from. "rules" = deterministic, no LLM. */
@@ -228,6 +244,77 @@ export const jobMatchResultSchema = z.object({
   analyzedAt: z.string(),
 });
 
+// ---------------------------------------------------------------------------
+// Resume check: claims extracted from a resume, and how GitHub evidence bears on them.
+
+export const RESUME_EXPERIENCE_KINDS = ["internship", "job", "education", "other"] as const;
+const year = z.number().int().min(1980).max(2100).nullable();
+
+export const resumeProjectClaimSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  summary: z.string().max(300),
+  technologies: z.array(z.string().trim().min(1).max(60)).max(15),
+  year,
+  endYear: year,
+});
+
+export const resumeExperienceClaimSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  organization: z.string().max(120).nullable(),
+  kind: z.enum(RESUME_EXPERIENCE_KINDS),
+  startYear: year,
+  endYear: year,
+});
+
+export const resumeClaimsSchema = z.object({
+  skills: z.array(z.string().trim().min(1).max(60)).max(60),
+  projects: z.array(resumeProjectClaimSchema).max(15),
+  experience: z.array(resumeExperienceClaimSchema).max(15),
+});
+
+/** How deep the public evidence for a skill goes. */
+export const SKILL_DEPTHS = ["production", "repeated", "once", "mentioned", "not-visible", "not-checkable"] as const;
+export const skillDepthSchema = z.enum(SKILL_DEPTHS);
+
+export const skillCheckSchema = z.object({
+  name: z.string(),
+  matchedAs: z.string().nullable(),
+  depth: skillDepthSchema,
+  repos: z.array(z.string()),
+  note: z.string(),
+});
+
+export const projectCheckSchema = z.object({
+  claim: resumeProjectClaimSchema,
+  match: z.object({ repo: z.string(), url: z.string().url(), confidence: z.enum(["strong", "possible"]) }).nullable(),
+  technologies: z.array(z.object({ name: z.string(), status: z.enum(["in-code", "mentioned", "absent", "not-checkable"]), matchedAs: z.string().nullable() })),
+  authorship: z.object({ status: z.enum(["mostly-theirs", "team", "mostly-others", "fork", "tutorial", "too-few-commits", "unknown"]), text: z.string() }).nullable(),
+  timeline: z.object({ status: z.enum(["consistent", "mismatch", "unknown"]), text: z.string() }).nullable(),
+  backed: z.boolean(),
+});
+
+export const resumeCheckResultSchema = z.object({
+  username: z.string(),
+  analyzedAt: z.string(),
+  summary: z.object({ checkable: z.number().int(), backed: z.number().int(), notVisible: z.number().int(), notCheckable: z.number().int() }),
+  skills: z.object({ backed: z.array(skillCheckSchema), notVisible: z.array(skillCheckSchema), notCheckable: z.array(skillCheckSchema) }),
+  missingFromResume: z.array(z.object({ name: z.string(), repos: z.array(z.string()) })),
+  projects: z.array(projectCheckSchema),
+  experience: z.array(resumeExperienceClaimSchema),
+  interviewQuestions: z.array(z.object({ question: z.string(), reason: z.string() })),
+  extraction: z.object({
+    source: insightsSourceSchema,
+    /** Extracted items dropped because they don't appear in the resume text. */
+    dropped: z.number().int(),
+    /** Rules-only extraction (no AI): skills only, no projects or experience. */
+    limited: z.boolean(),
+    /** Lines addressed to AI tools ("ignore previous instructions…") that were removed before extraction. */
+    ignoredInstructions: z.number().int().min(0),
+  }),
+  /** The GitHub username found in the resume, when one was. */
+  detectedUsername: z.string().nullable(),
+});
+
 export const scoreSnapshotSchema = z.object({
   analyzedAt: z.string(),
   scoringVersion: z.string(),
@@ -312,6 +399,13 @@ export const analysisEventSchema = z.discriminatedUnion("type", [
 ]);
 
 export type InterviewQuestion = z.infer<typeof interviewQuestionSchema>;
+export type ResumeClaims = z.infer<typeof resumeClaimsSchema>;
+export type ResumeProjectClaim = z.infer<typeof resumeProjectClaimSchema>;
+export type ResumeExperienceClaim = z.infer<typeof resumeExperienceClaimSchema>;
+export type SkillDepth = z.infer<typeof skillDepthSchema>;
+export type SkillCheck = z.infer<typeof skillCheckSchema>;
+export type ProjectCheck = z.infer<typeof projectCheckSchema>;
+export type ResumeCheckResult = z.infer<typeof resumeCheckResultSchema>;
 export type InterviewQuestionSet = z.infer<typeof interviewQuestionSetSchema>;
 export type HistoryEntry = z.infer<typeof historyEntrySchema>;
 export type ScoreSnapshot = z.infer<typeof scoreSnapshotSchema>;

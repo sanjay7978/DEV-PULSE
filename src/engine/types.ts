@@ -156,4 +156,27 @@ export interface EngineResult {
   repoStats: RepoStats;
   /** Repo names ordered by how much evidence they contribute; best first. */
   topRepos: string[];
+  /** Per-repo facts for every inspected (non-empty, non-fork) repo, best first; used to check resume claims. */
+  projects: ProjectFacts[];
+}
+
+export interface ProjectFacts {
+  name: string;
+  url: string;
+  description: string | null;
+  topics: string[];
+  createdAt: string;
+  pushedAt: string | null;
+  classification: RepoClassification;
+  /** Commits on the default branch; null when not counted. */
+  commits: number | null;
+  /**
+   * Share of those commits authored by the profile owner, 0–1. Null when
+   * unknown, or when GitHub links none of the profile's commits to the
+   * account (usually a different commit email), so 0 would be misleading.
+   */
+  authoredShare: number | null;
+  /** Technologies with strong (code) evidence in this repo, languages excluded. */
+  technologies: string[];
+  practices: { tests: boolean; ci: boolean };
 }

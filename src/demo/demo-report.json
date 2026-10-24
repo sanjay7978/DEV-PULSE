@@ -11,7 +11,7 @@
   },
   "score": 75,
   "scoring": {
-    "version": "2026.10.1",
+    "version": "2026.10.2",
     "categories": [
       {
         "id": "repositoryQuality",
@@ -1038,6 +1038,414 @@
   "meta": {
     "analyzedAt": "2026-10-15T14:10:11.752Z",
     "cached": false,
-    "scoringVersion": "2026.10.1"
-  }
+    "scoringVersion": "2026.10.2"
+  },
+  "projects": [
+    {
+      "name": "DriveEase",
+      "url": "https://github.com/sanjay7978/DriveEase",
+      "description": "🚗 Vehicle rental management system on MySQL 8: stored functions, procedures, modules, triggers and cursors with a Flask web front-end. 28/28 automated tests. BCSE302P DBMS Lab project, VIT.",
+      "topics": [
+        "car-rental",
+        "college-project",
+        "cursors",
+        "database",
+        "database-design",
+        "dbms",
+        "er-diagram",
+        "flask",
+        "github-actions",
+        "mysql"
+      ],
+      "createdAt": "2026-10-20T18:12:33Z",
+      "pushedAt": "2026-10-21T08:44:38Z",
+      "classification": "original",
+      "commits": 8,
+      "authoredShare": 1,
+      "technologies": [
+        "GitHub Actions"
+      ],
+      "practices": {
+        "tests": true,
+        "ci": true
+      }
+    },
+    {
+      "name": "Family-Travel-Tracket",
+      "url": "https://github.com/sanjay7978/Family-Travel-Tracket",
+      "description": "rack and manage visited countries for multiple family members using Node.js, Express, PostgreSQL, and EJS.",
+      "topics": [],
+      "createdAt": "2026-06-05T17:30:52Z",
+      "pushedAt": "2026-06-19T16:45:58Z",
+      "classification": "original",
+      "commits": 4,
+      "authoredShare": 0.75,
+      "technologies": [
+        "Express.js",
+        "PostgreSQL"
+      ],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "bakery-ai-agent",
+      "url": "https://github.com/sanjay7978/bakery-ai-agent",
+      "description": "AI-powered bakery ordering assistant built with Node.js, Express, Google Gemini AI, and Supabase. Customers can browse products, chat naturally, and place bakery orders through an intelligent chatbot.",
+      "topics": [],
+      "createdAt": "2026-06-10T08:38:06Z",
+      "pushedAt": "2026-07-09T18:15:48Z",
+      "classification": "original",
+      "commits": 9,
+      "authoredShare": 0.78,
+      "technologies": [
+        "Express.js",
+        "Gemini",
+        "OpenAI",
+        "PostgreSQL"
+      ],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "kernel-log-root-cause-analyzer",
+      "url": "https://github.com/sanjay7978/kernel-log-root-cause-analyzer",
+      "description": null,
+      "topics": [],
+      "createdAt": "2026-09-16T20:48:01Z",
+      "pushedAt": "2026-10-21T19:14:31Z",
+      "classification": "original",
+      "commits": 19,
+      "authoredShare": 1,
+      "technologies": [
+        "pytest"
+      ],
+      "practices": {
+        "tests": true,
+        "ci": false
+      }
+    },
+    {
+      "name": "Notes-Keeper",
+      "url": "https://github.com/sanjay7978/Notes-Keeper",
+      "description": "A Google Keep-inspired notes application built with React and Vite that allows users to create and delete notes using React Hooks and component-based architecture.",
+      "topics": [],
+      "createdAt": "2026-06-20T17:25:01Z",
+      "pushedAt": "2026-07-06T17:52:27Z",
+      "classification": "original",
+      "commits": 6,
+      "authoredShare": 1,
+      "technologies": [
+        "React"
+      ],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "Fin-Track",
+      "url": "https://github.com/sanjay7978/Fin-Track",
+      "description": "A modern full-stack personal finance tracker built with React, Node.js, Express, MongoDB, and Chart.js featuring JWT authentication, interactive analytics, budget tracking, and real-time expense visualization.",
+      "topics": [],
+      "createdAt": "2026-05-25T15:29:15Z",
+      "pushedAt": "2026-05-27T17:40:13Z",
+      "classification": "original",
+      "commits": 3,
+      "authoredShare": 0.67,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "ai-study-planner",
+      "url": "https://github.com/sanjay7978/ai-study-planner",
+      "description": "AI Study Planner is a responsive React web application that helps students organize their study tasks, prioritize subjects, track progress, and generate a smart daily study schedule. The app allows users to add study goals with subject, duration, and priority, then automatically creates a timeline based on unfinished high-priority tasks.",
+      "topics": [],
+      "createdAt": "2026-05-24T17:14:00Z",
+      "pushedAt": "2026-05-24T17:18:59Z",
+      "classification": "original",
+      "commits": 2,
+      "authoredShare": 0,
+      "technologies": [
+        "React",
+        "Testing Library"
+      ],
+      "practices": {
+        "tests": true,
+        "ci": false
+      }
+    },
+    {
+      "name": "Secrets-Project",
+      "url": "https://github.com/sanjay7978/Secrets-Project",
+      "description": "An anonymous secret sharing web app with local and Google OAuth authentication, built with Node.js, Express, and PostgreSQL.",
+      "topics": [],
+      "createdAt": "2026-06-14T18:48:28Z",
+      "pushedAt": "2026-06-14T18:50:06Z",
+      "classification": "original",
+      "commits": 2,
+      "authoredShare": 1,
+      "technologies": [
+        "Auth.js",
+        "Express.js",
+        "PostgreSQL"
+      ],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "DevPulse",
+      "url": "https://github.com/sanjay7978/DevPulse",
+      "description": null,
+      "topics": [],
+      "createdAt": "2026-06-21T17:50:32Z",
+      "pushedAt": "2026-07-04T17:07:02Z",
+      "classification": "original",
+      "commits": 5,
+      "authoredShare": 1,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "iris-logistic-regression",
+      "url": "https://github.com/sanjay7978/iris-logistic-regression",
+      "description": "Iris Flower Classification using Logistic Regression and Scikit-Learn.",
+      "topics": [],
+      "createdAt": "2026-06-08T06:02:04Z",
+      "pushedAt": "2026-07-03T12:30:19Z",
+      "classification": "original",
+      "commits": 5,
+      "authoredShare": 0.4,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "sanjay7978",
+      "url": "https://github.com/sanjay7978/sanjay7978",
+      "description": null,
+      "topics": [],
+      "createdAt": "2026-06-15T16:39:09Z",
+      "pushedAt": "2026-08-30T05:44:18Z",
+      "classification": "original",
+      "commits": 15,
+      "authoredShare": 1,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "stripe_pricing_page",
+      "url": "https://github.com/sanjay7978/stripe_pricing_page",
+      "description": "A premium Stripe-inspired SaaS pricing page built with modern frontend technologies and pixel-perfect UI precision. Features responsive pricing cards, animated billing toggle, refined typography, smooth microinteractions, premium gradients, and clean spacing systems inspired by Stripe’s design language. ",
+      "topics": [],
+      "createdAt": "2026-05-21T17:43:29Z",
+      "pushedAt": "2026-06-18T17:25:51Z",
+      "classification": "original",
+      "commits": 5,
+      "authoredShare": 1,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "voice-assistant",
+      "url": "https://github.com/sanjay7978/voice-assistant",
+      "description": "A real-time AI voice assistant powered by Ollama, Qwen3, Faster-Whisper, and Piper TTS, delivering natural voice conversations with a privacy-first, offline-first architecture and a modular design for future AI automation capabilities.",
+      "topics": [],
+      "createdAt": "2026-07-17T18:07:37Z",
+      "pushedAt": "2026-07-19T12:51:32Z",
+      "classification": "original",
+      "commits": 9,
+      "authoredShare": 1,
+      "technologies": [
+        "pandas / NumPy"
+      ],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "portfolio",
+      "url": "https://github.com/sanjay7978/portfolio",
+      "description": null,
+      "topics": [],
+      "createdAt": "2026-08-02T10:12:27Z",
+      "pushedAt": "2026-08-02T10:13:24Z",
+      "classification": "original",
+      "commits": 1,
+      "authoredShare": 1,
+      "technologies": [
+        "Next.js",
+        "React",
+        "Tailwind CSS"
+      ],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "authentication-system",
+      "url": "https://github.com/sanjay7978/authentication-system",
+      "description": "A secure authentication system built with Node.js, Express.js, PostgreSQL, EJS, and bcrypt for user registration and login.",
+      "topics": [],
+      "createdAt": "2026-06-13T11:57:15Z",
+      "pushedAt": "2026-06-13T12:02:09Z",
+      "classification": "original",
+      "commits": 2,
+      "authoredShare": 0.5,
+      "technologies": [
+        "Auth.js",
+        "Express.js",
+        "PostgreSQL"
+      ],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "Environment-Variables",
+      "url": "https://github.com/sanjay7978/Environment-Variables",
+      "description": null,
+      "topics": [],
+      "createdAt": "2026-06-13T17:41:09Z",
+      "pushedAt": "2026-06-13T17:46:34Z",
+      "classification": "original",
+      "commits": 2,
+      "authoredShare": 1,
+      "technologies": [
+        "Auth.js",
+        "Express.js",
+        "PostgreSQL"
+      ],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "Game-Verse",
+      "url": "https://github.com/sanjay7978/Game-Verse",
+      "description": "Neon arcade gaming platform built with React & Vite featuring multiple mini-games, XP progression, achievements, user profiles, and leaderboards.",
+      "topics": [],
+      "createdAt": "2026-04-07T11:22:20Z",
+      "pushedAt": "2026-05-29T16:09:48Z",
+      "classification": "low-authorship",
+      "commits": 6,
+      "authoredShare": 0.17,
+      "technologies": [
+        "React"
+      ],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "qr-code-generator",
+      "url": "https://github.com/sanjay7978/qr-code-generator",
+      "description": "A Node.js QR Code Generator that converts user-entered URLs into QR code images using Inquirer and qr-image packages.",
+      "topics": [],
+      "createdAt": "2026-05-28T10:06:04Z",
+      "pushedAt": "2026-05-28T10:09:45Z",
+      "classification": "original",
+      "commits": 2,
+      "authoredShare": 0.5,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "Snake-Water-and-Gun-game",
+      "url": "https://github.com/sanjay7978/Snake-Water-and-Gun-game",
+      "description": null,
+      "topics": [],
+      "createdAt": "2026-07-11T18:26:32Z",
+      "pushedAt": "2026-07-11T18:28:41Z",
+      "classification": "original",
+      "commits": 2,
+      "authoredShare": 1,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "StudySync",
+      "url": "https://github.com/sanjay7978/StudySync",
+      "description": "StudySync is a collaborative study planner built with Next.js, TypeScript, Firebase, and Tailwind CSS. It helps students set weekly goals, track daily progress, and visualize performance through analytics, streak tracking, and responsive real-time dashboards.",
+      "topics": [],
+      "createdAt": "2026-05-26T13:32:06Z",
+      "pushedAt": "2026-05-26T13:32:43Z",
+      "classification": "original",
+      "commits": 1,
+      "authoredShare": 0,
+      "technologies": [
+        "React",
+        "Tailwind CSS"
+      ],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "Travel-Planner",
+      "url": "https://github.com/sanjay7978/Travel-Planner",
+      "description": "Plan trips effortlessly with personalized itineraries, destination recommendations, budget tracking, and travel organization.",
+      "topics": [],
+      "createdAt": "2026-06-26T17:15:34Z",
+      "pushedAt": "2026-06-26T17:17:18Z",
+      "classification": "original",
+      "commits": 1,
+      "authoredShare": 1,
+      "technologies": [
+        "React",
+        "Tailwind CSS"
+      ],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "Netflix-Clone",
+      "url": "https://github.com/sanjay7978/Netflix-Clone",
+      "description": "A responsive Netflix landing page clone built using HTML and CSS. Features a modern UI inspired by Netflix, including a hero section, content showcase, FAQ section, and mobile-friendly responsive design.",
+      "topics": [],
+      "createdAt": "2026-06-01T17:28:30Z",
+      "pushedAt": "2026-06-02T16:54:46Z",
+      "classification": "tutorial",
+      "commits": 3,
+      "authoredShare": 0.67,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    }
+  ]
 }
