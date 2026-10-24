@@ -253,20 +253,25 @@ model Job {
 /// A person being hired. Candidate data is personal data: deleting a
 /// candidate deletes their applications, notes and activity too.
 model Candidate {
-  id             String   @id @default(cuid())
-  organizationId String
-  name           String
-  email          String?
-  college        String?
-  graduationYear Int?
+  id               String   @id @default(cuid())
+  organizationId   String
+  name             String
+  email            String?
+  college          String?
+  graduationYear   Int?
   /// As entered (display); githubKey is the lowercase form, unique per workspace.
-  githubUsername String?
-  githubKey      String?
+  githubUsername   String?
+  githubKey        String?
+  /// Coding-practice profiles, as entered; the *Key fields are lowercase for lookups.
+  leetcodeUsername String?
+  leetcodeKey      String?
+  codeforcesHandle String?
+  codeforcesKey    String?
   /// manual | shortlist (later: csv, apply)
-  source         String   @default("manual")
-  addedById      String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  source           String   @default("manual")
+  addedById        String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   addedBy      User?         @relation(fields: [addedById], references: [id], onDelete: SetNull)
@@ -334,4 +339,18 @@ model Activity {
   @@index([organizationId, createdAt])
   @@index([candidateId, createdAt])
   @@index([jobId, createdAt])
+}
+
+/// Public LeetCode / Codeforces data, reduced to the facts DevPulse scores
+/// (never raw submissions). Shared across workspaces like the Analysis cache;
+/// keyed by platform and lowercase handle. Stale rows are still shown, with
+/// their fetch date, until someone refreshes them.
+model CodingProfile {
+  platform  String
+  handle    String
+  facts     Json
+  version   Int
+  fetchedAt DateTime @default(now())
+
+  @@id([platform, handle])
 }
