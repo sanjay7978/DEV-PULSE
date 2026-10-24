@@ -9,8 +9,6 @@ import {
   CACHED_USER,
   E2E_DATABASE_URL,
   E2E_PORT,
-  FOREIGN_IDS,
-  HIRING_WORKSPACE,
   OUTSIDER_NAME,
   OUTSIDER_STORAGE_STATE,
   OUTSIDER_WORKSPACE,
@@ -66,7 +64,7 @@ export default async function globalSetup() {
   const prisma = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
   try {
     await prisma.$executeRawUnsafe(
-      'TRUNCATE "Activity", "Note", "Application", "Candidate", "Job", "Invite", "Membership", "Organization", "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
+      'TRUNCATE "Invite", "Membership", "Organization", "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
     );
 
     const user = await prisma.user.create({
@@ -82,10 +80,6 @@ export default async function globalSetup() {
     const otherOrg = await prisma.organization.create({
       data: { ...OUTSIDER_WORKSPACE, memberships: { create: { userId: outsider.id, role: "owner" } } },
     });
-    await prisma.job.create({ data: { id: FOREIGN_IDS.job, organizationId: otherOrg.id, title: "Secret role", createdById: outsider.id } });
-    await prisma.candidate.create({ data: { id: FOREIGN_IDS.candidate, organizationId: otherOrg.id, name: "Their Candidate", addedById: outsider.id } });
-    await prisma.application.create({ data: { id: FOREIGN_IDS.application, organizationId: otherOrg.id, jobId: FOREIGN_IDS.job, candidateId: FOREIGN_IDS.candidate } });
-    await prisma.organization.create({ data: { ...HIRING_WORKSPACE, memberships: { create: { userId: user.id, role: "owner" } } } });
     await prisma.invite.create({
       data: {
         tokenHash: sha256(SEEDED_INVITE_TOKEN),

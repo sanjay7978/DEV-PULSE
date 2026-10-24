@@ -25,9 +25,6 @@ export interface WorkspaceContext {
 
 export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1_000;
 const DAY_MS = 24 * 60 * 60 * 1_000;
-const HOUR_MS = 60 * 60 * 1_000;
-/** Generous: dragging cards around a board is many small writes. */
-const WRITES_PER_USER_PER_HOUR = 1_000;
 
 async function findMembership(userId: string, slug: string): Promise<Omit<WorkspaceContext, "user"> | null> {
   if (!WORKSPACE_SLUG_PATTERN.test(slug)) return null;
@@ -62,9 +59,6 @@ export async function requireWorkspaceApi(request: Request, slug: string, minimu
   const membership = await findMembership(user.userId, slug);
   if (!membership) throw new AppError("Workspace not found", 404, "NOT_FOUND");
   if (!hasRole(membership.role, minimum)) throw new AppError("You don't have permission to do that in this workspace", 403, "FORBIDDEN");
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    await enforceRateLimit({ key: `workspace:write:user:${user.userId}`, limit: WRITES_PER_USER_PER_HOUR, windowMs: HOUR_MS }, "You're making changes very quickly. Please wait a minute and try again.");
-  }
   return { user, ...membership };
 }
 

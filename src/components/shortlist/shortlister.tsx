@@ -3,7 +3,6 @@
 import Image from "next/image";
 import { ChevronDown, CircleAlert, Download, ListOrdered, LoaderCircle } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AddToJob, type ImportTarget } from "@/components/shortlist/add-to-job";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ROLE_IDS, ROLE_PRESETS, type RoleId } from "@/engine/roles";
@@ -159,16 +158,7 @@ function CandidateRow({ row, role, hasJob }: { row: RankedCandidate; role: RoleI
 }
 
 /** Rank up to ten developers, optionally against a job description, and export the result. */
-export function Shortlister({
-  initialUsernames = "",
-  initialRole = "general",
-  importTargets = [],
-}: {
-  initialUsernames?: string;
-  initialRole?: RoleId;
-  /** Open jobs in the user's workspaces, for "Add to job". */
-  importTargets?: ImportTarget[];
-}) {
+export function Shortlister({ initialUsernames = "", initialRole = "general" }: { initialUsernames?: string; initialRole?: RoleId }) {
   const [text, setText] = useState(initialUsernames);
   const [jobOpen, setJobOpen] = useState(false);
   const [jobText, setJobText] = useState("");
@@ -345,10 +335,6 @@ export function Shortlister({
               </Button>
             </div>
           </div>
-
-          {importTargets.length > 0 && finished > 0 && !running && (
-            <AddToJob targets={importTargets} usernames={ranked.filter((row) => row.status === "done").map((row) => row.username)} />
-          )}
 
           {job.status === "loading" && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
