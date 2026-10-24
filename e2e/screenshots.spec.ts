@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
-import { CACHED_USER, HIRING_WORKSPACE, SECOND_USER, STORAGE_STATE } from "./config";
+import { CACHED_USER, SECOND_USER, STORAGE_STATE } from "./config";
 
 /**
  * Regenerates the README screenshots in docs/screenshots. Skipped in normal
@@ -133,37 +133,5 @@ test.describe("signed in", () => {
     await expect(page.getByText("Fixture Developer").first()).toBeVisible();
     await settle(page);
     await page.screenshot({ path: `${DIR}/compare.png` });
-  });
-
-  test("hiring pipeline board", async ({ page, baseURL }) => {
-    const headers = { Origin: baseURL! };
-    const api = `/api/workspaces/${HIRING_WORKSPACE.slug}`;
-    const job = (await (
-      await page.request.post(`${api}/jobs`, {
-        data: { title: "AI Engineer Intern, 2027", type: "internship", status: "open", rolePreset: "general", location: "Bengaluru", description: readFileSync("src/lib/__tests__/fixtures/ai-engineer-jd.txt", "utf8") },
-        headers,
-      })
-    ).json()) as { id: string };
-    const people: Array<[string, string, string, number, string]> = [
-      ["Sanjay R", CACHED_USER, "Anna University", 2027, "interview"],
-      ["Fixture Developer", SECOND_USER, "VIT Vellore", 2026, "screened"],
-      ["Meera Iyer", "", "IIIT Hyderabad", 2027, "applied"],
-      ["Arjun Nair", "", "NIT Trichy", 2026, "applied"],
-    ];
-    for (const [name, githubUsername, college, graduationYear, stage] of people) {
-      const { id } = (await (await page.request.post(`${api}/candidates`, { data: { name, githubUsername, college, graduationYear, jobId: job.id }, headers })).json()) as { id: string };
-      void id;
-      if (stage !== "applied") {
-        await page.goto(`/w/${HIRING_WORKSPACE.slug}/jobs/${job.id}`);
-        await page.getByLabel(`Move ${name} to`).selectOption(stage);
-        await expect(page.locator(`section[data-stage="${stage}"]`)).toContainText(name);
-      }
-    }
-    await page.setViewportSize({ width: 1600, height: 1100 });
-    await page.emulateMedia({ colorScheme: "light" });
-    await page.goto(`/w/${HIRING_WORKSPACE.slug}/jobs/${job.id}`);
-    await page.getByRole("button", { name: "Add a candidate" }).waitFor();
-    await settle(page);
-    await page.screenshot({ path: `${DIR}/hiring-board.png` });
   });
 });

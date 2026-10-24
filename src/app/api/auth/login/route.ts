@@ -4,10 +4,8 @@ import { NextResponse } from "next/server";
 import {
   createGoogleClient,
   OAUTH_STATE_COOKIE,
-  OAUTH_NEXT_COOKIE,
   OAUTH_VERIFIER_COOKIE,
   oauthCookieOptions,
-  safeNextPath,
 } from "@/lib/google-oauth";
 import { logger } from "@/lib/logger";
 
@@ -37,7 +35,5 @@ export async function GET(request: Request) {
   const response = NextResponse.redirect(authorizationUrl);
   response.cookies.set({ ...oauthCookieOptions(OAUTH_STATE_COOKIE), value: state });
   response.cookies.set({ ...oauthCookieOptions(OAUTH_VERIFIER_COOKIE), value: codeVerifier });
-  const next = safeNextPath(new URL(request.url).searchParams.get("next"));
-  if (next) response.cookies.set({ ...oauthCookieOptions(OAUTH_NEXT_COOKIE), value: next });
   return response;
 }
