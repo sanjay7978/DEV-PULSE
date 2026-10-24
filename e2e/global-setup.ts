@@ -5,50 +5,9 @@ import { dirname } from "node:path";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { SCORING_VERSION } from "../src/engine";
 import demoReport from "../src/demo/demo-report.json";
-import {
-  CACHED_USER,
-  E2E_DATABASE_URL,
-  E2E_PORT,
-  OUTSIDER_NAME,
-  OUTSIDER_STORAGE_STATE,
-  OUTSIDER_WORKSPACE,
-  SECOND_USER,
-  SEEDED_INVITE_TOKEN,
-  STORAGE_STATE,
-} from "./config";
+import { CACHED_USER, E2E_DATABASE_URL, E2E_PORT, SECOND_USER, STORAGE_STATE } from "./config";
 
-const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
-
-/** Seeds a session for the user and writes its cookie as a Playwright storage state. */
-async function signIn(prisma: PrismaClient, userId: string, path: string) {
-  const token = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1_000);
-  await prisma.session.create({ data: { userId, tokenHash: sha256(token), expiresAt } });
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(
-    path,
-    JSON.stringify({
-      cookies: [
-        {
-          name: "session_token",
-          value: token,
-          domain: "localhost",
-          path: "/",
-          expires: Math.floor(expiresAt.getTime() / 1_000),
-          httpOnly: true,
-          secure: false,
-          sameSite: "Lax",
-        },
-      ],
-      origins: [{ origin: `http://localhost:${E2E_PORT}`, localStorage: [] }],
-    }),
-  );
-}
-
-/**
- * Resets the e2e database; seeds a signed-in user, two cached reports, and a
- * second user (with their own workspace and invite); writes both session cookies.
- */
+/** Resets the e2e database, seeds a signed-in user and two cached reports, and writes the session cookie. */
 export default async function globalSetup() {
   const host = new URL(E2E_DATABASE_URL).hostname;
   // This truncates every table. Never point it at a real database.
@@ -64,30 +23,16 @@ export default async function globalSetup() {
   const prisma = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
   try {
     await prisma.$executeRawUnsafe(
-      'TRUNCATE "Invite", "Membership", "Organization", "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
+      'TRUNCATE "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
     );
 
     const user = await prisma.user.create({
       data: { googleId: "e2e-google-id", email: "e2e@example.com", name: "Erin Tester", avatar: null },
     });
-    await signIn(prisma, user.id, STORAGE_STATE);
-
-    // A second user with a workspace of their own, to prove workspaces are isolated.
-    const outsider = await prisma.user.create({
-      data: { googleId: "e2e-outsider-google-id", email: "outsider@example.com", name: OUTSIDER_NAME, avatar: null },
-    });
-    await signIn(prisma, outsider.id, OUTSIDER_STORAGE_STATE);
-    const otherOrg = await prisma.organization.create({
-      data: { ...OUTSIDER_WORKSPACE, memberships: { create: { userId: outsider.id, role: "owner" } } },
-    });
-    await prisma.invite.create({
-      data: {
-        tokenHash: sha256(SEEDED_INVITE_TOKEN),
-        organizationId: otherOrg.id,
-        role: "member",
-        createdById: outsider.id,
-        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1_000),
-      },
+    const token = randomBytes(32).toString("base64url");
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1_000);
+    await prisma.session.create({
+      data: { userId: user.id, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt },
     });
 
     const now = new Date();
@@ -138,6 +83,26 @@ export default async function globalSetup() {
         { username: CACHED_USER, analyzedAt: now, scoringVersion: SCORING_VERSION, score: base.score, categories: categoryScores, technologies, originalRepos: base.repoStats.original },
       ],
     });
+
+    mkdirSync(dirname(STORAGE_STATE), { recursive: true });
+    writeFileSync(
+      STORAGE_STATE,
+      JSON.stringify({
+        cookies: [
+          {
+            name: "session_token",
+            value: token,
+            domain: "localhost",
+            path: "/",
+            expires: Math.floor(expiresAt.getTime() / 1_000),
+            httpOnly: true,
+            secure: false,
+            sameSite: "Lax",
+          },
+        ],
+        origins: [{ origin: `http://localhost:${E2E_PORT}`, localStorage: [] }],
+      }),
+    );
   } finally {
     await prisma.$disconnect();
   }

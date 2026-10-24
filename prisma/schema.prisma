@@ -17,10 +17,8 @@ model User {
   avatar    String?
   createdAt DateTime @default(now())
 
-  sessions       Session[]
-  history        AnalysisHistory[]
-  memberships    Membership[]
-  invitesCreated Invite[]
+  sessions Session[]
+  history  AnalysisHistory[]
 }
 
 /// Server-side session. Only the SHA-256 hash of the cookie token is stored,
@@ -140,54 +138,4 @@ model ProfileChunk {
   embedding      Unsupported("vector(768)")?
 
   @@id([username, chunkId])
-}
-
-enum WorkspaceRole {
-  owner
-  admin
-  member
-}
-
-/// A hiring workspace (a company, or one agency client). Everything a
-/// workspace owns is scoped by organizationId; never look it up by id alone.
-model Organization {
-  id        String   @id @default(cuid())
-  name      String
-  /// URL id, lowercase a-z0-9 and hyphens.
-  slug      String   @unique
-  createdAt DateTime @default(now())
-
-  memberships Membership[]
-  invites     Invite[]
-}
-
-model Membership {
-  organizationId String
-  userId         String
-  role           WorkspaceRole @default(member)
-  createdAt      DateTime      @default(now())
-
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@id([organizationId, userId])
-  @@index([userId])
-}
-
-/// Single-use invite link. Like sessions, only the SHA-256 hash of the token
-/// is stored, so a database leak does not leak usable invite links.
-model Invite {
-  id             String        @id @default(cuid())
-  tokenHash      String        @unique
-  organizationId String
-  role           WorkspaceRole @default(member)
-  createdById    String
-  expiresAt      DateTime
-  acceptedAt     DateTime?
-  createdAt      DateTime      @default(now())
-
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  createdBy    User         @relation(fields: [createdById], references: [id], onDelete: Cascade)
-
-  @@index([organizationId])
 }

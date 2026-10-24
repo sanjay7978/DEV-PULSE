@@ -32,11 +32,6 @@ Enter a GitHub username and DevPulse produces a recruiter-ready report:
 
 Anyone can open the landing page and read a full sample report without signing in. Running new analyses requires Google sign-in. Every report gets a **shareable public URL** (`/report/<username>`) with a generated Open Graph preview image; report pages are `noindex`, because they are automated assessments of real people.
 
-**Hiring workspaces** (signed in, `/w`). DevPulse is growing into a hiring platform for recruiting students, where GitHub analysis is one source of evidence alongside LeetCode, Codeforces and resumes (see the roadmap below). The first piece is shared workspaces:
-- Create a workspace for your company (or one per client) and invite teammates with **single-use links** that expire after 7 days. Like session tokens, only the link's SHA-256 hash is stored.
-- Three roles: **owner** (roles, deleting the workspace), **admin** (invites, removing members, renaming) and **member**. A workspace always keeps at least one owner. The same pure rules (`src/lib/workspace-rules.ts`) drive both the settings UI and the API.
-- Workspaces are isolated: every query is scoped by workspace, and non-members get a 404 (pages and API alike), so a workspace's existence isn't revealed. Sign-in returns you to the invite you came from, through a same-origin-only `next` path.
-
 **For hiring workflows** (signed in):
 - **Shortlist mode.** Paste up to ten GitHub usernames, optionally with a job description, and get a ranked table: score (or role-weighted score), job fit with required skills and gaps, and top technologies, with a **CSV export**. The JD is read once for the whole shortlist and each candidate is matched in the browser. Shortlist analyses skip AI insights, so ranking ten people costs no AI quota. CSV cells that look like spreadsheet formulas are neutralized, because names and repos are user-written.
 - **Ask this profile (RAG).** Ask "What has this person built with AI?" or "Any production deployments?" and get a streamed answer where every claim links to its source. Sources are of two kinds, labelled for the recruiter:
@@ -274,8 +269,8 @@ It needs a local Postgres with pgvector (it refuses to write to a remote databas
 
 | Layer | What it covers | Command |
 |---|---|---|
-| Unit (Vitest, 251 tests) | Engine signals and weights, including adversarial profiles (keyword stuffing, empty repos, tutorial clones, forks only); technology detection; role weighting; LLM output validation and the grounding filter with deliberately hallucinated input; JD requirement canonicalization, matching math, and grounding (invented requirements dropped; "Java" isn't grounded by "JavaScript"; prompt injection in a JD changes nothing); next-steps plan; badge rendering and escaping; README chunking, reciprocal-rank fusion, chat prompt isolation and citation checks (an injected README instruction can't produce an unflagged claim); Gemini and OpenRouter SSE parsing and mid-stream fallback; daily-quota detection and provider cooldowns; OpenRouter model-list routing; chat-eval scoring definitions; shortlist parsing, ranking, and CSV (including formula injection); workspace roles and permissions, slugs, and the post-login redirect (open-redirect attempts refused); score diffs across scoring versions; logger | `npm test` |
-| End-to-end (Playwright, 41 tests) | Production build in Chromium: landing and sample report, theme persistence, auth redirects, public share page (`noindex`), 404, API guards (401, cross-origin 403, POST-only logout, validation, malformed JSON), README badge (content type, edge-cache and CSP headers, placeholder, embed dialog), score history on the share page, and the signed-in flows: analyze, role switch, job-description match, profile chat (offline index and passages fallback), shortlist (ranking, failures, role switch, job fit, CSV download, URL re-open), interview questions, history add/remove, deep links, GitHub-outage error state, compare, workspaces (create, single-use invite joined by a second user, role change, removal, delete, sole-owner guard, invite sign-in redirect, and 404 for another team's workspace pages and APIs) | `npm run build && npm run test:e2e` |
+| Unit (Vitest, 208 tests) | Engine signals and weights, including adversarial profiles (keyword stuffing, empty repos, tutorial clones, forks only); technology detection; role weighting; LLM output validation and the grounding filter with deliberately hallucinated input; JD requirement canonicalization, matching math, and grounding (invented requirements dropped; "Java" isn't grounded by "JavaScript"; prompt injection in a JD changes nothing); next-steps plan; badge rendering and escaping; README chunking, reciprocal-rank fusion, chat prompt isolation and citation checks (an injected README instruction can't produce an unflagged claim); Gemini and OpenRouter SSE parsing and mid-stream fallback; daily-quota detection and provider cooldowns; OpenRouter model-list routing; chat-eval scoring definitions; shortlist parsing, ranking, and CSV (including formula injection); score diffs across scoring versions; logger | `npm test` |
+| End-to-end (Playwright, 34 tests) | Production build in Chromium: landing and sample report, theme persistence, auth redirects, public share page (`noindex`), 404, API guards (401, cross-origin 403, POST-only logout, validation, malformed JSON), README badge (content type, edge-cache and CSP headers, placeholder, embed dialog), score history on the share page, and the signed-in flows: analyze, role switch, job-description match, profile chat (offline index and passages fallback), shortlist (ranking, failures, role switch, job fit, CSV download, URL re-open), interview questions, history add/remove, deep links, GitHub-outage error state, compare | `npm run build && npm run test:e2e` |
 | AI eval | Real profiles through the real pipeline (see above) | `npm run eval`, `npm run eval:chat` |
 
 The e2e suite needs no Google, GitHub, or LLM access, and production code has **no test-only branches**. Its global setup migrates a throwaway Postgres, seeds a user, a session (cookie token + stored hash, exactly what the OAuth callback creates), and two cached reports. A signed-in browser then exercises the real routes; analyses are served from the cache, and every external key is blanked, so a cache miss produces the real "service unavailable" path instead of a network call. The setup refuses to reset a database that isn't local.
@@ -420,16 +415,8 @@ With no LLM key configured, the app still works and produces rule-based insights
 - [x] Playwright e2e tests, GitHub Actions CI, structured logging
 - [x] Job-description match, README badge, "next steps" plan
 - [x] "Ask this profile" RAG chat, score history
-- [x] Shortlist mode with CSV export
-- [x] Hiring workspaces: teams, roles, single-use invite links
 
-**Next: a hiring platform for recruiting students.**
-1. Jobs and campus drives, candidates, and a pipeline board (Applied → Screened → Online test → Interview → Offer).
-2. Evidence from more sources: LeetCode and Codeforces next to GitHub, combined into per-dimension scores (problem solving, building, experience, consistency). A missing source is "not assessed", never zero, and college name is never scored.
-3. Resumes (Supabase Storage): parsing, automatic handle detection, and checking resume claims against GitHub and LeetCode.
-4. Bulk intake: placement-cell CSV import and a public apply link.
-5. Interview kits built from all sources, scorecards, and a cited AI debrief.
-6. Analytics, blind screening, an audit log, and a recruiter assistant.
+Ideas beyond this: a recorded demo GIF, background re-analysis of stale history entries, and per-organization role presets.
 
 ## Author
 

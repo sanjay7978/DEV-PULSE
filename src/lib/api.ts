@@ -51,12 +51,3 @@ export function errorResponse(error: unknown, log: Logger = logger): Response {
     headers: body.retryAfterSeconds ? { "Retry-After": String(body.retryAfterSeconds) } : undefined,
   });
 }
-
-/** Parses a JSON request body, turning malformed JSON into a 400. Validate the result with zod. */
-export async function readJsonBody(request: Request): Promise<unknown> {
-  try {
-    return await request.json();
-  } catch {
-    throw new AppError("Request body must be valid JSON", 400, "INVALID_JSON");
-  }
-}
