@@ -360,7 +360,7 @@ Every variable is documented in [`.env.example`](./.env.example).
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | no | Primary LLM (free tier works) |
 | `GEMINI_EMBEDDING_MODEL` | no | Embeddings for "Ask this profile" (default `gemini-embedding-001`, 768-d); without a Gemini key, retrieval is full-text only |
 | `OPENROUTER_API_KEY` | recommended | Fallback LLM, free with a free account. Takes over when Gemini's free quota (20 requests/day per model) is used up |
-| `OPENROUTER_MODEL` | no | One model or a comma-separated fallback list; default `google/gemma-4-31b-it:free,nvidia/nemotron-3-super-120b-a12b:free,google/gemma-4-26b-a4b-it:free` |
+| `OPENROUTER_MODEL` | no | One model or a comma-separated fallback list; default `cohere/north-mini-code:free,dots-studio/dots-3-note-preview:free,nvidia/nemotron-3.5-super-vl:free` |
 | `RATE_LIMIT_USER_PER_HOUR`, `RATE_LIMIT_IP_PER_HOUR`, `AI_DAILY_CALL_LIMIT` | no | Limits (defaults 10 / 20 / 200) |
 | `ANALYSIS_CACHE_TTL_HOURS` | no | Cache lifetime (default 24) |
 

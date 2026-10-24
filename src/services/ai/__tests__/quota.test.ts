@@ -53,6 +53,19 @@ describe("providerFetch", () => {
     expect((error as Error).message).not.toContain("limit: 20");
   });
 
+  it("cools OpenRouter down when every upstream provider failed (404 Provider returned error)", async () => {
+    const body = JSON.stringify({ error: { message: "Provider returned error", code: 404, metadata: { raw: "Function 'x': Not found for account" } } });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(body, { status: 404 })));
+    const error = await providerFetch("https://example.test", {}, "OpenRouter").catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ retryable: false, status: 404, cooldownMs: 5 * 60 * 1_000 });
+    expect((error as Error).message).not.toContain("Not found for account");
+  });
+
+  it("leaves a 404 for an unknown model without a cooldown", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: { message: "No endpoints found for x:free", code: 404 } }), { status: 404 })));
+    await expect(providerFetch("https://example.test", {}, "OpenRouter")).rejects.toMatchObject({ retryable: false, status: 404, cooldownMs: undefined });
+  });
+
   it("keeps a plain 429 retryable", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 429 })));
     await expect(providerFetch("https://example.test", {}, "Gemini")).rejects.toMatchObject({ retryable: true, cooldownMs: undefined });
@@ -190,6 +203,12 @@ describe("OpenRouter model list", () => {
     expect(parseModelList(" a:free , b:free,a:free,,c,d ")).toEqual(["a:free", "b:free", "c"]);
     // Only explicit free chat models: a router can pick a non-chat model.
     expect(parseModelList(DEFAULT_OPENROUTER_MODELS).every((model) => model.endsWith(":free"))).toBe(true);
+  });
+
+  it("lists three models from different upstream providers", () => {
+    const models = parseModelList(DEFAULT_OPENROUTER_MODELS);
+    expect(models).toHaveLength(3);
+    expect(new Set(models.map((model) => model.split("/")[0])).size).toBe(3);
   });
 
   it("sends OpenRouter's models array for a list and a single model otherwise", async () => {

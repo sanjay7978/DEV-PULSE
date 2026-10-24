@@ -26,7 +26,7 @@ const githubSchema = z.object({
 
 // Free chat models that exist as of 2026-10 and support JSON mode and streaming. Not "openrouter/free": the chat eval
 // caught it routing to a content-safety classifier, which answered a question with "User Safety: safe".
-export const DEFAULT_OPENROUTER_MODELS = "google/gemma-4-31b-it:free,nvidia/nemotron-3-super-120b-a12b:free,google/gemma-4-26b-a4b-it:free";
+export const DEFAULT_OPENROUTER_MODELS = "cohere/north-mini-code:free,dots-studio/dots-3-note-preview:free,nvidia/nemotron-3.5-super-vl:free";
 
 const aiSchema = z.object({
   GEMINI_API_KEY: optionalString,

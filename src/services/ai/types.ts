@@ -59,6 +59,18 @@ export class ProviderError extends Error {
 const LONG_RETRY_MS = 60_000;
 /** Cooldown when a daily limit is reported without a reset time. */
 const DEFAULT_DAILY_COOLDOWN_MS = 60 * 60 * 1_000;
+/** How long to skip a router whose upstream providers all failed (see upstreamFailure). */
+const UPSTREAM_COOLDOWN_MS = 5 * 60 * 1_000;
+
+/**
+ * OpenRouter answers 404 with "Provider returned error" when every upstream
+ * behind a model list is down or has withdrawn the endpoint. Retrying at once
+ * fails the same way, so the caller should cool the provider down briefly.
+ * A 404 for an unknown model id has a different message and stays a plain error.
+ */
+export function upstreamFailure(status: number, body: string): boolean {
+  return status === 404 && /provider returned error/i.test(body);
+}
 
 interface QuotaErrorBody {
   error?: {
@@ -134,6 +146,9 @@ export async function providerFetch(url: string, init: RequestInit, provider: st
       if (cooldownMs !== undefined) {
         throw new ProviderError(`${provider} quota exhausted (HTTP 429)`, false, 429, cooldownMs);
       }
+    }
+    if (upstreamFailure(response.status, body)) {
+      throw new ProviderError(`${provider} upstream providers unavailable (HTTP 404)`, false, 404, UPSTREAM_COOLDOWN_MS);
     }
     const retryable = response.status === 429 || response.status >= 500;
     throw new ProviderError(`${provider} returned HTTP ${response.status}`, retryable, response.status);
