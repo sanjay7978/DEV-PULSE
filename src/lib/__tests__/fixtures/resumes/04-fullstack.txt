@@ -1,0 +1,13 @@
+Arjun Nair | Full-Stack Developer | github.com/arjun-nair-dev
+
+SKILLS
+React, Node.js, Express.js, TypeScript, PostgreSQL, Prisma, Docker, AWS, GraphQL
+
+PROJECTS
+DevBoard (2025) - Kanban board with React, GraphQL and PostgreSQL; end-to-end tests with Playwright.
+Recipe Finder (2023) - Search app built with React and Express, deployed on AWS.
+Portfolio Website (2024) - Personal site built with Next.js.
+
+WORK EXPERIENCE
+Software Engineer Intern - Zeta Systems (2025)
+Graduate Engineer Trainee - Infosys (2025 - present)

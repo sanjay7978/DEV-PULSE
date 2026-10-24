@@ -1,0 +1,13 @@
+Rahul Verma — Backend Developer
+rahul.v@example.org · linkedin.com/in/rahulverma · github.com/rahul-codes
+
+Technical Skills
+Node.js, Express, PostgreSQL, MongoDB, Redis, Docker, REST APIs, JWT authentication, Python
+
+Projects
+URL Shortener API (2024): Express and Redis service with rate limiting, containerized with Docker.
+TaskFlow (2025): Project management backend with Node.js, PostgreSQL and Prisma; CI with GitHub Actions.
+Chat Server: Real-time chat using Socket.io and MongoDB.
+
+Education
+B.E. Information Technology, PSG College of Technology, 2021 – 2025

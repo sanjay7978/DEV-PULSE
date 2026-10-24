@@ -1,0 +1,14 @@
+Vikram Singh
+Data Analyst | SQL, Python, Power BI
+vikram.singh@example.com
+
+Skills
+Python, pandas, NumPy, Matplotlib, SQL, PostgreSQL, Power BI, Excel, Jupyter Notebook, statistics
+
+Projects
+Sales Dashboard (2024): Power BI dashboard over a PostgreSQL warehouse.
+COVID Data Explorer (2023): exploratory analysis in Jupyter Notebook with pandas and Matplotlib.
+
+Experience
+Business Analyst Intern, RetailCo, Jun 2024 – Aug 2024
+Education: B.Com (Hons), Delhi University, 2020 – 2023

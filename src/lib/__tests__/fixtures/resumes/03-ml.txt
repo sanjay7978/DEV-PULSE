@@ -1,0 +1,15 @@
+Meera Iyer
+Machine Learning Engineer (Fresher)
+Email: meera.iyer@example.com  Phone: 98765 12345
+
+Skills: Python, PyTorch, TensorFlow, scikit-learn, pandas, NumPy, Hugging Face, LangChain, OpenAI API, SQL
+
+Projects
+• Sentiment Analyzer (2024) — fine-tuned a BERT model with Hugging Face Transformers and PyTorch on product reviews.
+• RAG Study Assistant (2025) — question answering over lecture notes using LangChain, OpenAI and a vector database.
+• House Price Prediction — regression with scikit-learn and pandas.
+
+Internship
+Data Science Intern, Insight Analytics, 2024
+Education
+M.Sc. Data Science, Christ University, 2023 – 2025
