@@ -58,6 +58,10 @@ export function ResumeChecker({ initialUsername = "" }: { initialUsername?: stri
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ResumeCheckResult | null>(null);
+  // The form behind the result, so suggested lines can be written for the same resume.
+  const [checkedForm, setCheckedForm] = useState<FormData | null>(null);
+  // A new check starts the suggested lines over, even for the same profile.
+  const [checkCount, setCheckCount] = useState(0);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const running = phase !== "idle";
@@ -100,6 +104,9 @@ export function ResumeChecker({ initialUsername = "" }: { initialUsername?: stri
         outcome = await postCheck(form);
       }
       if (!username.trim() && outcome.detectedUsername) setUsername(outcome.detectedUsername);
+      form.set("username", outcome.username);
+      setCheckedForm(form);
+      setCheckCount((count) => count + 1);
       setResult(outcome);
     } catch (caught) {
       setError(caught instanceof CheckError || caught instanceof AnalyzeError ? caught.message : "Something went wrong. Please try again.");
@@ -218,7 +225,7 @@ export function ResumeChecker({ initialUsername = "" }: { initialUsername?: stri
         )}
       </form>
 
-      {result && <ResumeCheckReport result={result} />}
+      {result && <ResumeCheckReport key={checkCount} result={result} form={checkedForm ?? undefined} />}
     </div>
   );
 }
