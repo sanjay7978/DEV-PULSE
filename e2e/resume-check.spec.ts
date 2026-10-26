@@ -88,6 +88,33 @@ Also comfortable with Tailwind CSS and TypeScript.`);
     await expect(page.getByRole("alert").filter({ hasText: /temporarily unavailable/ })).toBeVisible();
   });
 
+  test("suggested lines are written from GitHub facts, with projects worth adding", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/resume-check");
+    await page.getByRole("tab", { name: "Paste text" }).click();
+    await page.getByLabel("Resume text").fill(RESUME);
+    await page.getByRole("button", { name: "Check the resume" }).click();
+    await expect(page.getByTestId("resume-check-result")).toBeVisible();
+
+    await page.getByRole("button", { name: "Write better lines from my GitHub" }).click();
+    // The e2e server has no AI keys, so lines come from templates, and the page says so.
+    await expect(page.getByTestId("lines-note")).toContainText("written from templates");
+    const kernel = page.getByTestId("resume-line").filter({ hasText: "Kernel Log Analyzer" });
+    await expect(kernel.getByTestId("suggested-line")).toContainText("Built Kernel Log Analyzer using Python and pytest, with automated tests (19 commits).");
+    await expect(kernel).toContainText("Root-cause analysis of Linux kernel logs");
+    await expect(kernel.getByTestId("line-fact")).toHaveText(["Python", "pytest", "Automated tests", "19 commits, 100% theirs"]);
+    // Chat App has no public repo, so there's nothing to write it from.
+    await expect(page.getByTestId("resume-line").filter({ hasText: "Chat App" })).toHaveCount(0);
+
+    const worthAdding = page.getByTestId("projects-worth-adding");
+    await expect(worthAdding).toContainText("DriveEase");
+    await expect(worthAdding.getByTestId("resume-line")).toHaveCount(3);
+
+    await kernel.getByRole("button", { name: /Copy the line/ }).click();
+    await expect(kernel.getByRole("button", { name: /Copy the line/ })).toHaveText("Copied");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("Built Kernel Log Analyzer using Python and pytest, with automated tests (19 commits).");
+  });
+
   test("the report links to a resume check for that profile", async ({ page }) => {
     await page.goto(`/dashboard?u=${CACHED_USER}`);
     await page.getByRole("link", { name: "Check a resume" }).click();
@@ -115,6 +142,20 @@ test.describe("resume check API", () => {
 
     const noUsername = await context.request.post("/api/resume-check", { multipart: { text: RESUME.replace(/github\.com\/\S+/, "") }, headers });
     expect(noUsername.status()).toBe(400);
+    await context.close();
+  });
+
+  test("suggested lines need a session and the same origin, and answer with checked lines", async ({ request, baseURL, browser }) => {
+    const headers = { Origin: baseURL! };
+    expect((await request.post("/api/resume-lines", { multipart: { text: RESUME }, headers })).status()).toBe(401);
+
+    const context = await browser.newContext({ storageState: STORAGE_STATE });
+    expect((await context.request.post("/api/resume-lines", { multipart: { text: RESUME }, headers: { Origin: "https://evil.example" } })).status()).toBe(403);
+    const response = await context.request.post("/api/resume-lines", { multipart: { text: RESUME }, headers });
+    expect(response.status()).toBe(200);
+    const body = await response.json();
+    expect(body.source).toBe("rules");
+    expect(body.lines.map((line: { kind: string; repo: string }) => `${line.kind}:${line.repo}`)).toContain("resume:kernel-log-root-cause-analyzer");
     await context.close();
   });
 });
