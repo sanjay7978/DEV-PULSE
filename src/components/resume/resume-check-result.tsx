@@ -1,6 +1,7 @@
 import { CircleAlert, CircleCheck, CircleHelp, ExternalLink, Lightbulb, MessageSquareText } from "lucide-react";
 import Link from "next/link";
 import { PrintButton } from "@/components/report/print-button";
+import { ResumeLines } from "@/components/resume/resume-lines";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { ProjectCheck, ResumeCheckResult, SkillCheck, SkillDepth } from "@/lib/schemas";
@@ -111,8 +112,12 @@ function ProjectCard({ project, username }: { project: ProjectCheck; username: s
   );
 }
 
-/** The resume check: summary, projects, skills in three groups, what GitHub can't show, and questions for the gaps. */
-export function ResumeCheckReport({ result }: { result: ResumeCheckResult }) {
+/**
+ * The resume check: summary, projects, suggested lines (when the form that
+ * produced the result is available), skills in three groups, what GitHub
+ * can't show, and questions for the gaps.
+ */
+export function ResumeCheckReport({ result, form }: { result: ResumeCheckResult; form?: FormData }) {
   const { summary } = result;
   return (
     <article className="space-y-8" aria-labelledby="resume-check-title" data-testid="resume-check-result">
@@ -160,6 +165,8 @@ export function ResumeCheckReport({ result }: { result: ResumeCheckResult }) {
           </div>
         </section>
       )}
+
+      {form && <ResumeLines form={form} username={result.username} />}
 
       <section aria-labelledby="resume-skills" className="space-y-3">
         <h3 id="resume-skills" className="text-lg font-semibold">

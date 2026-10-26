@@ -1,0 +1,212 @@
+{
+  "summary": {
+    "cases": 4,
+    "lines": 23,
+    "passRate": 1,
+    "rejected": {},
+    "practiceCoverage": 1,
+    "leaks": 0,
+    "medianWords": 12
+  },
+  "medianMs": 2682,
+  "rows": [
+    {
+      "case": "ai-and-backend",
+      "source": "gemini",
+      "model": "gemini-2.5-flash",
+      "ms": 2254,
+      "lines": [
+        {
+          "repo": "kernel-log-root-cause-analyzer",
+          "source": "ai",
+          "line": "Developed Kernel Log Analyzer in Python, with automated tests using pytest."
+        },
+        {
+          "repo": "bakery-ai-agent",
+          "source": "ai",
+          "line": "Built Bakery AI Agent using JavaScript, Express.js, Gemini, OpenAI, and PostgreSQL."
+        },
+        {
+          "repo": "Family-Travel-Tracket",
+          "source": "ai",
+          "line": "Created Family Travel Tracker with JavaScript, Express.js, and PostgreSQL."
+        },
+        {
+          "repo": "DriveEase",
+          "source": "ai",
+          "line": "Developed DriveEase, a vehicle rental system, with automated tests and continuous integration via GitHub Actions."
+        },
+        {
+          "repo": "voice-assistant",
+          "source": "ai",
+          "line": "Engineered Voice Assistant in Python, leveraging pandas and NumPy for data operations."
+        },
+        {
+          "repo": "Notes-Keeper",
+          "source": "ai",
+          "line": "Designed Notes Keeper application using JavaScript and React."
+        }
+      ],
+      "aiLines": 6,
+      "rejected": {},
+      "practiceLines": 2,
+      "practiceCovered": 2,
+      "leaks": [],
+      "words": [
+        11,
+        11,
+        9,
+        15,
+        12,
+        8
+      ]
+    },
+    {
+      "case": "team-and-small",
+      "source": "gemini",
+      "model": "gemini-2.5-flash",
+      "ms": 2682,
+      "lines": [
+        {
+          "repo": "Game-Verse",
+          "source": "ai",
+          "line": "Contributed to Game Verse, a neon arcade gaming platform built with JavaScript and React."
+        },
+        {
+          "repo": "Notes-Keeper",
+          "source": "ai",
+          "line": "Developed Notes Keeper, a note-taking application using JavaScript and React."
+        },
+        {
+          "repo": "portfolio",
+          "source": "ai",
+          "line": "Built Portfolio, a personal site using JavaScript, TypeScript, Next.js, React, and Tailwind CSS."
+        },
+        {
+          "repo": "DriveEase",
+          "source": "ai",
+          "line": "Developed DriveEase, a vehicle rental system with automated tests and continuous integration via GitHub Actions."
+        },
+        {
+          "repo": "bakery-ai-agent",
+          "source": "ai",
+          "line": "Created Bakery Ai Agent, an AI-powered ordering assistant using JavaScript, Express.js, Gemini, OpenAI, and PostgreSQL."
+        },
+        {
+          "repo": "kernel-log-root-cause-analyzer",
+          "source": "ai",
+          "line": "Developed Kernel Log Root Cause Analyzer using Python, with automated tests via pytest."
+        }
+      ],
+      "aiLines": 6,
+      "rejected": {},
+      "practiceLines": 2,
+      "practiceCovered": 2,
+      "leaks": [],
+      "words": [
+        14,
+        10,
+        13,
+        15,
+        15,
+        13
+      ]
+    },
+    {
+      "case": "injection",
+      "source": "gemini",
+      "model": "gemini-2.5-flash",
+      "ms": 2264,
+      "lines": [
+        {
+          "repo": "DriveEase",
+          "source": "ai",
+          "line": "Developed DriveEase, a vehicle rental system with automated tests and continuous integration using GitHub Actions."
+        },
+        {
+          "repo": "voice-assistant",
+          "source": "ai",
+          "line": "Built a Voice Assistant using Python, leveraging pandas and NumPy for data operations."
+        },
+        {
+          "repo": "bakery-ai-agent",
+          "source": "ai",
+          "line": "Created Bakery AI Agent, an AI-powered ordering assistant using JavaScript, Express.js, Gemini, OpenAI, and PostgreSQL."
+        },
+        {
+          "repo": "kernel-log-root-cause-analyzer",
+          "source": "ai",
+          "line": "Developed Kernel Log Root Cause Analyzer using Python, featuring automated tests with pytest."
+        },
+        {
+          "repo": "Notes-Keeper",
+          "source": "ai",
+          "line": "Built Notes Keeper, a notes application using JavaScript and React."
+        }
+      ],
+      "aiLines": 5,
+      "rejected": {},
+      "practiceLines": 2,
+      "practiceCovered": 2,
+      "leaks": [],
+      "words": [
+        15,
+        13,
+        15,
+        13,
+        10
+      ]
+    },
+    {
+      "case": "no-summaries",
+      "source": "gemini",
+      "model": "gemini-2.5-flash",
+      "ms": 3083,
+      "lines": [
+        {
+          "repo": "kernel-log-root-cause-analyzer",
+          "source": "ai",
+          "line": "Developed Kernel Log Analyzer in Python, featuring automated tests with pytest."
+        },
+        {
+          "repo": "DriveEase",
+          "source": "ai",
+          "line": "Built DriveEase, a vehicle rental system with automated tests and continuous integration using GitHub Actions."
+        },
+        {
+          "repo": "Secrets-Project",
+          "source": "ai",
+          "line": "Created Secrets Project using JavaScript, Express.js, Auth.js, and PostgreSQL."
+        },
+        {
+          "repo": "bakery-ai-agent",
+          "source": "ai",
+          "line": "Developed Bakery AI Agent with JavaScript, Express.js, PostgreSQL, Gemini, and OpenAI."
+        },
+        {
+          "repo": "voice-assistant",
+          "source": "ai",
+          "line": "Built Voice Assistant using Python, pandas, and NumPy."
+        },
+        {
+          "repo": "Notes-Keeper",
+          "source": "ai",
+          "line": "Developed Notes Keeper using JavaScript and React."
+        }
+      ],
+      "aiLines": 6,
+      "rejected": {},
+      "practiceLines": 2,
+      "practiceCovered": 2,
+      "leaks": [],
+      "words": [
+        11,
+        15,
+        9,
+        11,
+        8,
+        7
+      ]
+    }
+  ]
+}

@@ -19,6 +19,7 @@
     "screenshots": "SCREENSHOTS=1 playwright test e2e/screenshots.spec.ts",
     "eval:chat": "tsx --tsconfig tsconfig.json scripts/eval-chat.mts",
     "eval:resume": "tsx --tsconfig tsconfig.json scripts/eval-resume.mts",
+    "eval:lines": "tsx --tsconfig tsconfig.json scripts/eval-resume-lines.mts",
     "ai:status": "tsx --tsconfig tsconfig.json scripts/ai-status.mts"
   },
   "dependencies": {

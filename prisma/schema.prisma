@@ -155,3 +155,19 @@ model ResumeClaimSet {
   @@id([textHash, extractorVersion])
   @@index([expiresAt])
 }
+
+/// Suggested resume lines, keyed by a hash of the projects they describe, the
+/// username, and the report's analyzedAt. Only the checked lines are stored,
+/// never the resume. LLM results only; rows expire after 7 days.
+model ResumeLineSet {
+  keyHash   String
+  version   String
+  lines     Json
+  source    String
+  replaced  Int      @default(0)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@id([keyHash, version])
+  @@index([expiresAt])
+}

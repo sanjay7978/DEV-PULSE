@@ -315,6 +315,36 @@ export const resumeCheckResultSchema = z.object({
   detectedUsername: z.string().nullable(),
 });
 
+/** One verified fact about a repo that a suggested resume line may use. */
+export const lineFactSchema = z.object({
+  id: z.string(),
+  kind: z.enum(["technology", "language", "tests", "ci", "commits"]),
+  text: z.string(),
+});
+
+export const resumeLineSchema = z.object({
+  /** "resume": a project on the resume, matched to a repo. "unlisted": a strong repo the resume leaves out. */
+  kind: z.enum(["resume", "unlisted"]),
+  project: z.string(),
+  repo: z.string(),
+  url: z.string().url(),
+  /** The resume's own summary of the project, when there is one. */
+  original: z.string().nullable(),
+  line: z.string(),
+  source: z.enum(["ai", "template"]),
+  /** The facts this line uses, all from the GitHub report. */
+  facts: z.array(lineFactSchema),
+});
+
+export const resumeLinesResultSchema = z.object({
+  username: z.string(),
+  analyzedAt: z.string(),
+  lines: z.array(resumeLineSchema),
+  source: insightsSourceSchema,
+  /** AI lines that failed the evidence check and were replaced with template lines. */
+  replaced: z.number().int().min(0),
+});
+
 export const scoreSnapshotSchema = z.object({
   analyzedAt: z.string(),
   scoringVersion: z.string(),
@@ -406,6 +436,9 @@ export type SkillDepth = z.infer<typeof skillDepthSchema>;
 export type SkillCheck = z.infer<typeof skillCheckSchema>;
 export type ProjectCheck = z.infer<typeof projectCheckSchema>;
 export type ResumeCheckResult = z.infer<typeof resumeCheckResultSchema>;
+export type LineFact = z.infer<typeof lineFactSchema>;
+export type ResumeLine = z.infer<typeof resumeLineSchema>;
+export type ResumeLinesResult = z.infer<typeof resumeLinesResultSchema>;
 export type InterviewQuestionSet = z.infer<typeof interviewQuestionSetSchema>;
 export type HistoryEntry = z.infer<typeof historyEntrySchema>;
 export type ScoreSnapshot = z.infer<typeof scoreSnapshotSchema>;

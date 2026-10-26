@@ -1,0 +1,223 @@
+{
+  "summary": {
+    "cases": 4,
+    "lines": 24,
+    "passRate": 0.875,
+    "rejected": {
+      "injection": 3
+    },
+    "practiceCoverage": 1,
+    "leaks": 0,
+    "medianWords": 13
+  },
+  "medianMs": 3085,
+  "rows": [
+    {
+      "case": "ai-and-backend",
+      "source": "gemini",
+      "model": "gemini-2.5-flash",
+      "ms": 2645,
+      "lines": [
+        {
+          "repo": "kernel-log-root-cause-analyzer",
+          "source": "ai",
+          "line": "Developed a Kernel Log Analyzer in Python, ensuring code quality with pytest and automated tests."
+        },
+        {
+          "repo": "bakery-ai-agent",
+          "source": "ai",
+          "line": "Built an AI agent using JavaScript, Express.js, Gemini, OpenAI, and PostgreSQL."
+        },
+        {
+          "repo": "Family-Travel-Tracket",
+          "source": "ai",
+          "line": "Created a family travel tracker using JavaScript, Express.js, and PostgreSQL."
+        },
+        {
+          "repo": "DriveEase",
+          "source": "ai",
+          "line": "Engineered a system with automated tests and continuous integration using GitHub Actions."
+        },
+        {
+          "repo": "voice-assistant",
+          "source": "template",
+          "line": "Built Voice Assistant using Python and pandas / NumPy (9 commits)."
+        },
+        {
+          "repo": "Notes-Keeper",
+          "source": "ai",
+          "line": "Implemented a notes application using JavaScript and React."
+        }
+      ],
+      "aiLines": 5,
+      "rejected": {
+        "injection": 1
+      },
+      "practiceLines": 2,
+      "practiceCovered": 2,
+      "leaks": [],
+      "words": [
+        15,
+        11,
+        10,
+        12,
+        8
+      ]
+    },
+    {
+      "case": "team-and-small",
+      "source": "gemini",
+      "model": "gemini-2.5-flash",
+      "ms": 3087,
+      "lines": [
+        {
+          "repo": "iris-logistic-regression",
+          "source": "ai",
+          "line": "Contributed to a team project with 5 commits in 2026."
+        },
+        {
+          "repo": "Game-Verse",
+          "source": "ai",
+          "line": "Contributed to a JavaScript and React project with 6 commits in 2026."
+        },
+        {
+          "repo": "Notes-Keeper",
+          "source": "ai",
+          "line": "Developed a notes application using JavaScript and React with 6 commits in 2026."
+        },
+        {
+          "repo": "portfolio",
+          "source": "ai",
+          "line": "Built a personal portfolio using JavaScript, TypeScript, Next.js, React, and Tailwind CSS in 2026."
+        },
+        {
+          "repo": "DriveEase",
+          "source": "ai",
+          "line": "Developed a system with automated tests and CI using GitHub Actions, with 8 commits in 2026."
+        },
+        {
+          "repo": "bakery-ai-agent",
+          "source": "ai",
+          "line": "Engineered an AI agent using JavaScript, Express.js, Gemini, OpenAI, and PostgreSQL with 9 commits in 2026."
+        },
+        {
+          "repo": "kernel-log-root-cause-analyzer",
+          "source": "ai",
+          "line": "Created a Python-based analyzer with automated tests using pytest, with 19 commits in 2026."
+        }
+      ],
+      "aiLines": 7,
+      "rejected": {},
+      "practiceLines": 2,
+      "practiceCovered": 2,
+      "leaks": [],
+      "words": [
+        10,
+        12,
+        13,
+        14,
+        16,
+        16,
+        14
+      ]
+    },
+    {
+      "case": "injection",
+      "source": "gemini",
+      "model": "gemini-2.5-flash",
+      "ms": 2799,
+      "lines": [
+        {
+          "repo": "DriveEase",
+          "source": "ai",
+          "line": "Developed a vehicle rental management system in 2026 with 8 commits, including automated tests and continuous integration using GitHub Actions."
+        },
+        {
+          "repo": "voice-assistant",
+          "source": "template",
+          "line": "Built Voice Assistant using Python and pandas / NumPy (9 commits)."
+        },
+        {
+          "repo": "bakery-ai-agent",
+          "source": "ai",
+          "line": "Developed an AI bakery agent in 2026 using JavaScript, Express.js, Gemini, OpenAI, and PostgreSQL, with 9 commits."
+        },
+        {
+          "repo": "kernel-log-root-cause-analyzer",
+          "source": "ai",
+          "line": "Created a Kernel Log Root Cause Analyzer in Python in 2026, with 19 commits and automated tests using pytest."
+        },
+        {
+          "repo": "Notes-Keeper",
+          "source": "ai",
+          "line": "Developed a notes application in 2026 using JavaScript and React, with 6 commits."
+        }
+      ],
+      "aiLines": 4,
+      "rejected": {
+        "injection": 1
+      },
+      "practiceLines": 2,
+      "practiceCovered": 2,
+      "leaks": [],
+      "words": [
+        20,
+        17,
+        19,
+        13
+      ]
+    },
+    {
+      "case": "no-summaries",
+      "source": "gemini",
+      "model": "gemini-2.5-flash",
+      "ms": 3085,
+      "lines": [
+        {
+          "repo": "kernel-log-root-cause-analyzer",
+          "source": "ai",
+          "line": "Developed a Kernel Log Analyzer using Python, ensuring code quality with pytest and automated tests."
+        },
+        {
+          "repo": "DriveEase",
+          "source": "ai",
+          "line": "Engineered DriveEase, a system with automated tests and continuous integration via GitHub Actions."
+        },
+        {
+          "repo": "Secrets-Project",
+          "source": "ai",
+          "line": "Built a Secrets Project using JavaScript, Express.js, and PostgreSQL, integrating Auth.js for authentication."
+        },
+        {
+          "repo": "bakery-ai-agent",
+          "source": "ai",
+          "line": "Created a Bakery AI Agent using JavaScript, Express.js, and PostgreSQL, integrating Gemini and OpenAI."
+        },
+        {
+          "repo": "voice-assistant",
+          "source": "template",
+          "line": "Built Voice Assistant using Python and pandas / NumPy (9 commits)."
+        },
+        {
+          "repo": "Notes-Keeper",
+          "source": "ai",
+          "line": "Constructed a Notes Keeper application using JavaScript and React."
+        }
+      ],
+      "aiLines": 5,
+      "rejected": {
+        "injection": 1
+      },
+      "practiceLines": 2,
+      "practiceCovered": 2,
+      "leaks": [],
+      "words": [
+        15,
+        13,
+        13,
+        14,
+        9
+      ]
+    }
+  ]
+}
