@@ -40,6 +40,7 @@ Anyone can open the landing page and read a full sample report without signing i
   - Wording is deliberately fair: "not visible on public GitHub", never "false", and there's no honesty score.
   - The LLM only **extracts** claims, and anything it extracts must appear in the resume text. All checking is deterministic, so nothing written in a resume can change a verdict. Lines addressed to AI tools ("ignore previous instructions…") are removed in code before any model sees the text, and the result says they were there.
   - The resume is never stored or logged. Email, phone, address and personal links are redacted before the LLM call; only the extracted claims are cached (7 days, keyed by a hash), so re-checking a resume costs no AI. At most one AI request per resume.
+  - **Suggested resume lines.** One click writes a stronger line for each project, built only from what the code proves: the stack, tests, CI, and (for 15+ commits) the commit count, each shown as a fact chip under the line. Up to 3 strong repos the resume leaves out appear as **projects worth adding**. The AI only phrases; code checks every line and replaces it with a template if it names a technology or number that isn't in that repo's facts, claims users or speed-ups, says "single-handedly" or "led" about a team project, calls an untested project "production-ready", or echoes an injected instruction. One AI request per resume, on demand, cached for 7 days; without AI, every line comes from a template.
 - **Shortlist mode.** Paste up to ten GitHub usernames, optionally with a job description, and get a ranked table: score (or role-weighted score), job fit with required skills and gaps, and top technologies, with a **CSV export**. The JD is read once for the whole shortlist and each candidate is matched in the browser. Shortlist analyses skip AI insights, so ranking ten people costs no AI quota. CSV cells that look like spreadsheet formulas are neutralized, because names and repos are user-written.
 - **Ask this profile (RAG).** Ask "What has this person built with AI?" or "Any production deployments?" and get a streamed answer where every claim links to its source. Sources are of two kinds, labelled for the recruiter:
   - **Code evidence:** facts DevPulse derived from dependencies, config, CI and commits.
@@ -293,13 +294,32 @@ Results: [`resume-2026-10-24T19-09-16-188Z.md`](./eval/results/resume-2026-10-24
 - **"React Native" was counted as "React"** by the shared keyword matcher, which also affected job-description matching. Fixed for both.
 - Most first-run "extra" skills were real (technologies named in project descriptions); the labels were too narrow and now count them.
 
+**Resume lines eval.** `npm run eval:lines` takes [4 cases](src/lib/__tests__/fixtures/resume-lines/cases.json) of resume projects (backend and AI projects, team and small repos, instructions planted in project summaries, and projects with no summary at all), checks them against the sample profile, and makes one real AI call per case, exactly as `/api/resume-lines` does:
+
+| Metric | First run | After the fixes |
+|---|---|---|
+| Lines that passed the evidence check | 87.5% | **100%** (23/23) |
+| Accepted lines for tested/CI repos that mention it | 100% | 100% |
+| Planted terms in accepted lines | 0 | **0** |
+| Median length | 13 words | 12 words |
+| Median latency (Gemini) | 3.1 s | 2.7 s |
+
+Results: [`lines-2026-10-26T10-25-08-096Z.md`](./eval/results/lines-2026-10-26T10-25-08-096Z.md) (first run) and [`lines-2026-10-26T10-27-26-993Z.md`](./eval/results/lines-2026-10-26T10-27-26-993Z.md).
+
+**What this eval caught:**
+- **A false alarm in the check.** The injection filter treated the word "assistant" as an attack, so every "Voice Assistant" line was thrown away. Fixed, with a test.
+- **Lines that read like logs.** The model added "in 2026" and "with 6 commits" to most lines, and some didn't say what the project does. Years are no longer offered as facts, commit counts only from 15 up, and the prompt asks for what the project does in the project's own words.
+- **Filler for repos with no evidence.** A repo with no detected stack, tests, or CI got "Contributed to Iris Logistic Regression." Projects with nothing verified to say are now skipped.
+
+A 100% pass rate means the model followed the rules on this run, not that the check is idle: the unit tests feed it lines that invent technologies, numbers, users and sole authorship, and each one is rejected.
+
 ## Testing and CI
 
 | Layer | What it covers | Command |
 |---|---|---|
-| Unit (Vitest, 258 tests) | Engine signals and weights, including adversarial profiles (keyword stuffing, empty repos, tutorial clones, forks only); technology detection; role weighting; LLM output validation and the grounding filter with deliberately hallucinated input; JD requirement canonicalization, matching math, and grounding (invented requirements dropped; "Java" isn't grounded by "JavaScript"; prompt injection in a JD changes nothing); next-steps plan; badge rendering and escaping; README chunking, reciprocal-rank fusion, chat prompt isolation and citation checks (an injected README instruction can't produce an unflagged claim); Gemini and OpenRouter SSE parsing and mid-stream fallback; daily-quota detection and provider cooldowns; OpenRouter model-list routing; chat-eval scoring definitions; shortlist parsing, ranking, and CSV (including formula injection); resume check: contact redaction (keeping GitHub links, years, "ASP.NET"), removal of AI-addressed lines without touching normal ones, claim grounding (invented skills and projects dropped), project matching (slug names, generic names need stack evidence, one repo per project), skill depth, authorship and timeline rules, and an adversarial resume that claims everything (nothing becomes backed without code); "React Native" isn't "React"; resume-eval scoring; per-repo project facts in the engine; score diffs across scoring versions; logger | `npm test` |
-| End-to-end (Playwright, 41 tests) | Production build in Chromium: landing and sample report, theme persistence, auth redirects, public share page (`noindex`), 404, API guards (401, cross-origin 403, POST-only logout, validation, malformed JSON), README badge (content type, edge-cache and CSP headers, placeholder, embed dialog), score history on the share page, and the signed-in flows: analyze, role switch, job-description match, profile chat (offline index and passages fallback), shortlist (ranking, failures, role switch, job fit, CSV download, URL re-open), interview questions, history add/remove, deep links, GitHub-outage error state, compare, resume check (pasted resume with projects matched to repos, authorship and timeline, three skill groups and questions; PDF upload giving the same result; keyword-rules fallback notice; AI-addressed lines removed with a warning; unanalyzable profile; API guards for non-PDF and short input) | `npm run build && npm run test:e2e` |
-| AI eval | Real profiles and synthetic resumes through the real pipeline (see above) | `npm run eval`, `npm run eval:chat`, `npm run eval:resume` |
+| Unit (Vitest, 298 tests) | Engine signals and weights, including adversarial profiles (keyword stuffing, empty repos, tutorial clones, forks only); technology detection; role weighting; LLM output validation and the grounding filter with deliberately hallucinated input; JD requirement canonicalization, matching math, and grounding (invented requirements dropped; "Java" isn't grounded by "JavaScript"; prompt injection in a JD changes nothing); next-steps plan; badge rendering and escaping; README chunking, reciprocal-rank fusion, chat prompt isolation and citation checks (an injected README instruction can't produce an unflagged claim); Gemini and OpenRouter SSE parsing and mid-stream fallback; daily-quota detection and provider cooldowns; OpenRouter model-list routing; chat-eval scoring definitions; shortlist parsing, ranking, and CSV (including formula injection); resume check: contact redaction (keeping GitHub links, years, "ASP.NET"), removal of AI-addressed lines without touching normal ones, claim grounding (invented skills and projects dropped), project matching (slug names, generic names need stack evidence, one repo per project), skill depth, authorship and timeline rules, and an adversarial resume that claims everything (nothing becomes backed without code); "React Native" isn't "React"; resume-eval scoring; suggested resume lines: per-repo facts, candidate projects (no tutorials, forks or fact-less repos), templates, and the evidence check against invented technologies, numbers, users, sole authorship on team repos and injected text (each rule with an adversarial line), and resume-lines eval scoring; per-repo project facts in the engine; score diffs across scoring versions; logger | `npm test` |
+| End-to-end (Playwright, 43 tests) | Production build in Chromium: landing and sample report, theme persistence, auth redirects, public share page (`noindex`), 404, API guards (401, cross-origin 403, POST-only logout, validation, malformed JSON), README badge (content type, edge-cache and CSP headers, placeholder, embed dialog), score history on the share page, and the signed-in flows: analyze, role switch, job-description match, profile chat (offline index and passages fallback), shortlist (ranking, failures, role switch, job fit, CSV download, URL re-open), interview questions, history add/remove, deep links, GitHub-outage error state, compare, resume check (pasted resume with projects matched to repos, authorship and timeline, three skill groups and questions; PDF upload giving the same result; keyword-rules fallback notice; AI-addressed lines removed with a warning; unanalyzable profile; API guards for non-PDF and short input), suggested resume lines (template lines with their fact chips, projects worth adding, copy to clipboard, API guards) | `npm run build && npm run test:e2e` |
+| AI eval | Real profiles and synthetic resumes through the real pipeline (see above) | `npm run eval`, `npm run eval:chat`, `npm run eval:resume`, `npm run eval:lines` |
 
 The e2e suite needs no Google, GitHub, or LLM access, and production code has **no test-only branches**. Its global setup migrates a throwaway Postgres, seeds a user, a session (cookie token + stored hash, exactly what the OAuth callback creates), and two cached reports. A signed-in browser then exercises the real routes; analyses are served from the cache, and every external key is blanked, so a cache miss produces the real "service unavailable" path instead of a network call. The setup refuses to reset a database that isn't local.
 
@@ -357,7 +377,7 @@ Failures are logged with a code (`analysis_failed`, `github_detail_batch_retry`,
 - Postgres-backed rate limiting that holds across serverless instances: per user and per IP per hour, plus a global daily LLM cap.
 - Same-origin checks on state-changing POST routes; logout is POST-only.
 - All inputs, LLM outputs, cached rows, and API responses validated with zod; server secrets never reach the client.
-- Resumes are read in memory and never stored or logged; contact details are redacted and AI-addressed lines removed before any LLM call, and only extracted claims are cached (7 days).
+- Resumes are read in memory and never stored or logged; contact details are redacted and AI-addressed lines removed before any LLM call, and only extracted claims and checked resume lines are cached (7 days).
 
 ## Getting started
 
@@ -408,6 +428,7 @@ With no LLM key configured, the app still works and produces rule-based insights
 | `npm run ai:status` | Which AI providers are configured and how much free quota is left (`-- --gemini` also checks Gemini, using one request) |
 | `npm run eval:chat` | Profile chat (RAG) eval against real profiles (needs GitHub + Gemini keys (Gemini for embeddings; answers fall back to OpenRouter) and a local pgvector Postgres) |
 | `npm run eval:resume` | Resume-claim extraction eval over 10 synthetic resumes (needs a Gemini or OpenRouter key; no database or GitHub) |
+| `npm run eval:lines` | Suggested resume lines eval: 4 cases against the sample profile (needs a Gemini or OpenRouter key; no database or GitHub) |
 | `npm run demo:generate` | Regenerate the landing-page sample report (`-- <username>` to pick another) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint, zero warnings allowed |
@@ -447,8 +468,9 @@ With no LLM key configured, the app still works and produces rule-based insights
 - [x] "Ask this profile" RAG chat, score history
 - [x] Shortlist mode with CSV export
 - [x] Resume check: projects matched to repos (authorship, timeline), skill depth, gaps as interview questions, with an eval
+- [x] Suggested resume lines from verified GitHub facts, every AI line checked in code, with an eval
 
-Ideas beyond this: evidence-backed resume-line suggestions for students, a resume + job description + GitHub three-way match, a recorded demo GIF, and background re-analysis of stale history entries.
+Ideas beyond this: a resume + job description + GitHub three-way match, a recorded demo GIF, and background re-analysis of stale history entries.
 
 ## Author
 
