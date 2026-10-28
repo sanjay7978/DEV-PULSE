@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { toast } from "@/components/ui/toast";
 import { apiErrorSchema, type ResumeLine, type ResumeLinesResult, resumeLinesResultSchema } from "@/lib/schemas";
 
 async function fetchLines(form: FormData): Promise<ResumeLinesResult> {
@@ -29,6 +30,7 @@ function LineCard({ item, username }: { item: ResumeLine; username: string }) {
   async function copy() {
     await navigator.clipboard.writeText(item.line).catch(() => undefined);
     setCopied(true);
+    toast("Line copied");
     setTimeout(() => setCopied(false), 2_000);
   }
   return (
