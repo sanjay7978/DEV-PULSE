@@ -13,7 +13,7 @@ const CATEGORY_DESCRIPTIONS: Record<CategoryScoreDto["id"], string> = {
 export function ScoreBreakdown({ categories, owner }: { categories: CategoryScoreDto[]; owner: string }) {
   return (
     <ul className="divide-y divide-border">
-      {categories.map((category) => {
+      {categories.map((category, index) => {
         const percent = Math.round((category.score / category.max) * 100);
         return (
           <li key={category.id} className="py-4 first:pt-0 last:pb-0">
@@ -30,7 +30,7 @@ export function ScoreBreakdown({ categories, owner }: { categories: CategoryScor
                   </span>
                 </div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-                  <div className="h-full rounded-full bg-primary transition-[width] duration-700" style={{ width: `${percent}%` }} />
+                  <div className="bar-grow h-full rounded-full bg-primary transition-[width] duration-700" style={{ width: `${percent}%`, animationDelay: `${index * 90}ms` }} />
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
                   {CATEGORY_DESCRIPTIONS[category.id]} <span className="text-primary group-open:hidden" data-print-hide>Show evidence</span>

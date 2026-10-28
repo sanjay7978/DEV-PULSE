@@ -1,0 +1,92 @@
+import { AlertTriangle } from "lucide-react";
+import type { RoleId } from "@/engine/roles";
+import type { AnalysisResult } from "@/types";
+import { ChatTab } from "./chat";
+import { Hero } from "./hero";
+import { InterviewTab } from "./interview";
+import { JobFitTab } from "./job-fit";
+import { OverviewTab } from "./overview";
+import { ProjectsTab } from "./projects";
+import { ReportTabs, type TabPanel } from "./report-tabs";
+import { ResumeTab } from "./resume-tab";
+import { SkillsTab } from "./skills";
+
+export interface HubProps {
+  result: AnalysisResult;
+  /** Shows the share button and keeps the tab in the URL; off for the static demo. */
+  shareable?: boolean;
+  /** Heading level of the person's name (h1 on the report page, h2 when embedded). */
+  headingLevel?: "h1" | "h2";
+  /** Role weighting to show first (from ?role=). */
+  initialRole?: RoleId;
+  /** Show the signed-in tools: job fit, resume check, interview questions, and chat. */
+  interviewQuestions?: boolean;
+  /** Show score history (fetched client-side); off for the static demo. */
+  history?: boolean;
+  /** Whether the viewer is signed in; changes what locked tabs offer on the static demo. */
+  viewerSignedIn?: boolean;
+}
+
+/**
+ * The developer hub: a hero with the score, then a tab per part of the
+ * report. Pure presentation: used by the dashboard, the public
+ * /report/[username] page, and the landing-page demo.
+ */
+export function Hub({
+  result,
+  shareable = true,
+  headingLevel = "h2",
+  initialRole = "general",
+  interviewQuestions = false,
+  history = true,
+  viewerSignedIn = interviewQuestions,
+}: HubProps) {
+  const { profile, repoStats } = result;
+  const username = profile.username;
+  // Keep a valid heading outline whether the report is the page (h1) or embedded (h2).
+  const Section = headingLevel === "h1" ? "h2" : "h3";
+  const Sub = headingLevel === "h1" ? "h3" : "h4";
+  const tools = { available: interviewQuestions, viewerSignedIn };
+
+  const panels: TabPanel[] = [
+    { id: "overview", content: <OverviewTab result={result} Section={Section} Sub={Sub} history={history} /> },
+    { id: "skills", content: <SkillsTab result={result} Section={Section} Sub={Sub} /> },
+    { id: "projects", content: <ProjectsTab result={result} Section={Section} /> },
+    { id: "job-fit", locked: !interviewQuestions, content: <JobFitTab username={username} Section={Section} {...tools} /> },
+    { id: "resume", locked: !interviewQuestions, content: <ResumeTab username={username} {...tools} /> },
+    { id: "interview", locked: !interviewQuestions, content: <InterviewTab username={username} Section={Section} {...tools} /> },
+    { id: "chat", locked: !interviewQuestions, content: <ChatTab username={username} Section={Section} {...tools} /> },
+  ];
+
+  return (
+    <article aria-labelledby="report-name" className="space-y-6">
+      <Hero result={result} Name={headingLevel} shareable={shareable} initialRole={initialRole} tools={interviewQuestions} />
+
+      {repoStats.original === 0 && (
+        <div role="status" className="flex items-start gap-3 rounded-lg border border-border bg-muted p-4 text-sm">
+          <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
+          <p>
+            No original public repositories were found{repoStats.total > 0 ? " (only forks or empty repositories)" : ""}. The score reflects only what is publicly
+            visible; private work isn&apos;t included.
+          </p>
+        </div>
+      )}
+
+      {!result.aiInsightsAvailable && (
+        <div role="status" className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning-soft p-4 text-sm text-warning">
+          <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <p>
+            AI insights weren&apos;t available for this analysis, so the written insights below come from DevPulse&apos;s scoring rules. The score and evidence are complete.
+          </p>
+        </div>
+      )}
+
+      <ReportTabs syncHash={shareable} panels={panels} />
+
+      <p className="px-1 text-xs leading-5 text-subtle-foreground">
+        DevPulse reports are automated assessments of public GitHub data only. They don&apos;t see private work, can&apos;t judge code quality line by line, and
+        shouldn&apos;t be used as the sole basis for a hiring decision.
+      </p>
+    </article>
+  );
+}
