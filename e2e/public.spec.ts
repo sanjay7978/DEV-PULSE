@@ -102,3 +102,47 @@ test.describe("signed out", () => {
     await expect(page.getByRole("meter", { name: "Developer Intelligence Score" })).toBeVisible();
   });
 });
+
+test.describe("code constellation", () => {
+  test("stars show their repo and open it in the projects tab", async ({ page }) => {
+    await page.goto(`/report/${CACHED_USER}`);
+    const sky = page.getByTestId("constellation");
+    await expect(sky.getByRole("heading", { name: "Code constellation" })).toBeVisible();
+    await expect(sky).toContainText(/\d+ repositories in \d+ languages/);
+
+    const star = sky.getByRole("button", { name: /^kernel-log-root-cause-analyzer, Python/ }).first();
+    await star.focus();
+    await expect(sky.getByTestId("constellation-card").locator("visible=true")).toContainText("kernel-log-root-cause-analyzer");
+    await page.keyboard.press("Enter");
+
+    await expect(page.getByRole("tab", { name: "Projects" })).toHaveAttribute("aria-selected", "true");
+    const card = page.locator("#project-kernel-log-root-cause-analyzer");
+    await expect(card).toHaveAttribute("data-focused", "true");
+    await expect(card).toBeInViewport();
+  });
+
+  test("a technology lights up its constellation", async ({ page }) => {
+    await page.goto(`/report/${CACHED_USER}`);
+    const sky = page.getByTestId("constellation");
+    await expect(sky.locator('[data-testid="constellation-link"][data-on]')).toHaveCount(0);
+    await sky.getByRole("button", { name: /^React \d+/ }).click();
+    await expect(sky.getByRole("button", { name: /^React \d+/ })).toHaveAttribute("aria-pressed", "true");
+    expect(await sky.locator('[data-testid="constellation-link"][data-on]').count()).toBeGreaterThan(0);
+  });
+
+  test("the landing hero draws the sample constellation, and reduced motion shows it at once", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const hero = page.getByTestId("landing-constellation");
+    await expect(hero).toBeVisible();
+    const stars = hero.getByTestId("constellation-star");
+    expect(await stars.count()).toBeGreaterThan(5);
+    await expect(stars.first().locator(".star-pop")).toHaveCSS("opacity", "1");
+  });
+
+  test("the share image is a PNG", async ({ request }) => {
+    const response = await request.get(`/report/${CACHED_USER}/opengraph-image`);
+    expect(response.ok()).toBe(true);
+    expect(response.headers()["content-type"]).toContain("image/png");
+  });
+});

@@ -68,6 +68,24 @@ test.describe("public", () => {
     await shootPadded(page, page.getByRole("tabpanel", { name: "Projects" }).getByTestId("projects-grid").locator("../.."), `${DIR}/projects.png`, 0);
   });
 
+  test("code constellation", async ({ page }) => {
+    await page.setViewportSize({ width: 1360, height: 1200 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto(`/report/${CACHED_USER}`);
+    const sky = page.getByTestId("constellation");
+    await expect(sky).toBeVisible();
+    await sky.scrollIntoViewIfNeeded();
+    // Wait for every star and line to finish drawing in.
+    await page.waitForTimeout(4_000);
+    await settle(page);
+    // Pin React's constellation, then move the pointer away so only the pin shows.
+    await sky.getByRole("button", { name: /^React \d+/ }).click();
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.waitForTimeout(600);
+    await shootPadded(page, sky, `${DIR}/constellation.png`, 0);
+  });
+
   test("badges", async ({ page, request }) => {
     const svgs = await Promise.all(
       ["?style=card", "?style=card&theme=dark", ""].map(async (query) => (await request.get(`/api/badge/${CACHED_USER}${query}`)).text()),
