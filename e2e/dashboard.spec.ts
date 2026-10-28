@@ -24,6 +24,8 @@ test.describe.serial("signed-in flows", () => {
     await expect(page.getByText(`General score: ${generalScore}`)).toBeVisible();
 
     // No LLM key on the e2e server, so these come from the deterministic fallback.
+    await page.getByRole("tab", { name: "Interview" }).click();
+    await expect(page).toHaveURL(/#interview$/);
     await page.getByRole("button", { name: "Generate interview questions" }).click();
     await expect(page.getByRole("button", { name: "Copy all" })).toBeVisible();
     await expect(page.locator('section[aria-labelledby="interview-heading"] li').first()).toBeVisible();
@@ -32,6 +34,7 @@ test.describe.serial("signed-in flows", () => {
   test("match the report against a job description", async ({ page }) => {
     await page.goto(`/dashboard?u=${CACHED_USER}`);
     await expect(page.getByRole("meter", { name: "Developer Intelligence Score" })).toBeVisible();
+    await page.getByRole("tab", { name: "Job fit" }).click();
 
     const section = page.locator('section[aria-labelledby="job-match-heading"]');
     const button = section.getByRole("button", { name: "Match against this job" });
@@ -54,7 +57,9 @@ test.describe.serial("signed-in flows", () => {
   });
 
   test("ask a question about the profile", async ({ page }) => {
-    await page.goto(`/dashboard?u=${CACHED_USER}`);
+    // The tab is in the URL, so a link opens straight to it.
+    await page.goto(`/dashboard?u=${CACHED_USER}#chat`);
+    await expect(page.getByRole("tab", { name: "Chat" })).toHaveAttribute("aria-selected", "true");
     const chat = page.locator('section[aria-labelledby="profile-chat-heading"]');
     await chat.getByRole("button", { name: "How do they test their code?" }).click();
 
@@ -117,3 +122,56 @@ test.describe.serial("signed-in flows", () => {
     await expect(page.getByText(CACHED_USER).first()).toBeVisible();
   });
 });
+
+test.describe("developer hub", () => {
+  test("tabs switch with the keyboard, keep the role in the URL, and show every inspected repo", async ({ page }) => {
+    await page.goto(`/dashboard?u=${CACHED_USER}&role=backend`);
+    const overview = page.getByRole("tab", { name: "Overview" });
+    await expect(overview).toHaveAttribute("aria-selected", "true");
+    await overview.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("tab", { name: "Skills" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("heading", { name: "Skill coverage" })).toBeVisible();
+    await expect(page).toHaveURL(/role=backend.*#skills$/);
+
+    await page.getByRole("tab", { name: "Projects" }).click();
+    const cards = page.getByTestId("project-card");
+    await expect(cards.first()).toBeVisible();
+    const all = await cards.count();
+    await page.getByRole("button", { name: /^With tests/ }).click();
+    await expect(cards.filter({ hasText: "Tests" }).first()).toBeVisible();
+    expect(await cards.count()).toBeLessThan(all);
+    await expect(cards.filter({ hasText: "kernel-log-root-cause-analyzer" })).toContainText("19 commits");
+  });
+
+  test("the resume check runs inside the report", async ({ page }) => {
+    await page.goto(`/dashboard?u=${CACHED_USER}`);
+    await page.getByRole("link", { name: "Check a resume" }).click();
+    await expect(page.getByRole("tab", { name: "Resume" })).toHaveAttribute("aria-selected", "true");
+    const panel = page.getByRole("tabpanel", { name: "Resume" });
+    await expect(panel.getByLabel("GitHub username")).toHaveValue(CACHED_USER);
+    await panel.getByRole("tab", { name: "Paste text" }).click();
+    await panel.getByLabel("Resume text").fill(readFileSync("e2e/fixtures/resume-sanjay.txt", "utf8"));
+    await panel.getByRole("button", { name: "Check the resume" }).click();
+    await expect(panel.getByTestId("resume-summary")).toHaveText(/^\d+ of \d+ checkable claims are backed by public code$/);
+  });
+
+  test("the command palette jumps to tabs and pages", async ({ page }) => {
+    await page.goto(`/dashboard?u=${CACHED_USER}`);
+    await expect(page.getByRole("meter", { name: "Developer Intelligence Score" })).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+k");
+    const palette = page.getByRole("dialog", { name: "Command palette" });
+    await expect(palette).toBeVisible();
+    await palette.getByLabel("Search commands").fill("projects");
+    await palette.getByLabel("Search commands").press("Enter");
+    await expect(palette).toBeHidden();
+    await expect(page.getByRole("tab", { name: "Projects" })).toHaveAttribute("aria-selected", "true");
+
+    await page.getByRole("button", { name: "Open command palette" }).click();
+    await palette.getByLabel("Search commands").fill("shortlist");
+    await expect(palette.getByRole("option").first()).toContainText("Shortlist");
+    await palette.getByLabel("Search commands").press("Enter");
+    await expect(page).toHaveURL(/\/shortlist$/);
+  });
+});
+

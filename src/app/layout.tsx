@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { BackToTop } from "@/components/back-to-top";
+import { CommandPalette } from "@/components/command-palette";
+import { Toaster } from "@/components/ui/toast";
 import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
@@ -46,6 +49,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Skip to content
         </a>
         {children}
+        <CommandPalette />
+        <Toaster />
+        <BackToTop />
       </body>
     </html>
   );

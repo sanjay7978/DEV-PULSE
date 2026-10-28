@@ -1,3 +1,4 @@
+import { CountUp } from "@/components/ui/count-up";
 import { scoreBand } from "@/lib/score-band";
 import { cn } from "@/lib/utils";
 
@@ -44,11 +45,11 @@ export function ScoreGauge({
           strokeWidth="8"
           strokeLinecap="round"
           strokeDasharray={`${filled} ${CIRCUMFERENCE}`}
-          className="transition-[stroke-dasharray] duration-700 ease-out"
+          className="gauge-draw transition-[stroke-dasharray] duration-700 ease-out"
         />
       </svg>
       <div className="text-center" aria-hidden="true">
-        <div className="font-display text-6xl leading-none tabular-nums">{clamped}</div>
+        <CountUp value={clamped} className="block font-display text-6xl leading-none tabular-nums" />
         <div className="mt-1 font-mono text-[11px] uppercase tracking-widest text-subtle-foreground">of 100</div>
       </div>
     </div>

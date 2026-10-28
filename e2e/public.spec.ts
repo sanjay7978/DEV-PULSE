@@ -42,6 +42,11 @@ test.describe("signed out", () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     // Interview questions need a session.
     await expect(page.getByRole("button", { name: "Generate interview questions" })).toHaveCount(0);
+    // Signed-in tools are locked tabs that explain themselves and offer sign-in.
+    await page.getByRole("tab", { name: /Job fit/ }).click();
+    const prompt = page.getByRole("tabpanel", { name: /Job fit/ }).getByTestId("sign-in-prompt");
+    await expect(prompt).toContainText("Match this profile against a job");
+    await expect(prompt.getByRole("link")).toHaveAttribute("href", "/api/auth/login");
   });
 
   test("a shared report shows score history and what changed", async ({ page }) => {
@@ -70,5 +75,30 @@ test.describe("signed out", () => {
     const response = await page.goto("/definitely/not/here");
     expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  });
+
+  test("the hero leads with three headline numbers", async ({ page }) => {
+    await page.goto(`/report/${CACHED_USER}`);
+    const facts = page.getByTestId("headline-facts");
+    await expect(facts).toContainText("Original repos");
+    await expect(facts).toContainText("Top language");
+    await expect(facts).toContainText(/Active weeks this year\s*\d+\s*\/ 52/);
+    await expect(page.getByTestId("repo-counts")).toContainText("public repos");
+  });
+
+  test("a shared link opens straight to a tab", async ({ page }) => {
+    await page.goto(`/report/${CACHED_USER}#projects`);
+    await expect(page.getByRole("tab", { name: "Projects" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("project-card").first()).toBeVisible();
+  });
+
+  test("the landing search opens a public report, and motion respects reduced-motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await expect(page.locator("h1")).toHaveCSS("opacity", "1");
+    await page.getByRole("search", { name: "Analyze a GitHub profile" }).getByLabel("GitHub username").fill(`https://github.com/${CACHED_USER}`);
+    await page.getByRole("button", { name: /Open report/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/report/${CACHED_USER}$`));
+    await expect(page.getByRole("meter", { name: "Developer Intelligence Score" })).toBeVisible();
   });
 });

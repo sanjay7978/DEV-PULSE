@@ -115,10 +115,11 @@ Also comfortable with Tailwind CSS and TypeScript.`);
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("Built Kernel Log Analyzer using Python and pytest, with automated tests (19 commits).");
   });
 
-  test("the report links to a resume check for that profile", async ({ page }) => {
+  test("the report opens a resume check for that profile", async ({ page }) => {
     await page.goto(`/dashboard?u=${CACHED_USER}`);
     await page.getByRole("link", { name: "Check a resume" }).click();
-    await expect(page).toHaveURL(new RegExp(`/resume-check\\?u=${CACHED_USER}$`));
+    await expect(page).toHaveURL(/#resume$/);
+    await expect(page.getByRole("tabpanel", { name: "Resume" }).getByLabel("GitHub username")).toHaveValue(CACHED_USER);
   });
 });
 

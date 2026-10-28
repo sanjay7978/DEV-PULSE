@@ -2,6 +2,7 @@
 
 import { Building2, CircleAlert, Clock, LoaderCircle, LogIn, RotateCcw, Search, UserX } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { ReportSkeleton } from "@/components/report/hub/report-skeleton";
 import { Report } from "@/components/report/report";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -192,7 +193,12 @@ export function Analyzer({ initialHistory = [] }: { initialHistory?: HistoryEntr
       </section>
 
       <div ref={resultRef} tabIndex={-1} className="outline-none">
-        {state.status === "loading" && <AnalysisProgress stage={state.stage} username={state.username} />}
+        {state.status === "loading" && (
+          <>
+            <AnalysisProgress stage={state.stage} username={state.username} />
+            <ReportSkeleton />
+          </>
+        )}
         {state.status === "error" && <ErrorState error={state.error} onRetry={() => void run(state.username)} />}
         {state.status === "done" && <Report result={state.result} initialRole={initialRole()} interviewQuestions />}
       </div>

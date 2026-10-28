@@ -14,7 +14,8 @@ test.use({ viewport: { width: 1360, height: 860 }, deviceScaleFactor: 2 });
 async function settle(page: Page) {
   // Let fonts, the lazy radar chart, and entry transitions finish; drop focus rings.
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(800);
+  // Long enough for the score to finish counting up.
+  await page.waitForTimeout(1_400);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 }
 
@@ -54,6 +55,17 @@ test.describe("public", () => {
     await expect(page.getByTestId("score-history-headline")).toBeVisible();
     const card = page.getByRole("heading", { name: "Progress and next steps" }).locator("..");
     await shootPadded(page, card, `${DIR}/progress.png`, 0);
+  });
+
+  test("projects tab", async ({ page }) => {
+    await page.setViewportSize({ width: 1360, height: 1300 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto(`/report/${CACHED_USER}#projects`);
+    const grid = page.getByTestId("projects-grid");
+    await expect(grid).toBeVisible();
+    await grid.scrollIntoViewIfNeeded();
+    await settle(page);
+    await shootPadded(page, page.getByRole("tabpanel", { name: "Projects" }).getByTestId("projects-grid").locator("../.."), `${DIR}/projects.png`, 0);
   });
 
   test("badges", async ({ page, request }) => {
@@ -103,7 +115,7 @@ test.describe("signed in", () => {
   test("job match", async ({ page }) => {
     await page.setViewportSize({ width: 1360, height: 1600 });
     await page.emulateMedia({ colorScheme: "light" });
-    await page.goto(`/dashboard?u=${CACHED_USER}`);
+    await page.goto(`/dashboard?u=${CACHED_USER}#job-fit`);
     const section = page.locator('section[aria-labelledby="job-match-heading"]');
     await section.getByLabel("Job description").fill(readFileSync("src/lib/__tests__/fixtures/ai-engineer-jd.txt", "utf8"));
     await section.getByRole("button", { name: "Match against this job" }).click();

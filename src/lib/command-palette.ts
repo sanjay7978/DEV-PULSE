@@ -1,0 +1,55 @@
+import { REPORT_TABS, type ReportTabId } from "@/lib/report-tabs";
+import { githubUsernameSchema } from "@/lib/schemas";
+
+/**
+ * What the command palette offers for a query. Pure, so the matching is
+ * unit-tested; the component only renders and runs the commands.
+ */
+
+export type Command =
+  | { id: string; kind: "go"; label: string; hint: string; href: string }
+  | { id: string; kind: "tab"; label: string; hint: string; tab: ReportTabId }
+  | { id: string; kind: "analyze"; label: string; hint: string; username: string }
+  | { id: string; kind: "theme"; label: string; hint: string };
+
+const PAGES: Array<{ label: string; href: string; keywords: string }> = [
+  { label: "Home", href: "/", keywords: "landing sample start" },
+  { label: "Dashboard", href: "/dashboard", keywords: "analyze report search profile" },
+  { label: "Compare profiles", href: "/compare", keywords: "versus side by side two" },
+  { label: "Shortlist", href: "/shortlist", keywords: "rank many candidates csv" },
+  { label: "Resume check", href: "/resume-check", keywords: "cv claims pdf upload lines" },
+];
+
+const matches = (query: string, ...texts: string[]) => {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const haystack = texts.join(" ").toLowerCase();
+  return words.every((word) => haystack.includes(word));
+};
+
+export function paletteCommands(query: string, { onReport }: { onReport: boolean }): Command[] {
+  const trimmed = query.trim().replace(/^@/, "");
+  const commands: Command[] = [];
+
+  if (onReport) {
+    for (const tab of REPORT_TABS) {
+      if (!query.trim() || matches(query, tab.label, "tab section", tab.id)) {
+        commands.push({ id: `tab-${tab.id}`, kind: "tab", label: `Go to ${tab.label}`, hint: "Report tab", tab: tab.id });
+      }
+    }
+  }
+  for (const page of PAGES) {
+    if (!query.trim() || matches(query, page.label, page.keywords)) {
+      commands.push({ id: `go-${page.href}`, kind: "go", label: page.label, hint: "Page", href: page.href });
+    }
+  }
+  if (!query.trim() || matches(query, "toggle theme dark light mode")) {
+    commands.push({ id: "theme", kind: "theme", label: "Toggle dark / light theme", hint: "Appearance" });
+  }
+  // A word like "projects" is also a valid username: a matching page or tab wins, and "analyze" comes after it.
+  const username = githubUsernameSchema.safeParse(trimmed);
+  if (trimmed && username.success) {
+    const analyze: Command = { id: "analyze", kind: "analyze", label: `Analyze @${username.data}`, hint: "Open their report", username: username.data };
+    return commands.length > 0 ? [...commands, analyze] : [analyze];
+  }
+  return commands;
+}

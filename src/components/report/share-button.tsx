@@ -3,6 +3,7 @@
 import { Check, Link2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 
 export function ShareButton({ path }: { path: string }) {
   const [copied, setCopied] = useState(false);
@@ -16,6 +17,7 @@ export function ShareButton({ path }: { path: string }) {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
+      toast("Share link copied");
       setTimeout(() => setCopied(false), 2_000);
     } catch {
       window.prompt("Copy this link", url);

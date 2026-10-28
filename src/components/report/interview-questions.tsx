@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { apiErrorSchema, type InterviewQuestionSet, interviewQuestionSetSchema } from "@/lib/schemas";
+import { toast } from "@/components/ui/toast";
 
 type State = { status: "idle" } | { status: "loading" } | { status: "error"; message: string } | { status: "done"; set: InterviewQuestionSet };
 
@@ -47,6 +48,7 @@ export function InterviewQuestions({ username, owner, headingLevel }: { username
       .join("\n\n");
     await navigator.clipboard.writeText(`Interview questions for @${owner}\n\n${text}`).catch(() => undefined);
     setCopied(true);
+    toast("Questions copied");
     setTimeout(() => setCopied(false), 2_000);
   }
 
