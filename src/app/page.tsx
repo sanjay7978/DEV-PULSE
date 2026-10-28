@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowDown, ArrowRight, CircleAlert, CircleCheck, FileCheck2, ShieldCheck, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { LandingSearch } from "@/components/landing-search";
-import { ConstellationMap } from "@/components/report/constellation/constellation-map";
+import { LandingSky } from "@/components/report/constellation/landing-sky";
 import { Report } from "@/components/report/report";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { Alert } from "@/components/ui/alert";
@@ -17,7 +17,7 @@ import { analysisResultSchema } from "@/lib/schemas";
 const demo = analysisResultSchema.parse(demoReport);
 
 /** The sample developer's constellation, drawn in the hero card. */
-const DEMO_SKY = buildConstellation(demo, { width: 620, height: 360 });
+const DEMO_SKY = buildConstellation(demo, { width: 600, height: 450 });
 
 /** Up to 3 code-backed facts from the sample report for the hero's proof card. */
 const PROOFS = demo.projects
@@ -131,9 +131,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
                 </div>
                 <span className="ml-auto rounded-full bg-primary-soft px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-primary">Sample</span>
               </div>
-              <div className="mt-4 overflow-hidden rounded-xl border border-night-border bg-night text-night-foreground" aria-hidden="true" data-testid="landing-constellation">
-                <ConstellationMap constellation={DEMO_SKY} id="landing-sky" labels={false} />
-              </div>
+              <LandingSky constellation={DEMO_SKY} className="mt-4 aspect-[4/3] rounded-xl border border-night-border bg-night text-night-foreground shadow-[0_0_40px_-12px_var(--star-1)]" />
               <div className="mt-3 flex items-baseline gap-2" aria-hidden="true">
                 <CountUp value={demo.score} className="font-display text-5xl leading-none tabular-nums" />
                 <span className="font-mono text-[11px] uppercase tracking-wider text-subtle-foreground">/ 100 · {DEMO_SKY.stars.length} repos, one constellation</span>

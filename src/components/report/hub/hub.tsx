@@ -70,7 +70,7 @@ export function Hub({
 
       {constellation.stars.length > 0 && (
         <Reveal>
-          <CodeConstellation constellation={constellation} compact={compactConstellation} Heading={Section} />
+          <CodeConstellation constellation={constellation} compact={compactConstellation} Heading={Section} owner={profile.name ?? profile.username} />
         </Reveal>
       )}
 

@@ -228,6 +228,80 @@ body {
   animation-play-state: paused;
 }
 
+/* Constellation observatory: the title types itself, the compass turns, the panel slides in. */
+@keyframes sky-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.sky-title[data-state="waiting"] {
+  clip-path: inset(0 100% 0 0);
+}
+.sky-title[data-state="typing"] {
+  animation: sky-type 1s steps(var(--chars, 12)) 1.2s both;
+}
+.sky-ticks {
+  background: repeating-linear-gradient(to right, color-mix(in oklab, var(--night-muted) 45%, transparent) 0 1px, transparent 1px 22px);
+}
+@keyframes sky-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.sky-compass {
+  animation: sky-spin 80s linear infinite;
+}
+@keyframes sky-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+.sky-panel {
+  animation: sky-panel-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sky-range {
+  appearance: none;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+.sky-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--star-1), var(--star-2) var(--progress, 100%), var(--night-border) var(--progress, 100%));
+}
+.sky-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--star-1), var(--star-2) var(--progress, 100%), var(--night-border) var(--progress, 100%));
+}
+.sky-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 999px;
+  background: var(--night-foreground);
+  box-shadow: 0 0 12px color-mix(in oklab, var(--star-1) 70%, transparent);
+}
+.sky-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--night-foreground);
+  box-shadow: 0 0 12px color-mix(in oklab, var(--star-1) 70%, transparent);
+}
+.sky-range:focus-visible {
+  outline: 2px solid var(--star-1);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
 /* A soft glow behind the landing hero. */
 .hero-glow {
   background:
@@ -309,6 +383,10 @@ body {
   /* Every tab of a report prints, one after another. */
   [data-tab-panel][hidden] {
     display: block !important;
+  }
+
+  .sky-title {
+    clip-path: none !important;
   }
 
   :is(.star-pop, .link-draw, .twinkle) {
