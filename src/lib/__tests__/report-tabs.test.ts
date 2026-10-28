@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { paletteCommands } from "@/lib/command-palette";
+import { isReportTabId, REPORT_TABS, tabFromHash, urlForTab } from "@/lib/report-tabs";
+
+describe("report tabs", () => {
+  it("reads a tab from the URL hash, ignoring other anchors", () => {
+    expect(tabFromHash("#job-fit")).toBe("job-fit");
+    expect(tabFromHash("#Projects")).toBe("projects");
+    expect(tabFromHash("")).toBeNull();
+    expect(tabFromHash("#sample")).toBeNull();
+    expect(tabFromHash("#main")).toBeNull();
+  });
+
+  it("writes the tab into the URL without touching the query", () => {
+    expect(urlForTab("https://x.dev/dashboard?u=dev&role=backend", "skills")).toBe("https://x.dev/dashboard?u=dev&role=backend#skills");
+    expect(urlForTab("https://x.dev/report/dev#chat", "overview")).toBe("https://x.dev/report/dev");
+  });
+
+  it("has unique ids", () => {
+    expect(new Set(REPORT_TABS.map((tab) => tab.id)).size).toBe(REPORT_TABS.length);
+    expect(isReportTabId("resume")).toBe(true);
+    expect(isReportTabId("settings")).toBe(false);
+  });
+});
+
+describe("command palette", () => {
+  const ids = (query: string, onReport = false) => paletteCommands(query, { onReport }).map((command) => command.id);
+
+  it("offers every page and the theme when empty, and tabs only on a report", () => {
+    expect(ids("")).toEqual(["go-/", "go-/dashboard", "go-/compare", "go-/shortlist", "go-/resume-check", "theme"]);
+    expect(ids("", true).filter((id) => id.startsWith("tab-"))).toHaveLength(REPORT_TABS.length);
+  });
+
+  it("offers 'analyze' for anything that looks like a username, after any page or tab it matches", () => {
+    expect(paletteCommands("@torvalds", { onReport: false })).toEqual([{ id: "analyze", kind: "analyze", username: "torvalds", label: "Analyze @torvalds", hint: "Open their report" }]);
+    expect(ids("projects", true)).toEqual(["tab-projects", "analyze"]);
+    expect(ids("not a username!")).not.toContain("analyze");
+  });
+
+  it("matches on keywords, every word", () => {
+    expect(ids("cv")).toContain("go-/resume-check");
+    expect(ids("dark mode")).toContain("theme");
+    expect(ids("job", true)).toContain("tab-job-fit");
+    expect(ids("job", true)).not.toContain("tab-chat");
+  });
+});

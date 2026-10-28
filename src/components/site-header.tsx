@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CommandPaletteButton } from "@/components/command-palette";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <Logo />
         <nav aria-label="Main" className="flex items-center gap-2">
+          <CommandPaletteButton />
           <ThemeToggle />
           {signedIn ? (
             <>

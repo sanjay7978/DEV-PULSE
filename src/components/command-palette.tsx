@@ -1,0 +1,160 @@
+"use client";
+
+import { ArrowRight, Command as CommandIcon, FileText, LayoutPanelTop, Moon, Search, UserSearch } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { OPEN_TAB_EVENT } from "@/components/report/hub/report-tabs";
+import { type Command, paletteCommands } from "@/lib/command-palette";
+import { cn } from "@/lib/utils";
+
+export const OPEN_PALETTE_EVENT = "devpulse:open-palette";
+
+const ICONS: Record<Command["kind"], typeof Search> = { go: FileText, tab: LayoutPanelTop, analyze: UserSearch, theme: Moon };
+
+function toggleTheme() {
+  const next = !document.documentElement.classList.contains("dark");
+  document.documentElement.classList.toggle("dark", next);
+  try {
+    localStorage.setItem("theme", next ? "dark" : "light");
+  } catch {
+    // Storage can be unavailable; the theme still changes for this page view.
+  }
+}
+
+/** ⌘K / Ctrl+K: jump to a page or report tab, analyze a username, or switch theme. */
+export function CommandPalette() {
+  const router = useRouter();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState("");
+  const [index, setIndex] = useState(0);
+  const [onReport, setOnReport] = useState(false);
+  const commands = useMemo(() => paletteCommands(query, { onReport }), [query, onReport]);
+
+  useEffect(() => {
+    const open = () => {
+      setOnReport(Boolean(document.querySelector('[data-testid="report-tabs"]')));
+      setQuery("");
+      setIndex(0);
+      if (!dialog.current?.open) dialog.current?.showModal();
+      requestAnimationFrame(() => input.current?.focus());
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        if (dialog.current?.open) dialog.current.close();
+        else open();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener(OPEN_PALETTE_EVENT, open);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(OPEN_PALETTE_EVENT, open);
+    };
+  }, []);
+
+  function run(command: Command | undefined) {
+    if (!command) return;
+    dialog.current?.close();
+    switch (command.kind) {
+      case "go":
+        router.push(command.href);
+        break;
+      case "tab":
+        window.dispatchEvent(new CustomEvent(OPEN_TAB_EVENT, { detail: command.tab }));
+        break;
+      case "analyze":
+        // The public report works signed in or out, and offers to analyze when there's no report yet.
+        router.push(`/report/${encodeURIComponent(command.username.toLowerCase())}`);
+        break;
+      case "theme":
+        toggleTheme();
+        break;
+    }
+  }
+
+  function onKeyDown(event: React.KeyboardEvent) {
+    if (event.key === "ArrowDown") setIndex((current) => Math.min(commands.length - 1, current + 1));
+    else if (event.key === "ArrowUp") setIndex((current) => Math.max(0, current - 1));
+    else if (event.key === "Enter") run(commands[index]);
+    else return;
+    event.preventDefault();
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-label="Command palette"
+      className="m-0 mx-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] rounded-xl border border-border bg-card p-0 text-foreground shadow-2xl backdrop:bg-foreground/30 backdrop:backdrop-blur-sm open:animate-in open:fade-in-0 open:zoom-in-95"
+      onClick={(event) => {
+        if (event.target === dialog.current) dialog.current.close();
+      }}
+      data-print-hide
+    >
+      <div className="flex items-center gap-3 border-b border-border px-4">
+        <Search aria-hidden="true" className="size-4 text-muted-foreground" />
+        <input
+          ref={input}
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setIndex(0);
+          }}
+          onKeyDown={onKeyDown}
+          placeholder="Type a GitHub username, a page, or a tab…"
+          aria-label="Search commands"
+          aria-controls="palette-results"
+          aria-activedescendant={commands[index] ? `palette-${commands[index].id}` : undefined}
+          className="h-14 flex-1 bg-transparent text-sm placeholder:text-subtle-foreground"
+          // The palette itself marks focus; the global focus ring would box the input.
+          style={{ outline: "none" }}
+          autoComplete="off"
+          spellCheck={false}
+        />
+        <kbd className="rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-subtle-foreground">esc</kbd>
+      </div>
+      <ul id="palette-results" role="listbox" aria-label="Commands" className="max-h-80 overflow-y-auto p-2">
+        {commands.length === 0 && <li className="px-3 py-6 text-center text-sm text-muted-foreground">Nothing matches. Try a GitHub username.</li>}
+        {commands.map((command, position) => {
+          const Icon = ICONS[command.kind];
+          return (
+            <li
+              key={command.id}
+              id={`palette-${command.id}`}
+              role="option"
+              aria-selected={position === index}
+              onMouseEnter={() => setIndex(position)}
+              onClick={() => run(command)}
+              className={cn("flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm", position === index && "bg-muted")}
+            >
+              <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+              <span className="flex-1">{command.label}</span>
+              <span className="text-xs text-subtle-foreground">{command.hint}</span>
+              {position === index && <ArrowRight aria-hidden="true" className="size-3.5 text-primary" />}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="flex items-center gap-1.5 border-t border-border px-4 py-2 text-[11px] text-subtle-foreground">
+        <CommandIcon aria-hidden="true" className="size-3" />K anywhere to open · ↑↓ to move · Enter to run
+      </p>
+    </dialog>
+  );
+}
+
+/** The header's search button: opens the palette (and shows the shortcut). */
+export function CommandPaletteButton() {
+  return (
+    <button
+      type="button"
+      onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))}
+      className="hidden h-9 items-center gap-2 rounded-md border border-border px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:inline-flex"
+      aria-label="Open command palette"
+    >
+      <Search aria-hidden="true" className="size-4" />
+      <span>Search</span>
+      <kbd className="rounded border border-border px-1 font-mono text-[10px]">⌘K</kbd>
+    </button>
+  );
+}
