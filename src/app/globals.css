@@ -30,6 +30,17 @@
   --ring: #1d6b47;
   --chart-grid: #d9d5cb;
   --radius: 0.625rem;
+  /* The Code Constellation is a night sky in both themes. */
+  --night: #12161c;
+  --night-foreground: #ebeae6;
+  --night-muted: #a3a7ae;
+  --night-border: #2a3038;
+  --star-1: #79dca6;
+  --star-2: #7fb4ff;
+  --star-3: #f0c060;
+  --star-4: #ff9b85;
+  --star-5: #c9a2ff;
+  --star-other: #aab0b8;
 }
 
 .dark {
@@ -52,6 +63,10 @@
   --danger-soft: #2c1714;
   --ring: #79dca6;
   --chart-grid: #2f343c;
+  --night: #090b0e;
+  --night-foreground: #ebeae6;
+  --night-muted: #a3a7ae;
+  --night-border: #272c33;
 }
 
 @theme inline {
@@ -73,6 +88,10 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-ring: var(--ring);
+  --color-night: var(--night);
+  --color-night-foreground: var(--night-foreground);
+  --color-night-muted: var(--night-muted);
+  --color-night-border: var(--night-border);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -176,6 +195,113 @@ body {
   animation: shimmer 1.4s linear infinite;
 }
 
+/* Code Constellation: stars pop in (dimmest first), lines draw themselves, the background twinkles. */
+@keyframes star-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+.star-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: star-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes link-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.link-draw {
+  stroke-dasharray: 1;
+  animation: link-draw 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.15;
+  }
+}
+.twinkle {
+  animation: twinkle 4s ease-in-out infinite;
+}
+[data-reveal="hidden"] :is(.star-pop, .link-draw) {
+  animation-play-state: paused;
+}
+
+/* Constellation observatory: the title types itself, the compass turns, the panel slides in. */
+@keyframes sky-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.sky-title[data-state="waiting"] {
+  clip-path: inset(0 100% 0 0);
+}
+.sky-title[data-state="typing"] {
+  animation: sky-type 1s steps(var(--chars, 12)) 1.2s both;
+}
+.sky-ticks {
+  background: repeating-linear-gradient(to right, color-mix(in oklab, var(--night-muted) 45%, transparent) 0 1px, transparent 1px 22px);
+}
+@keyframes sky-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.sky-compass {
+  animation: sky-spin 80s linear infinite;
+}
+@keyframes sky-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+.sky-panel {
+  animation: sky-panel-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sky-range {
+  appearance: none;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+.sky-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--star-1), var(--star-2) var(--progress, 100%), var(--night-border) var(--progress, 100%));
+}
+.sky-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--star-1), var(--star-2) var(--progress, 100%), var(--night-border) var(--progress, 100%));
+}
+.sky-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 999px;
+  background: var(--night-foreground);
+  box-shadow: 0 0 12px color-mix(in oklab, var(--star-1) 70%, transparent);
+}
+.sky-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--night-foreground);
+  box-shadow: 0 0 12px color-mix(in oklab, var(--star-1) 70%, transparent);
+}
+.sky-range:focus-visible {
+  outline: 2px solid var(--star-1);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
 /* A soft glow behind the landing hero. */
 .hero-glow {
   background:
@@ -219,6 +345,16 @@ body {
     --danger: #a3261b;
     --danger-soft: #f8e1dd;
     --chart-grid: #d9d5cb;
+    --night: #ffffff;
+    --night-foreground: #17191d;
+    --night-muted: #4a4e56;
+    --night-border: #d9d5cb;
+    --star-1: #1d6b47;
+    --star-2: #2357a6;
+    --star-3: #8a5a00;
+    --star-4: #a3261b;
+    --star-5: #6a3fb0;
+    --star-other: #5d6168;
     color-scheme: light;
   }
 
@@ -247,6 +383,14 @@ body {
   /* Every tab of a report prints, one after another. */
   [data-tab-panel][hidden] {
     display: block !important;
+  }
+
+  .sky-title {
+    clip-path: none !important;
+  }
+
+  :is(.star-pop, .link-draw, .twinkle) {
+    animation: none !important;
   }
 
   [data-reveal] {
