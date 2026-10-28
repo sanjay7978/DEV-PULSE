@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import { AlertTriangle, ArrowUpRight, Check, ExternalLink, FileCheck, GitFork, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AnalysisResult } from "@/types";
@@ -19,6 +18,11 @@ import { PrintButton } from "./print-button";
 import { ScorePanel } from "./score-panel";
 import { ShareButton } from "./share-button";
 import { LazySkillRadar } from "./lazy-skill-radar";
+import { ResumeChecker } from "@/components/resume/resume-checker";
+import { CountUp } from "@/components/ui/count-up";
+import { ProjectsGrid } from "./hub/projects-grid";
+import { ReportTabs, type TabPanel } from "./hub/report-tabs";
+import { SignInPrompt } from "./hub/sign-in-prompt";
 
 const TECH_CATEGORY_LABELS: Record<keyof AnalysisResult["techByCategory"], string> = {
   frontend: "Frontend",
@@ -80,13 +84,24 @@ interface ReportProps {
   interviewQuestions?: boolean;
   /** Show score history (fetched client-side); off for the static demo. */
   history?: boolean;
+  /** Whether the viewer is signed in; changes what locked tabs offer on the static demo. */
+  viewerSignedIn?: boolean;
 }
 
 /**
- * The full developer report. Pure presentation: used by the dashboard, the
- * public /report/[username] page, and the landing-page demo.
+ * The full developer report: a hero with the score, then tabs (overview,
+ * skills, projects, and the signed-in tools). Pure presentation: used by the
+ * dashboard, the public /report/[username] page, and the landing-page demo.
  */
-export function Report({ result, shareable = true, headingLevel = "h2", initialRole = "general", interviewQuestions = false, history = true }: ReportProps) {
+export function Report({
+  result,
+  shareable = true,
+  headingLevel = "h2",
+  initialRole = "general",
+  interviewQuestions = false,
+  history = true,
+  viewerSignedIn = interviewQuestions,
+}: ReportProps) {
   const { profile, repoStats, insights } = result;
   const owner = profile.username;
   // Keep a valid heading outline whether the report is the page (h1) or embedded (h2).
@@ -98,6 +113,11 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
   const techGroups = (Object.entries(result.techByCategory) as Array<[keyof AnalysisResult["techByCategory"], string[]]>).filter(
     ([, names]) => names.length > 0,
   );
+  const languagesByRepo: Record<string, string[]> = {};
+  for (const technology of result.technologies) {
+    if (technology.category !== "language" || technology.strength !== "strong") continue;
+    for (const repo of technology.repos) (languagesByRepo[repo] ??= []).push(technology.name);
+  }
   const analyzedAt = new Date(result.meta.analyzedAt);
   const hasActivityCalendar = !result.scoring.categories
     .find((category) => category.id === "activity")
@@ -141,12 +161,14 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
             <p className="mt-6 max-w-3xl text-base leading-7 sm:text-lg">{result.summary}</p>
 
             <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border pt-5 sm:grid-cols-4">
-              {[
-                ["Public repos", profile.publicRepos.toLocaleString()],
-                ["Original", `${repoStats.original}`],
-                ["Discounted", `${repoStats.tutorial + repoStats.lowAuthorship}`],
-                ["Forks / empty", `${repoStats.forks} / ${repoStats.empty}`],
-              ].map(([label, value]) => (
+              {(
+                [
+                  ["Public repos", <CountUp key="public" value={profile.publicRepos} />],
+                  ["Original", <CountUp key="original" value={repoStats.original} />],
+                  ["Discounted", <CountUp key="discounted" value={repoStats.tutorial + repoStats.lowAuthorship} />],
+                  ["Forks / empty", `${repoStats.forks} / ${repoStats.empty}`],
+                ] as const
+              ).map(([label, value]) => (
                 <div key={label}>
                   <dt className="font-mono text-[11px] uppercase tracking-wider text-subtle-foreground">{label}</dt>
                   <dd className="mt-1 font-mono text-xl tabular-nums">{value}</dd>
@@ -167,10 +189,10 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
                 {shareable && <ShareButton path={`/report/${profile.username.toLowerCase()}`} />}
                 {interviewQuestions && (
                   <Button asChild variant="outline" size="sm">
-                    <Link href={`/resume-check?u=${encodeURIComponent(profile.username)}`}>
+                    <a href="#resume">
                       <FileCheck aria-hidden="true" className="size-4" />
                       Check a resume
-                    </Link>
+                    </a>
                   </Button>
                 )}
               </span>
@@ -202,6 +224,14 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
         </div>
       )}
 
+      <ReportTabs
+        syncHash={shareable}
+        panels={
+          [
+            {
+              id: "overview",
+              content: (
+                <>
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         {/* 01 — Insights */}
         <Card className="p-6 sm:p-8" data-print-avoid-break>
@@ -297,7 +327,13 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
         </div>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
+                </>
+              ),
+            },
+            {
+              id: "skills",
+              content: (
+                <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
         {/* 04 — Skills */}
         <Card className="p-6" data-print-avoid-break>
           <SectionLabel as={Section} index="04">Skill coverage</SectionLabel>
@@ -314,7 +350,7 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
                       <span className="font-mono tabular-nums text-muted-foreground">{share}%</span>
                     </div>
                     <div className="mt-1 h-1 rounded-full bg-muted" aria-hidden="true">
-                      <div className="h-full rounded-full bg-foreground/70" style={{ width: `${Math.max(2, share)}%` }} />
+                      <div className="bar-grow h-full rounded-full bg-foreground/70" style={{ width: `${Math.max(2, share)}%` }} />
                     </div>
                   </li>
                 ))}
@@ -326,6 +362,42 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
           )}
         </Card>
 
+        {/* 06 — Technology stack */}
+      <Card className="p-6 sm:p-8" data-print-avoid-break>
+        <SectionLabel as={Section} index="06">Technology stack</SectionLabel>
+        {techGroups.length > 0 ? (
+          <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {techGroups.map(([category, names]) => (
+              <div key={category}>
+                <dt className="text-sm font-semibold">{TECH_CATEGORY_LABELS[category]}</dt>
+                <dd className="mt-2 flex flex-wrap gap-1.5">
+                  {names.map((name) => (
+                    <Badge key={name} variant="accent">
+                      {name}
+                    </Badge>
+                  ))}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="text-sm text-muted-foreground">No technologies with code evidence (dependencies, config files, or CI) were detected.</p>
+        )}
+        {mentionedOnly.length > 0 && (
+          <p className="mt-6 border-t border-border pt-4 text-xs text-muted-foreground">
+            <span className="font-medium text-foreground">Mentioned in READMEs or topics only, not scored: </span>
+            {mentionedOnly.map((technology) => technology.name).join(", ")}
+          </p>
+        )}
+      </Card>
+
+                </div>
+              ),
+            },
+            {
+              id: "projects",
+              content: (
+                <>
         {/* 05 — Repositories */}
         <Card className="p-6 sm:p-8" data-print-avoid-break>
           <SectionLabel as={Section} index="05">Top repositories</SectionLabel>
@@ -376,50 +448,61 @@ export function Report({ result, shareable = true, headingLevel = "h2", initialR
             <p className="text-sm text-muted-foreground">No original public repositories to show.</p>
           )}
         </Card>
-      </div>
-
-      {/* 06 — Technology stack */}
-      <Card className="p-6 sm:p-8" data-print-avoid-break>
-        <SectionLabel as={Section} index="06">Technology stack</SectionLabel>
-        {techGroups.length > 0 ? (
-          <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {techGroups.map(([category, names]) => (
-              <div key={category}>
-                <dt className="text-sm font-semibold">{TECH_CATEGORY_LABELS[category]}</dt>
-                <dd className="mt-2 flex flex-wrap gap-1.5">
-                  {names.map((name) => (
-                    <Badge key={name} variant="accent">
-                      {name}
-                    </Badge>
-                  ))}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p className="text-sm text-muted-foreground">No technologies with code evidence (dependencies, config files, or CI) were detected.</p>
-        )}
-        {mentionedOnly.length > 0 && (
-          <p className="mt-6 border-t border-border pt-4 text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">Mentioned in READMEs or topics only, not scored: </span>
-            {mentionedOnly.map((technology) => technology.name).join(", ")}
-          </p>
-        )}
-      </Card>
-
-      {interviewQuestions && (
-        <>
-          <Card className="p-6 sm:p-8" data-print-avoid-break>
-            <JobMatch username={profile.username} owner={owner} headingLevel={Section} />
-          </Card>
-          <Card className="p-6 sm:p-8" data-print-hide>
-            <ProfileChat username={profile.username} owner={owner} headingLevel={Section} />
-          </Card>
-          <Card className="p-6 sm:p-8" data-print-avoid-break>
-            <InterviewQuestions username={profile.username} owner={owner} headingLevel={Section} />
-          </Card>
-        </>
-      )}
+                  <Card className="p-6 sm:p-8" data-print-avoid-break>
+                    <SectionLabel as={Section} index="07">Every inspected repository</SectionLabel>
+                    <p className="-mt-2 mb-4 text-xs text-muted-foreground">Commits, how much of the code is theirs, and whether it has tests and CI.</p>
+                    <ProjectsGrid projects={result.projects} languages={languagesByRepo} />
+                  </Card>
+                </>
+              ),
+            },
+            {
+              id: "job-fit",
+              locked: !interviewQuestions,
+              content: interviewQuestions ? (
+                <Card className="p-6 sm:p-8" data-print-avoid-break>
+                  <JobMatch username={profile.username} owner={owner} headingLevel={Section} />
+                </Card>
+              ) : (
+                <SignInPrompt tool="job-fit" signedIn={viewerSignedIn} />
+              ),
+            },
+            {
+              id: "resume",
+              locked: !interviewQuestions,
+              content: interviewQuestions ? (
+                <Card className="p-6 sm:p-8" data-print-hide>
+                  <ResumeChecker initialUsername={profile.username} />
+                </Card>
+              ) : (
+                <SignInPrompt tool="resume" signedIn={viewerSignedIn} />
+              ),
+            },
+            {
+              id: "interview",
+              locked: !interviewQuestions,
+              content: interviewQuestions ? (
+                <Card className="p-6 sm:p-8" data-print-avoid-break>
+                  <InterviewQuestions username={profile.username} owner={owner} headingLevel={Section} />
+                </Card>
+              ) : (
+                <SignInPrompt tool="interview" signedIn={viewerSignedIn} />
+              ),
+            },
+            {
+              id: "chat",
+              locked: !interviewQuestions,
+              content: interviewQuestions ? (
+                <Card className="p-6 sm:p-8" data-print-hide>
+                  <ProfileChat username={profile.username} owner={owner} headingLevel={Section} />
+                </Card>
+              ) : (
+                <SignInPrompt tool="chat" signedIn={viewerSignedIn} />
+              ),
+            },
+          ] satisfies TabPanel[]
+        }
+      />
 
       <p className="px-1 text-xs leading-5 text-subtle-foreground">
         DevPulse reports are automated assessments of public GitHub data only. They don&apos;t see private work, can&apos;t judge code quality line by line, and
