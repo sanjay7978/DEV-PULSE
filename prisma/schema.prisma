@@ -171,3 +171,21 @@ model ResumeLineSet {
   @@id([keyHash, version])
   @@index([expiresAt])
 }
+
+/// "Show me the code" proofs: the lines that prove one claim about one repo,
+/// read from GitHub at a commit, plus an optional checked AI explanation.
+model ProofSet {
+  username          String
+  repo              String
+  claim             String
+  version           String
+  commit            String
+  payload           Json
+  explanation       String?
+  explanationSource String?
+  createdAt         DateTime @default(now())
+  expiresAt         DateTime
+
+  @@id([username, repo, claim, version])
+  @@index([expiresAt])
+}
