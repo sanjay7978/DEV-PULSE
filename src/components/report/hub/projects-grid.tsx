@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Reveal } from "@/components/ui/reveal";
 import type { AnalysisResult } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
+import { ProofButton } from "../proof/proof-context";
 import { FOCUS_PROJECT_EVENT } from "./report-tabs";
 
 type Project = AnalysisResult["projects"][number];
@@ -160,6 +161,7 @@ export function ProjectsGrid({ projects, languages }: { projects: Project[]; lan
                       </div>
                     )}
                   </dl>
+                  <ProofButton target={{ repo: project.name }} variant="button" className="mt-3 self-start" label="Show me the code" />
                 </article>
               </Reveal>
             );

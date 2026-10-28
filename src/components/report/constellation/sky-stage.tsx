@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Constellation, Star } from "@/lib/constellation";
 import { prefersReducedMotion } from "@/lib/use-in-view";
 import { cn } from "@/lib/utils";
+import { ProofButton } from "../proof/proof-context";
 import { ConstellationMap, starColor } from "./constellation-map";
 import { type SkyHighlight, SkyRenderer } from "./sky-renderer";
 
@@ -375,6 +376,12 @@ function StarPanel({ star, pinned, fullscreen, onClose, onOpenProject }: { star:
             GitHub <ExternalLink className="size-3.5" />
             <span className="sr-only">(opens in a new tab)</span>
           </a>
+          <ProofButton
+            target={{ repo: star.name }}
+            variant="button"
+            label="Code"
+            className="rounded-lg border-night-border px-3 py-1.5 text-xs font-normal text-night-foreground hover:border-night-muted hover:text-night-foreground"
+          />
         </div>
       ) : (
         <p className="mt-3 text-[11px] text-night-muted">Click the star to pin these details</p>

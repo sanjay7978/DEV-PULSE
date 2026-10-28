@@ -4,6 +4,8 @@ import type { RoleId } from "@/engine/roles";
 import { buildConstellation } from "@/lib/constellation";
 import type { AnalysisResult } from "@/types";
 import { CodeConstellation } from "../constellation/constellation";
+import { ProofProvider } from "../proof/proof-context";
+import { ProofDrawer } from "../proof/proof-drawer";
 import { ChatTab } from "./chat";
 import { Hero } from "./hero";
 import { InterviewTab } from "./interview";
@@ -28,6 +30,8 @@ export interface HubProps {
   history?: boolean;
   /** Whether the viewer is signed in; changes what locked tabs offer on the static demo. */
   viewerSignedIn?: boolean;
+  /** "Show me the code" buttons; needs a stored report on the server, so it's off for the static demo. */
+  proofs?: boolean;
 }
 
 /**
@@ -43,6 +47,7 @@ export function Hub({
   interviewQuestions = false,
   history = true,
   viewerSignedIn = interviewQuestions,
+  proofs = shareable,
 }: HubProps) {
   const { profile, repoStats } = result;
   const username = profile.username;
@@ -65,6 +70,7 @@ export function Hub({
   ];
 
   return (
+    <ProofProvider report={proofs ? { projects: result.projects, scoring: result.scoring, profile: result.profile } : null}>
     <article aria-labelledby="report-name" className="space-y-6">
       <Hero result={result} Name={headingLevel} shareable={shareable} initialRole={initialRole} tools={interviewQuestions} />
 
@@ -100,5 +106,7 @@ export function Hub({
         shouldn&apos;t be used as the sole basis for a hiring decision.
       </p>
     </article>
+      {proofs && <ProofDrawer signedIn={viewerSignedIn} syncHash={shareable} />}
+    </ProofProvider>
   );
 }

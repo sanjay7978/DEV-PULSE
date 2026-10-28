@@ -7,6 +7,7 @@ import type { AnalysisResult } from "@/types";
 import { NextSteps } from "../next-steps";
 import { ScoreBreakdown } from "../score-breakdown";
 import { ScoreHistory } from "../score-history";
+import { ProofButton } from "../proof/proof-context";
 import { type HubSectionProps, RepoLink, SectionLabel } from "./shared";
 
 const SOURCE_LABELS: Record<AnalysisResult["insightsSource"], string> = {
@@ -39,7 +40,10 @@ export function OverviewTab({ result, Section, Sub, history }: HubSectionProps &
                       <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
                         <span className="font-mono text-[10px] uppercase tracking-wider text-subtle-foreground">Evidence</span>
                         {strength.repos.map((repo) => (
-                          <RepoLink key={repo} owner={owner} repo={repo} />
+                          <span key={repo} className="inline-flex items-center gap-0.5">
+                            <RepoLink owner={owner} repo={repo} />
+                            <ProofButton target={{ repo }} label={`Show the code in ${repo}`} />
+                          </span>
                         ))}
                       </p>
                     </div>
