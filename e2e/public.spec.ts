@@ -104,16 +104,22 @@ test.describe("signed out", () => {
 });
 
 test.describe("code constellation", () => {
-  test("stars show their repo and open it in the projects tab", async ({ page }) => {
+  test("a star shows its repo in the panel and opens it in the projects tab", async ({ page }) => {
     await page.goto(`/report/${CACHED_USER}`);
     const sky = page.getByTestId("constellation");
     await expect(sky.getByRole("heading", { name: "Code constellation" })).toBeVisible();
     await expect(sky).toContainText(/\d+ repositories in \d+ languages/);
+    await expect(page.getByTestId("constellation-stage")).toHaveAttribute("data-ready", "true");
 
-    const star = sky.getByRole("button", { name: /^kernel-log-root-cause-analyzer, Python/ }).first();
+    // Stars drift with the sky, so drive them with the keyboard.
+    const star = sky.getByRole("button", { name: /^kernel-log-root-cause-analyzer, Python/ });
     await star.focus();
-    await expect(sky.getByTestId("constellation-card").locator("visible=true")).toContainText("kernel-log-root-cause-analyzer");
+    const panel = sky.getByTestId("constellation-panel");
+    await expect(panel).toContainText("kernel-log-root-cause-analyzer");
+    await expect(panel).toContainText("19");
     await page.keyboard.press("Enter");
+    await expect(star).toHaveAttribute("aria-pressed", "true");
+    await panel.getByRole("button", { name: /Open in Projects/ }).click();
 
     await expect(page.getByRole("tab", { name: "Projects" })).toHaveAttribute("aria-selected", "true");
     const card = page.locator("#project-kernel-log-root-cause-analyzer");
@@ -124,20 +130,63 @@ test.describe("code constellation", () => {
   test("a technology lights up its constellation", async ({ page }) => {
     await page.goto(`/report/${CACHED_USER}`);
     const sky = page.getByTestId("constellation");
-    await expect(sky.locator('[data-testid="constellation-link"][data-on]')).toHaveCount(0);
-    await sky.getByRole("button", { name: /^React \d+/ }).click();
-    await expect(sky.getByRole("button", { name: /^React \d+/ })).toHaveAttribute("aria-pressed", "true");
-    expect(await sky.locator('[data-testid="constellation-link"][data-on]').count()).toBeGreaterThan(0);
+    const lit = sky.locator('[data-testid="constellation-star-button"][data-highlight]');
+    await expect(lit).toHaveCount(0);
+    const chip = sky.getByRole("button", { name: /^React \d+/ });
+    await chip.click();
+    await expect(chip).toHaveAttribute("aria-pressed", "true");
+    const count = Number((await chip.textContent())?.match(/\d+/)?.[0]);
+    await expect(lit).toHaveCount(count);
   });
 
-  test("the landing hero draws the sample constellation, and reduced motion shows it at once", async ({ page }) => {
+  test("the time machine replays repos being created", async ({ page }) => {
+    await page.goto(`/report/${CACHED_USER}`);
+    const sky = page.getByTestId("constellation");
+    await expect(page.getByTestId("constellation-stage")).toHaveAttribute("data-ready", "true");
+    const total = await sky.getByTestId("constellation-star-button").count();
+    await expect(sky.getByTestId("constellation-time")).toContainText(`${total} of ${total} repos`);
+
+    const scrubber = sky.getByTestId("constellation-scrubber");
+    await scrubber.fill(await scrubber.getAttribute("min") ?? "0");
+    await expect(sky.getByTestId("constellation-time")).not.toContainText(`${total} of ${total}`);
+    const shown = Number((await sky.getByTestId("constellation-time").textContent())?.match(/(\d+) of/)?.[1]);
+    expect(shown).toBeLessThan(total);
+    await expect(sky.locator('[data-testid="constellation-star-button"]:not([hidden])')).toHaveCount(shown);
+
+    await sky.getByTestId("constellation-play").click();
+    await expect(sky.getByTestId("constellation-time")).toContainText(`${total} of ${total} repos`, { timeout: 15_000 });
+  });
+
+  test("explore opens a fullscreen sky that Escape closes, and the sky saves as a wallpaper", async ({ page }) => {
+    await page.goto(`/report/${CACHED_USER}`);
+    const sky = page.getByTestId("constellation");
+    await sky.getByRole("button", { name: /Explore/ }).click();
+    const dialog = page.getByRole("dialog", { name: /sky, fullscreen/ });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByTestId("constellation-stage")).toHaveAttribute("data-ready", "true");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+
+    const [download] = await Promise.all([page.waitForEvent("download"), sky.getByTestId("constellation-wallpaper").click()]);
+    expect(download.suggestedFilename()).toMatch(/-devpulse-sky\.png$/);
+  });
+
+  test("the landing hero draws the sample sky, also with reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     const hero = page.getByTestId("landing-constellation");
-    await expect(hero).toBeVisible();
-    const stars = hero.getByTestId("constellation-star");
-    expect(await stars.count()).toBeGreaterThan(5);
-    await expect(stars.first().locator(".star-pop")).toHaveCSS("opacity", "1");
+    await expect(hero).toHaveAttribute("data-ready", "true");
+    await expect(hero.locator("canvas")).toHaveCSS("opacity", "1");
+  });
+
+  test("without JavaScript the static sky is shown", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto(`/report/${CACHED_USER}`);
+    const fallback = page.getByTestId("constellation").locator("[data-sky-fallback] svg:visible");
+    await expect(fallback).toHaveCount(1);
+    expect(await fallback.getByTestId("constellation-star").count()).toBeGreaterThan(5);
+    await context.close();
   });
 
   test("the share image is a PNG", async ({ request }) => {

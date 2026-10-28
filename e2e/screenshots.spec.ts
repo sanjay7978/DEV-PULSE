@@ -69,21 +69,33 @@ test.describe("public", () => {
   });
 
   test("code constellation", async ({ page }) => {
-    await page.setViewportSize({ width: 1360, height: 1200 });
+    await page.setViewportSize({ width: 1360, height: 1100 });
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto(`/report/${CACHED_USER}`);
     const sky = page.getByTestId("constellation");
     await expect(sky).toBeVisible();
     await sky.scrollIntoViewIfNeeded();
-    // Wait for every star and line to finish drawing in.
+    // Let the intro finish, then pin the biggest star's panel.
     await page.waitForTimeout(4_000);
     await settle(page);
-    // Pin React's constellation, then move the pointer away so only the pin shows.
-    await sky.getByRole("button", { name: /^React \d+/ }).click();
+    await sky.getByRole("button", { name: /^kernel-log-root-cause-analyzer/ }).focus();
+    await page.keyboard.press("Enter");
     await page.mouse.move(0, 0);
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(800);
     await shootPadded(page, sky, `${DIR}/constellation.png`, 0);
+  });
+
+  test("code constellation, fullscreen with a constellation lit", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto(`/report/${CACHED_USER}`);
+    const sky = page.getByTestId("constellation");
+    await sky.getByRole("button", { name: /Explore/ }).click();
+    const dialog = page.getByRole("dialog", { name: /sky, fullscreen/ });
+    await page.waitForTimeout(3_500);
+    await dialog.getByRole("button", { name: /^React \d+/ }).click();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: `${DIR}/constellation-fullscreen.png` });
   });
 
   test("badges", async ({ page, request }) => {
