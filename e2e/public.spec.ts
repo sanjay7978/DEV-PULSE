@@ -77,6 +77,15 @@ test.describe("signed out", () => {
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   });
 
+  test("the hero leads with three headline numbers", async ({ page }) => {
+    await page.goto(`/report/${CACHED_USER}`);
+    const facts = page.getByTestId("headline-facts");
+    await expect(facts).toContainText("Original repos");
+    await expect(facts).toContainText("Top language");
+    await expect(facts).toContainText(/Active weeks this year\s*\d+\s*\/ 52/);
+    await expect(page.getByTestId("repo-counts")).toContainText("public repos");
+  });
+
   test("a shared link opens straight to a tab", async ({ page }) => {
     await page.goto(`/report/${CACHED_USER}#projects`);
     await expect(page.getByRole("tab", { name: "Projects" })).toHaveAttribute("aria-selected", "true");
