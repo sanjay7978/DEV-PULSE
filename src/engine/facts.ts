@@ -38,8 +38,9 @@ const BOILERPLATE_PATTERNS = [
   /This template should help get you started developing with Vue 3/i,
 ];
 
-const TEST_DIRECTORIES = new Set(["test", "tests", "__tests__", "spec", "e2e", "cypress", "playwright"]);
-const TYPE_CONFIGS = new Set(["tsconfig.json", "mypy.ini", "pyrightconfig.json", "py.typed"]);
+/** Root directories that count as tests. Exported so the proof drawer finds the same ones. */
+export const TEST_DIRECTORIES = new Set(["test", "tests", "__tests__", "spec", "e2e", "cypress", "playwright"]);
+export const TYPE_CONFIGS = new Set(["tsconfig.json", "mypy.ini", "pyrightconfig.json", "py.typed"]);
 
 export function normalizePythonName(name: string): string {
   return name.toLowerCase().replace(/_/g, "-").trim();
