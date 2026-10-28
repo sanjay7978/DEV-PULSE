@@ -2,17 +2,22 @@ import Link from "next/link";
 import { ArrowDown, ArrowRight, CircleAlert, CircleCheck, FileCheck2, ShieldCheck, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { LandingSearch } from "@/components/landing-search";
-import { ScoreGauge } from "@/components/report/score-gauge";
+import { ConstellationMap } from "@/components/report/constellation/constellation-map";
 import { Report } from "@/components/report/report";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { CountUp } from "@/components/ui/count-up";
 import demoReport from "@/demo/demo-report.json";
 import { getSessionUser } from "@/lib/auth";
+import { buildConstellation } from "@/lib/constellation";
 import { analysisResultSchema } from "@/lib/schemas";
 
 // Validated at build time: a stale fixture fails the build instead of rendering a broken demo.
 const demo = analysisResultSchema.parse(demoReport);
+
+/** The sample developer's constellation, drawn in the hero card. */
+const DEMO_SKY = buildConstellation(demo, { width: 620, height: 360 });
 
 /** Up to 3 code-backed facts from the sample report for the hero's proof card. */
 const PROOFS = demo.projects
@@ -126,8 +131,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
                 </div>
                 <span className="ml-auto rounded-full bg-primary-soft px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-primary">Sample</span>
               </div>
-              <div className="mt-4 grid place-items-center" aria-hidden="true">
-                <ScoreGauge score={demo.score} size={150} label="Sample score" />
+              <div className="mt-4 overflow-hidden rounded-xl border border-night-border bg-night text-night-foreground" aria-hidden="true" data-testid="landing-constellation">
+                <ConstellationMap constellation={DEMO_SKY} id="landing-sky" labels={false} />
+              </div>
+              <div className="mt-3 flex items-baseline gap-2" aria-hidden="true">
+                <CountUp value={demo.score} className="font-display text-5xl leading-none tabular-nums" />
+                <span className="font-mono text-[11px] uppercase tracking-wider text-subtle-foreground">/ 100 · {DEMO_SKY.stars.length} repos, one constellation</span>
               </div>
               <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.18em] text-subtle-foreground">Proven in code</p>
               <ul className="mt-2 space-y-2" aria-hidden="true">

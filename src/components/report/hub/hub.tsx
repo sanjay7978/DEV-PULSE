@@ -1,6 +1,9 @@
 import { AlertTriangle } from "lucide-react";
+import { Reveal } from "@/components/ui/reveal";
 import type { RoleId } from "@/engine/roles";
+import { buildConstellation } from "@/lib/constellation";
 import type { AnalysisResult } from "@/types";
+import { CodeConstellation } from "../constellation/constellation";
 import { ChatTab } from "./chat";
 import { Hero } from "./hero";
 import { InterviewTab } from "./interview";
@@ -47,6 +50,9 @@ export function Hub({
   const Section = headingLevel === "h1" ? "h2" : "h3";
   const Sub = headingLevel === "h1" ? "h3" : "h4";
   const tools = { available: interviewQuestions, viewerSignedIn };
+  const constellation = buildConstellation(result);
+  // Phones get a taller sky, so stars are big enough to tap.
+  const compactConstellation = buildConstellation(result, { width: 520, height: 600 });
 
   const panels: TabPanel[] = [
     { id: "overview", content: <OverviewTab result={result} Section={Section} Sub={Sub} history={history} /> },
@@ -61,6 +67,12 @@ export function Hub({
   return (
     <article aria-labelledby="report-name" className="space-y-6">
       <Hero result={result} Name={headingLevel} shareable={shareable} initialRole={initialRole} tools={interviewQuestions} />
+
+      {constellation.stars.length > 0 && (
+        <Reveal>
+          <CodeConstellation constellation={constellation} compact={compactConstellation} Heading={Section} />
+        </Reveal>
+      )}
 
       {repoStats.original === 0 && (
         <div role="status" className="flex items-start gap-3 rounded-lg border border-border bg-muted p-4 text-sm">

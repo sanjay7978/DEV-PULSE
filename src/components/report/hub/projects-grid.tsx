@@ -1,11 +1,12 @@
 "use client";
 
 import { ArrowUpRight, CircleCheck, GitCommitHorizontal, UserRound, Workflow } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Reveal } from "@/components/ui/reveal";
 import type { AnalysisResult } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
+import { FOCUS_PROJECT_EVENT } from "./report-tabs";
 
 type Project = AnalysisResult["projects"][number];
 
@@ -29,7 +30,29 @@ const monthYear = (iso: string | null) => (iso ? new Date(iso).toLocaleDateStrin
 /** Every repository the analysis inspected, as cards with the evidence behind each one. */
 export function ProjectsGrid({ projects, languages }: { projects: Project[]; languages: Record<string, string[]> }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
+  const [focused, setFocused] = useState<string | null>(null);
   const visible = projects.filter(FILTERS.find((item) => item.id === filter)!.test);
+
+  // The constellation asks for a repo: show every card, scroll to it, and highlight it briefly.
+  useEffect(() => {
+    let timer: number | undefined;
+    const onFocus = (event: Event) => {
+      const name = String((event as CustomEvent<unknown>).detail ?? "");
+      if (!projects.some((project) => project.name === name)) return;
+      setFilter("all");
+      setFocused(name);
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => document.getElementById(`project-${name}`)?.scrollIntoView({ behavior: "smooth", block: "center" })),
+      );
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setFocused(null), 2400);
+    };
+    window.addEventListener(FOCUS_PROJECT_EVENT, onFocus);
+    return () => {
+      window.removeEventListener(FOCUS_PROJECT_EVENT, onFocus);
+      window.clearTimeout(timer);
+    };
+  }, [projects]);
 
   if (projects.length === 0) return <p className="text-sm text-muted-foreground">No repositories with code to show.</p>;
 
@@ -66,8 +89,13 @@ export function ProjectsGrid({ projects, languages }: { projects: Project[]; lan
             return (
               <Reveal as="li" key={project.name} delay={(index % 3) * 70} className="h-full">
                 <article
-                  className="group flex h-full flex-col rounded-xl border border-border bg-card p-4 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md"
+                  id={`project-${project.name}`}
+                  className={cn(
+                    "group flex h-full scroll-mt-24 flex-col rounded-xl border border-border bg-card p-4 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md",
+                    focused === project.name && "border-primary ring-2 ring-primary/40",
+                  )}
                   data-testid="project-card"
+                  data-focused={focused === project.name || undefined}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <h4 className="min-w-0 break-words font-mono text-sm font-medium">

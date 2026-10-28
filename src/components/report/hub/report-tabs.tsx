@@ -14,6 +14,8 @@ export interface TabPanel {
 
 /** Fired by the command palette to open a tab without reloading. */
 export const OPEN_TAB_EVENT = "devpulse:open-tab";
+/** Fired by the constellation (detail: repo name) to scroll the projects grid to that repo. */
+export const FOCUS_PROJECT_EVENT = "devpulse:focus-project";
 
 /**
  * The report's sticky tab bar. Every panel stays mounted (hidden when not
