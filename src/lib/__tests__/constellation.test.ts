@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import demoReport from "@/demo/demo-report.json";
-import { buildConstellation, constellationSummary, MAX_LINKS, MAX_LINKS_PER_STAR, MAX_STARS, starGlow, starRadius } from "@/lib/constellation";
+import { buildConstellation, constellationSummary, MAX_LINKS, MAX_LINKS_PER_STAR, MAX_STARS, project as projectPoint, skyStats, starGlow, starRadius, visibleAt } from "@/lib/constellation";
 import { type AnalysisResult, analysisResultSchema } from "@/lib/schemas";
 
 const demo = analysisResultSchema.parse(demoReport);
@@ -134,5 +134,61 @@ describe("constellationSummary", () => {
       "22 repositories in 3 languages; the largest is kernel-log-root-cause-analyzer with 19 commits; 5 shared technologies link them.",
     );
     expect(constellationSummary(buildConstellation(report([])))).toBe("No repositories with code to draw yet.");
+  });
+});
+
+describe("the 3D sky", () => {
+  it("gives every star a fixed depth, moons for its technologies, and flares for the biggest repos", () => {
+    const sky = buildConstellation(demo);
+    for (const star of sky.stars) {
+      expect(star.z).toBeGreaterThanOrEqual(-1);
+      expect(star.z).toBeLessThanOrEqual(1);
+      expect(star.moons.map((moon) => moon.name)).toEqual(star.technologies.slice(0, 5));
+    }
+    const flares = sky.stars.filter((star) => star.flare);
+    expect(flares).toHaveLength(3);
+    expect(flares.every((star) => star.counted)).toBe(true);
+    expect(flares.map((star) => star.name)).toContain("kernel-log-root-cause-analyzer");
+    expect(buildConstellation(demo).stars.map((star) => [star.z, star.moons])).toEqual(sky.stars.map((star) => [star.z, star.moons]));
+  });
+
+  it("puts one nebula behind each language cluster", () => {
+    const sky = buildConstellation(demo);
+    expect(sky.nebulae.map((nebula) => nebula.language)).toEqual(sky.languages.map((language) => language.name));
+    for (const nebula of sky.nebulae) {
+      const members = sky.stars.filter((star) => (star.language ?? "Other") === nebula.language);
+      for (const star of members) {
+        expect(Math.abs(star.x - nebula.x)).toBeLessThanOrEqual(nebula.rx);
+        expect(Math.abs(star.y - nebula.y)).toBeLessThanOrEqual(nebula.ry);
+      }
+    }
+  });
+
+  it("projects the center in place and brings near stars closer", () => {
+    const sky = { width: 1000, height: 560 };
+    const turned = { yaw: 0.3, pitch: -0.1 };
+    expect(projectPoint({ x: 500, y: 280, z: 0 }, turned, sky)).toMatchObject({ x: 500, y: 280, scale: 1 });
+    const near = projectPoint({ x: 700, y: 280, z: 1 }, { yaw: 0, pitch: 0 }, sky);
+    const far = projectPoint({ x: 700, y: 280, z: -1 }, { yaw: 0, pitch: 0 }, sky);
+    expect(near.scale).toBeGreaterThan(1);
+    expect(far.scale).toBeLessThan(1);
+    expect(near.x - 500).toBeGreaterThan(far.x - 500);
+  });
+
+  it("orders births by creation date for the time machine", () => {
+    const sky = buildConstellation(
+      report([project("newest", { createdAt: "2026-06-01T00:00:00Z" }), project("oldest", { createdAt: "2025-01-01T00:00:00Z" }), project("middle", { createdAt: "2025-09-01T00:00:00Z" })]),
+    );
+    const byOrder = [...sky.stars].sort((a, b) => a.order - b.order).map((star) => star.name);
+    expect(byOrder).toEqual(["oldest", "middle", "newest"]);
+    expect(sky.timeline).toEqual({ start: "2025-01-01T00:00:00Z", end: "2026-10-01T00:00:00Z" });
+    const cutoff = Date.parse("2025-10-01T00:00:00Z");
+    expect(sky.stars.filter((star) => visibleAt(star, cutoff)).map((star) => star.name).sort()).toEqual(["middle", "oldest"]);
+    expect(buildConstellation(report([])).timeline).toBeNull();
+  });
+
+  it("summarizes the sky for the observatory readouts", () => {
+    expect(skyStats(buildConstellation(demo))).toEqual({ stars: 22, constellations: 5, brightest: "kernel-log-root-cause-analyzer", span: expect.stringMatching(/^\w{3} \d{4} – \w{3} \d{4}$/) });
+    expect(skyStats(buildConstellation(report([])))).toEqual({ stars: 0, constellations: 0, brightest: null, span: null });
   });
 });

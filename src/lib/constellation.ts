@@ -31,6 +31,8 @@ const MARGIN = 14;
 const GAP = 6;
 const BACKGROUND_DOTS = 70;
 const DAY_MS = 86_400_000;
+const MAX_MOONS = 5;
+const FLARES = 3;
 
 export interface Star {
   name: string;
@@ -50,8 +52,35 @@ export interface Star {
   commits: number | null;
   authoredShare: number | null;
   technologies: string[];
-  /** Order the stars appear in, dimmest first. */
+  /** Order the stars are born in: oldest repo first. */
   order: number;
+  /** Depth in the 3D sky, -1 (far) … 1 (near). Seeded, so it never changes for a repo. */
+  z: number;
+  createdAt: string;
+  pushedAt: string | null;
+  /** The repo's technologies, orbiting it as moons. */
+  moons: Moon[];
+  /** The biggest repos get diffraction spikes. */
+  flare: boolean;
+}
+
+export interface Moon {
+  name: string;
+  /** Orbit radius beyond the star's edge, in sky units. */
+  orbit: number;
+  /** Radians per second. */
+  speed: number;
+  phase: number;
+}
+
+/** A soft colored cloud behind each language cluster. */
+export interface Nebula {
+  language: string;
+  color: number | null;
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
 }
 
 export interface StarLink {
@@ -69,6 +98,9 @@ export interface Constellation {
   /** Technologies shared by at least two stars, most shared first. */
   technologies: Array<{ name: string; count: number }>;
   background: Array<{ x: number; y: number; r: number; delay: number }>;
+  nebulae: Nebula[];
+  /** First and last repo creation dates, for the time machine; null with no stars. */
+  timeline: { start: string; end: string } | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -256,8 +288,18 @@ export function buildConstellation(report: ReportInput, { width = SKY_WIDTH, hei
       // A golden-angle spiral packs a cluster evenly; the jitter makes it look hand-placed.
       const angle = index * 2.399963 + next() * 0.6;
       const distance = 46 * Math.sqrt(index + 0.6) + next() * 16;
+      const z = round((next() * 2 - 1) * 100) / 100;
+      const moons = project.technologies.slice(0, MAX_MOONS).map((name, moonIndex) => {
+        const moon = random(hash(`${seed}/${project.name}/${name}`));
+        return { name, orbit: round(7 + moonIndex * 4.5 + moon() * 3), speed: round((0.25 + moon() * 0.5) * (moon() < 0.5 ? -1 : 1) * 100) / 100, phase: round(moon() * Math.PI * 2 * 100) / 100 };
+      });
       placed.push({
         name: project.name,
+        z,
+        moons,
+        createdAt: project.createdAt,
+        pushedAt: project.pushedAt,
+        flare: false,
         url: project.url,
         x: center.x + Math.cos(angle) * distance,
         y: center.y + Math.sin(angle) * distance * 0.8,
@@ -276,8 +318,24 @@ export function buildConstellation(report: ReportInput, { width = SKY_WIDTH, hei
   });
   relax(placed, width, height);
 
-  const appearance = [...placed].sort((a, b) => a.glow - b.glow || a.r - b.r || a.name.localeCompare(b.name)).map((star) => star.name);
-  const stars: Star[] = placed.map((star) => ({ ...star, x: round(star.x), y: round(star.y), order: appearance.indexOf(star.name) }));
+  const births = [...placed].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.name.localeCompare(b.name)).map((star) => star.name);
+  const flares = new Set(
+    placed
+      .filter((star) => star.counted && (star.commits ?? 0) > 0)
+      .sort((a, b) => (b.commits ?? 0) - (a.commits ?? 0) || a.name.localeCompare(b.name))
+      .slice(0, FLARES)
+      .map((star) => star.name),
+  );
+  const stars: Star[] = placed.map((star) => ({ ...star, x: round(star.x), y: round(star.y), order: births.indexOf(star.name), flare: flares.has(star.name) }));
+
+  const nebulae: Nebula[] = groupOrder.map((language) => {
+    const members = stars.filter((star) => star.language === language);
+    const x = members.reduce((sum, star) => sum + star.x, 0) / members.length;
+    const y = members.reduce((sum, star) => sum + star.y, 0) / members.length;
+    const reach = (axis: "x" | "y", center: number) => Math.max(...members.map((star) => Math.abs(star[axis] - center) + star.r));
+    return { language: language ?? "Other", color: colorOf.get(language) ?? null, x: round(x), y: round(y), rx: round(Math.max(90, reach("x", x) * 1.5)), ry: round(Math.max(70, reach("y", y) * 1.5)) };
+  });
+  const created = stars.map((star) => star.createdAt).sort((a, b) => Date.parse(a) - Date.parse(b));
 
   const technologyCounts = new Map<string, number>();
   for (const star of stars) for (const technology of star.technologies) technologyCounts.set(technology, (technologyCounts.get(technology) ?? 0) + 1);
@@ -301,7 +359,57 @@ export function buildConstellation(report: ReportInput, { width = SKY_WIDTH, hei
       .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
       .map(([name, count]) => ({ name, count })),
     background,
+    nebulae,
+    timeline: created.length > 0 ? { start: created[0], end: report.meta.analyzedAt } : null,
   };
+}
+
+// ---------------------------------------------------------------------------
+// 3D view and the time machine
+
+export interface Rotation {
+  /** Turn around the vertical axis, radians. */
+  yaw: number;
+  /** Tilt around the horizontal axis, radians. */
+  pitch: number;
+}
+
+/** How deep the sky is, in sky units, at z = ±1. */
+export const SKY_DEPTH = 240;
+const FOCAL = 900;
+
+/**
+ * Projects a point of the sky (x, y in sky units, z in -1…1) after rotating
+ * the sky around its center. `scale` > 1 means nearer than the sky's plane.
+ */
+export function project(point: { x: number; y: number; z: number }, rotation: Rotation, sky: { width: number; height: number }): { x: number; y: number; scale: number; depth: number } {
+  const cx = sky.width / 2;
+  const cy = sky.height / 2;
+  const x = point.x - cx;
+  const y = point.y - cy;
+  const z = point.z * SKY_DEPTH;
+  const x1 = x * Math.cos(rotation.yaw) - z * Math.sin(rotation.yaw);
+  const z1 = x * Math.sin(rotation.yaw) + z * Math.cos(rotation.yaw);
+  const y2 = y * Math.cos(rotation.pitch) - z1 * Math.sin(rotation.pitch);
+  const z2 = y * Math.sin(rotation.pitch) + z1 * Math.cos(rotation.pitch);
+  // Positive z is toward the viewer.
+  const scale = FOCAL / (FOCAL - z2);
+  return { x: cx + x1 * scale, y: cy + y2 * scale, scale, depth: z2 };
+}
+
+/** Whether a star exists yet at a moment of the time machine. */
+export function visibleAt(star: Pick<Star, "createdAt">, time: number): boolean {
+  return Date.parse(star.createdAt) <= time;
+}
+
+const monthYear = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+
+/** The observatory readouts. */
+export function skyStats(constellation: Constellation): { stars: number; constellations: number; brightest: string | null; span: string | null } {
+  const brightest = [...constellation.stars].sort((a, b) => (b.commits ?? 0) - (a.commits ?? 0) || a.name.localeCompare(b.name))[0];
+  const { timeline } = constellation;
+  const span = timeline ? (monthYear(timeline.start) === monthYear(timeline.end) ? monthYear(timeline.start) : `${monthYear(timeline.start)} – ${monthYear(timeline.end)}`) : null;
+  return { stars: constellation.stars.length, constellations: constellation.technologies.length, brightest: brightest?.name ?? null, span };
 }
 
 /** One sentence for screen readers and the card's subtitle. */
