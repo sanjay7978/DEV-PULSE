@@ -1,15 +1,16 @@
 "use client";
 
-import { ArrowRight, Command as CommandIcon, FileText, LayoutPanelTop, Moon, Search, UserSearch } from "lucide-react";
+import { ArrowRight, Command as CommandIcon, FileText, LayoutPanelTop, Moon, Search, Sparkles, UserSearch } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OPEN_TAB_EVENT } from "@/components/report/hub/report-tabs";
 import { type Command, paletteCommands } from "@/lib/command-palette";
 import { cn } from "@/lib/utils";
+import { openWrapped } from "@/lib/wrapped";
 
 export const OPEN_PALETTE_EVENT = "devpulse:open-palette";
 
-const ICONS: Record<Command["kind"], typeof Search> = { go: FileText, tab: LayoutPanelTop, analyze: UserSearch, theme: Moon };
+const ICONS: Record<Command["kind"], typeof Search> = { go: FileText, tab: LayoutPanelTop, analyze: UserSearch, theme: Moon, wrapped: Sparkles };
 
 function toggleTheme() {
   const next = !document.documentElement.classList.contains("dark");
@@ -29,11 +30,13 @@ export function CommandPalette() {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const [onReport, setOnReport] = useState(false);
-  const commands = useMemo(() => paletteCommands(query, { onReport }), [query, onReport]);
+  const [wrapped, setWrapped] = useState(false);
+  const commands = useMemo(() => paletteCommands(query, { onReport, wrapped }), [query, onReport, wrapped]);
 
   useEffect(() => {
     const open = () => {
       setOnReport(Boolean(document.querySelector('[data-testid="report-tabs"]')));
+      setWrapped(Boolean(document.querySelector('[data-testid="wrapped"]')));
       setQuery("");
       setIndex(0);
       if (!dialog.current?.open) dialog.current?.showModal();
@@ -70,6 +73,9 @@ export function CommandPalette() {
         break;
       case "theme":
         toggleTheme();
+        break;
+      case "wrapped":
+        openWrapped();
         break;
     }
   }

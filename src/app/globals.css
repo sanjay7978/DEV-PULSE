@@ -307,6 +307,28 @@ body {
   border-radius: 4px;
 }
 
+/* DevPulse Wrapped: drifting glow in the slide's colour, and twinkling stars. */
+.wrapped-twinkle {
+  opacity: 0.55;
+  animation: twinkle 4s ease-in-out infinite;
+}
+.wrapped-glow {
+  transition: background 900ms ease;
+  animation: wrapped-drift 18s ease-in-out infinite alternate;
+}
+.wrapped-glow-alt {
+  animation-duration: 23s;
+  animation-direction: alternate-reverse;
+}
+@keyframes wrapped-drift {
+  to {
+    transform: translate(12vmax, 8vmax) scale(1.15);
+  }
+}
+.wrapped::backdrop {
+  background: var(--night);
+}
+
 /* A soft glow behind the landing hero. */
 .hero-glow {
   background:
