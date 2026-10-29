@@ -54,6 +54,8 @@ export default async function globalSetup() {
       score: categories.reduce((total, category) => total + category.score, 0),
       scoring: { ...base.scoring, categories },
       profile: { ...base.profile, username: SECOND_USER, name: "Fixture Developer", url: `https://github.com/${SECOND_USER}` },
+      // No contribution calendar: Wrapped tells the quiet-year story.
+      activity: null,
     };
     for (const report of [base, second]) {
       await prisma.analysis.create({

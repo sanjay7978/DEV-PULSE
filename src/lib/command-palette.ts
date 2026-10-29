@@ -10,7 +10,8 @@ export type Command =
   | { id: string; kind: "go"; label: string; hint: string; href: string }
   | { id: string; kind: "tab"; label: string; hint: string; tab: ReportTabId }
   | { id: string; kind: "analyze"; label: string; hint: string; username: string }
-  | { id: string; kind: "theme"; label: string; hint: string };
+  | { id: string; kind: "theme"; label: string; hint: string }
+  | { id: string; kind: "wrapped"; label: string; hint: string };
 
 const PAGES: Array<{ label: string; href: string; keywords: string }> = [
   { label: "Home", href: "/", keywords: "landing sample start" },
@@ -26,7 +27,7 @@ const matches = (query: string, ...texts: string[]) => {
   return words.every((word) => haystack.includes(word));
 };
 
-export function paletteCommands(query: string, { onReport }: { onReport: boolean }): Command[] {
+export function paletteCommands(query: string, { onReport, wrapped = false }: { onReport: boolean; wrapped?: boolean }): Command[] {
   const trimmed = query.trim().replace(/^@/, "");
   const commands: Command[] = [];
 
@@ -36,6 +37,9 @@ export function paletteCommands(query: string, { onReport }: { onReport: boolean
         commands.push({ id: `tab-${tab.id}`, kind: "tab", label: `Go to ${tab.label}`, hint: "Report tab", tab: tab.id });
       }
     }
+  }
+  if (wrapped && (!query.trim() || matches(query, "play wrapped year in code story recap"))) {
+    commands.push({ id: "wrapped", kind: "wrapped", label: "Play Wrapped: the year in code", hint: "Story" });
   }
   for (const page of PAGES) {
     if (!query.trim() || matches(query, page.label, page.keywords)) {

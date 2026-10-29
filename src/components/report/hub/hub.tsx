@@ -6,6 +6,7 @@ import type { AnalysisResult } from "@/types";
 import { CodeConstellation } from "../constellation/constellation";
 import { ProofProvider } from "../proof/proof-context";
 import { ProofDrawer } from "../proof/proof-drawer";
+import { WrappedPlayer } from "../../wrapped/wrapped-player";
 import { ChatTab } from "./chat";
 import { Hero } from "./hero";
 import { InterviewTab } from "./interview";
@@ -107,6 +108,18 @@ export function Hub({
       </p>
     </article>
       {proofs && <ProofDrawer signedIn={viewerSignedIn} syncHash={shareable} />}
+      <WrappedPlayer
+        report={{
+          profile: result.profile,
+          score: result.score,
+          activity: result.activity,
+          projects: result.projects,
+          languageShare: result.languageShare,
+          technologies: result.technologies,
+        }}
+        cardUrl={shareable ? `/api/wrapped/${username.toLowerCase()}/card` : "/api/wrapped/sample-card"}
+        shareUrl={shareable ? `/report/${username.toLowerCase()}/wrapped` : "/#sample"}
+      />
     </ProofProvider>
   );
 }

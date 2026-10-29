@@ -11,6 +11,7 @@ import { EmbedBadge } from "../embed-badge";
 import { PrintButton } from "../print-button";
 import { ScorePanel } from "../score-panel";
 import { ShareButton } from "../share-button";
+import { WrappedButton } from "../../wrapped/wrapped-button";
 
 /** The report's top card: who, the summary, three headline numbers, actions, and the animated score. */
 export function Hero({
@@ -83,7 +84,8 @@ export function Hero({
             </span>
             <span aria-hidden="true">·</span>
             <span>Scoring v{result.scoring.version}</span>
-            <span className="ml-auto flex flex-wrap gap-2" data-print-hide>
+            <span className="ml-auto flex flex-wrap items-center gap-2" data-print-hide>
+              <WrappedButton />
               <PrintButton fileName={`DevPulse report - ${profile.name ?? profile.username}`} />
               {shareable && <EmbedBadge username={profile.username} />}
               {shareable && <ShareButton path={`/report/${profile.username.toLowerCase()}`} />}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowDown, ArrowRight, CircleAlert, CircleCheck, FileCheck2, ShieldCheck, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { LandingSearch } from "@/components/landing-search";
+import { WrappedButton } from "@/components/wrapped/wrapped-button";
 import { LandingSky } from "@/components/report/constellation/landing-sky";
 import { Report } from "@/components/report/report";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
@@ -114,6 +115,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
                     See a sample report <ArrowDown aria-hidden="true" className="size-4" />
                   </a>
                 </Button>
+              </div>
+              <div className="rise-in mt-4 [animation-delay:400ms]">
+                <WrappedButton label="Watch a sample Wrapped" />
               </div>
             </div>
 

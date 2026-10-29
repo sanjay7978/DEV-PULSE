@@ -37,6 +37,11 @@ describe("command palette", () => {
     expect(ids("not a username!")).not.toContain("analyze");
   });
 
+  it("offers Wrapped only where a story is on the page", () => {
+    expect(ids("wrapped")).not.toContain("wrapped");
+    expect(paletteCommands("year in code", { onReport: true, wrapped: true }).map((command) => command.id)).toContain("wrapped");
+  });
+
   it("matches on keywords, every word", () => {
     expect(ids("cv")).toContain("go-/resume-check");
     expect(ids("dark mode")).toContain("theme");

@@ -107,6 +107,20 @@ test.describe("public", () => {
     await page.screenshot({ path: `${DIR}/proof.png` });
   });
 
+  test("wrapped", async ({ page, request }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.goto(`/report/${CACHED_USER}/wrapped`);
+    const slide = page.getByTestId("wrapped-slide");
+    for (let step = 0; step < 12 && (await slide.getAttribute("data-slide")) !== "streak"; step += 1) await page.keyboard.press("ArrowRight");
+    await expect(slide).toHaveAttribute("data-slide", "streak");
+    await settle(page);
+    await page.screenshot({ path: `${DIR}/wrapped.png` });
+
+    const card = await request.get("/api/wrapped/sample-card");
+    expect(card.ok()).toBe(true);
+    writeFileSync(`${DIR}/wrapped-card.png`, await card.body());
+  });
+
   test("badges", async ({ page, request }) => {
     const svgs = await Promise.all(
       ["?style=card", "?style=card&theme=dark", ""].map(async (query) => (await request.get(`/api/badge/${CACHED_USER}${query}`)).text()),

@@ -88,6 +88,7 @@ export async function runAnalysis(
       ];
     }),
     projects: engine.projects,
+    activity: engine.activity,
     summary: outcome.summary,
     experienceLevel: outcome.experienceLevel,
     insightsSource: outcome.source,
