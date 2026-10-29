@@ -15,7 +15,12 @@ export function Reveal({ children, className, delay = 0, as: Tag = "div" }: { ch
   useEffect(() => {
     const element = ref.current;
     if (!element || prefersReducedMotion() || typeof IntersectionObserver === "undefined") return;
-    if (element.getBoundingClientRect().top < window.innerHeight) return;
+    // Already on screen: never hide it. (React may run this effect twice in development, and the page can
+    // scroll in between, so undo a "hidden" from an earlier run.)
+    if (element.getBoundingClientRect().top < window.innerHeight) {
+      setState((current) => (current === "hidden" ? "shown" : current));
+      return;
+    }
     setState("hidden");
     const observer = new IntersectionObserver(
       (entries) => {

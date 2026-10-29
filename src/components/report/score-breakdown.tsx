@@ -1,5 +1,16 @@
 import { ChevronDown } from "lucide-react";
+import type { ProofClaim } from "@/lib/proof";
 import type { CategoryScoreDto } from "@/types";
+import { ProofButton, type ProofTarget } from "./proof/proof-context";
+
+/** Signals proven by specific files; technology-based signals show the repo's code proofs. */
+const SIGNAL_CLAIMS: Record<string, ProofClaim> = { tests: { kind: "tests" }, ci: { kind: "ci" }, "type-safety": { kind: "types" }, containers: { kind: "containers" } };
+const CODE_CATEGORIES = new Set<CategoryScoreDto["id"]>(["projectComplexity", "skillDiversity"]);
+
+function proofTarget(category: CategoryScoreDto["id"], signal: string, repo: string): ProofTarget | null {
+  if (SIGNAL_CLAIMS[signal]) return { repo, claim: SIGNAL_CLAIMS[signal] };
+  return CODE_CATEGORIES.has(category) ? { repo } : null;
+}
 
 const CATEGORY_DESCRIPTIONS: Record<CategoryScoreDto["id"], string> = {
   repositoryQuality: "READMEs with real content, setup docs, deployed demos, licenses, descriptions.",
@@ -65,6 +76,9 @@ export function ScoreBreakdown({ categories, owner }: { categories: CategoryScor
                               </>
                             )}
                             {item.detail}
+                            {item.repo !== "(profile)" && proofTarget(category.id, signal.id, item.repo) && (
+                              <ProofButton target={proofTarget(category.id, signal.id, item.repo)!} className="ml-1 align-middle" />
+                            )}
                           </li>
                         ))}
                         {signal.evidence.length > 6 && <li className="text-subtle-foreground">+{signal.evidence.length - 6} more</li>}

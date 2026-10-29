@@ -456,6 +456,52 @@ export type AnalysisEvent = z.infer<typeof analysisEventSchema>;
 export type AnalyzeRequest = z.infer<typeof analyzeRequestSchema>;
 export type AnalysisResult = z.infer<typeof analysisResultSchema>;
 export type RecruiterInsights = z.infer<typeof recruiterInsightsSchema>;
+// ---------------------------------------------------------------------------
+// "Show me the code" proofs
+
+export const proofLineSchema = z.object({ n: z.number().int().min(1), text: z.string(), hit: z.boolean() });
+
+export const proofSnippetSchema = z.object({
+  path: z.string(),
+  kind: z.enum(["file", "listing"]),
+  lines: z.array(proofLineSchema).max(60),
+  reason: z.string(),
+  /** Permalink to these lines at the commit. */
+  url: z.string().url(),
+});
+
+export const proofExplanationSchema = z.object({ text: z.string(), source: insightsSourceSchema });
+
+export const proofResponseSchema = z.object({
+  username: z.string(),
+  repo: z.string(),
+  repoUrl: z.string().url(),
+  /** "tech:React", "tests", "ci", "types" or "containers". */
+  claim: z.string(),
+  label: z.string(),
+  commit: z.string(),
+  found: z.boolean(),
+  snippets: z.array(proofSnippetSchema).max(5),
+  explanation: proofExplanationSchema.nullable(),
+  analyzedAt: z.string(),
+  fetchedAt: z.string(),
+});
+
+export const proofExplainRequestSchema = z.object({
+  repo: z.string().trim().min(1).max(100).regex(/^[\w.-]+$/),
+  claim: z.string().trim().min(1).max(80),
+});
+
+export const proofExplainResponseSchema = z.object({
+  explanation: proofExplanationSchema.nullable(),
+  /** Why there's no explanation: the AI's answer failed the evidence check, or no AI was available. */
+  status: z.enum(["ok", "rejected", "unavailable"]),
+});
+
+export type ProofSnippetDto = z.infer<typeof proofSnippetSchema>;
+export type ProofResponse = z.infer<typeof proofResponseSchema>;
+export type ProofExplanation = z.infer<typeof proofExplanationSchema>;
+
 export type CitedStrength = z.infer<typeof citedStrengthSchema>;
 export type CategoryScoreDto = z.infer<typeof categoryScoreSchema>;
 export type ExperienceLevel = z.infer<typeof experienceLevelSchema>;

@@ -5,6 +5,8 @@ import { dirname } from "node:path";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { SCORING_VERSION } from "../src/engine";
 import demoReport from "../src/demo/demo-report.json";
+import { locateProof, PROOF_VERSION, type ProofClaim, type ProofFiles, snippetUrl } from "../src/lib/proof";
+import { PROOF_TTL_MS } from "../src/lib/proof-cache";
 import { hashResumeText } from "../src/lib/resume-claims-cache";
 import { normalizeResumeText, redactContactDetails, stripInstructions } from "../src/lib/resume-text";
 import { RESUME_EXTRACTOR_VERSION } from "../src/services/ai/resume-claims";
@@ -26,7 +28,7 @@ export default async function globalSetup() {
   const prisma = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
   try {
     await prisma.$executeRawUnsafe(
-      'TRUNCATE "ResumeClaimSet", "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
+      'TRUNCATE "ProofSet", "ResumeClaimSet", "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
     );
 
     const user = await prisma.user.create({
@@ -111,6 +113,52 @@ export default async function globalSetup() {
         { username: CACHED_USER, analyzedAt: now, scoringVersion: SCORING_VERSION, score: base.score, categories: categoryScores, technologies, originalRepos: base.repoStats.original },
       ],
     });
+
+    // "Show me the code" proofs, as if read from GitHub (the e2e server has no token).
+    const commit = "e2e0c0ffee1234567890abcdef1234567890abcd";
+    const proofs: Array<{ repo: string; claim: ProofClaim; files: ProofFiles; explanation?: string }> = [
+      {
+        repo: "Notes-Keeper",
+        claim: { kind: "tech", name: "React" },
+        files: {
+          commit,
+          root: [{ name: "package.json", type: "blob" }],
+          trees: {},
+          texts: {
+            "package.json": '{\n  "name": "notes-keeper",\n  "scripts": {\n    "dev": "vite"\n  },\n  "dependencies": {\n    "react": "^17.0.2",\n    "react-dom": "^17.0.2"\n  }\n}\n',
+          },
+        },
+      },
+      {
+        repo: "kernel-log-root-cause-analyzer",
+        claim: { kind: "tests" },
+        files: {
+          commit,
+          root: [{ name: "tests", type: "tree" }],
+          trees: { tests: [{ name: "test_analyzer.py", type: "blob" }, { name: "test_parser.py", type: "blob" }] },
+          texts: { "tests/test_analyzer.py": 'from modules.analyzer import analyze\n\ndef test_groups_oom_events():\n    result = analyze("memory")\n    assert result.subsystem == "memory"\n' },
+        },
+        explanation: "These `pytest` tests run the analyzer on a sample log and check that it reports the `memory` subsystem.",
+      },
+    ];
+    for (const proof of proofs) {
+      const project = base.projects.find((item) => item.name === proof.repo);
+      if (!project) throw new Error(`demo-report.json no longer has ${proof.repo}`);
+      const located = locateProof(proof.claim, proof.files);
+      await prisma.proofSet.create({
+        data: {
+          username: CACHED_USER,
+          repo: proof.repo,
+          claim: proof.claim.kind === "tech" ? `tech:${proof.claim.name}` : proof.claim.kind,
+          version: PROOF_VERSION,
+          commit,
+          payload: { repoUrl: project.url, found: located.found, snippets: located.snippets.map((snippet) => ({ ...snippet, url: snippetUrl(project.url, commit, snippet) })) } as unknown as Prisma.InputJsonValue,
+          explanation: proof.explanation ?? null,
+          explanationSource: proof.explanation ? "gemini" : null,
+          expiresAt: new Date(Date.now() + PROOF_TTL_MS),
+        },
+      });
+    }
 
     mkdirSync(dirname(STORAGE_STATE), { recursive: true });
     writeFileSync(

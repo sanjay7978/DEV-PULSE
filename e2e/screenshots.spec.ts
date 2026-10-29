@@ -98,6 +98,15 @@ test.describe("public", () => {
     await page.screenshot({ path: `${DIR}/constellation-fullscreen.png` });
   });
 
+  test("show me the code", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(`/report/${CACHED_USER}#proof=kernel-log-root-cause-analyzer:tests`);
+    const drawer = page.getByRole("dialog", { name: /Automated tests in/ });
+    await expect(drawer.getByTestId("proof-explanation-text")).toBeVisible();
+    await settle(page);
+    await page.screenshot({ path: `${DIR}/proof.png` });
+  });
+
   test("badges", async ({ page, request }) => {
     const svgs = await Promise.all(
       ["?style=card", "?style=card&theme=dark", ""].map(async (query) => (await request.get(`/api/badge/${CACHED_USER}${query}`)).text()),

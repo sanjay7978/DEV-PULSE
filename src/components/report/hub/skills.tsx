@@ -4,6 +4,7 @@ import { Reveal } from "@/components/ui/reveal";
 import { sortedLanguages } from "@/lib/languages";
 import type { AnalysisResult } from "@/types";
 import { LazySkillRadar } from "../lazy-skill-radar";
+import { ProofButton } from "../proof/proof-context";
 import { type HubSectionProps, SectionLabel } from "./shared";
 
 const TECH_CATEGORY_LABELS: Record<keyof AnalysisResult["techByCategory"], string> = {
@@ -69,8 +70,9 @@ export function SkillsTab({ result, Section, Sub }: HubSectionProps) {
                   <dt className="text-sm font-semibold">{TECH_CATEGORY_LABELS[category]}</dt>
                   <dd className="mt-2 flex flex-wrap gap-1.5">
                     {names.map((name) => (
-                      <Badge key={name} variant="accent">
+                      <Badge key={name} variant="accent" className="gap-1">
                         {name}
+                        <ProofButton target={{ technology: name }} className="-mr-1 size-4" label={`Show the code that proves ${name}`} />
                       </Badge>
                     ))}
                   </dd>
