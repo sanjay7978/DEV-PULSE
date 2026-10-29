@@ -195,6 +195,44 @@ export const interviewQuestionSetSchema = z.object({
 
 export const interviewRequestSchema = z.object({ username: githubUsernameSchema }).strict();
 
+/** The voice mock interview: answers go up once, for feedback. Questions are referenced by index (the server re-derives them). */
+export const MOCK_TRANSCRIPT_MAX = 3_000;
+export const mockFeedbackRequestSchema = z
+  .object({
+    username: githubUsernameSchema,
+    analyzedAt: z.string().min(1).max(40),
+    answers: z
+      .array(
+        z
+          .object({
+            index: z.number().int().min(0).max(7),
+            transcript: z.string().max(MOCK_TRANSCRIPT_MAX, "Answers are limited to 3,000 characters"),
+            followUpTranscript: z.string().max(MOCK_TRANSCRIPT_MAX, "Answers are limited to 3,000 characters").nullable().default(null),
+            seconds: z.number().min(0).max(1_200).nullable().default(null),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(5),
+  })
+  .strict();
+
+const mockScoresSchema = z.object({ clarity: z.number().int().min(1).max(5), depth: z.number().int().min(1).max(5), evidence: z.number().int().min(1).max(5) });
+export const mockAnswerFeedbackSchema = z.object({
+  index: z.number().int().min(0),
+  /** AI scores (1–5) that passed the check; null for rule feedback. */
+  scores: mockScoresSchema.nullable(),
+  strengths: z.array(z.string()).max(2),
+  improve: z.array(z.string()).max(2),
+  outline: z.array(z.string()).max(4),
+  quote: z.string().nullable(),
+  source: insightsSourceSchema,
+});
+export const mockFeedbackResponseSchema = z.object({
+  source: insightsSourceSchema,
+  answers: z.array(mockAnswerFeedbackSchema),
+});
+
 export const JOB_DESCRIPTION_MIN = 50;
 export const JOB_DESCRIPTION_MAX = 8_000;
 
@@ -514,4 +552,7 @@ export type CitedStrength = z.infer<typeof citedStrengthSchema>;
 export type CategoryScoreDto = z.infer<typeof categoryScoreSchema>;
 export type ExperienceLevel = z.infer<typeof experienceLevelSchema>;
 export type InsightsSource = z.infer<typeof insightsSourceSchema>;
+export type MockFeedbackRequest = z.infer<typeof mockFeedbackRequestSchema>;
+export type MockAnswerFeedback = z.infer<typeof mockAnswerFeedbackSchema>;
+export type MockFeedbackResponse = z.infer<typeof mockFeedbackResponseSchema>;
 export type ApiErrorResponse = z.infer<typeof apiErrorSchema>;
