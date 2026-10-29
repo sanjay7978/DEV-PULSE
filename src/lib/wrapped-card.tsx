@@ -116,8 +116,9 @@ export function WrappedPreviewCard({ stats }: { stats: WrappedStats }) {
       <Glow color={STARS[1]} left={-250} top={-300} size={800} />
       <Glow color={STARS[2]} left={700} top={200} size={700} />
       <div style={{ display: "flex", flexDirection: "column", width: 560 }}>
-        <div style={{ display: "flex", fontSize: 20, letterSpacing: 6, color: MUTED }}>DEVPULSE WRAPPED · {range.toUpperCase()}</div>
-        <div style={{ display: "flex", marginTop: 40, fontSize: 64, fontWeight: 700, lineHeight: 1.05 }}>{stats.name}&apos;s year in code</div>
+        <div style={{ display: "flex", fontSize: 20, letterSpacing: 6, color: MUTED }}>DEVPULSE WRAPPED</div>
+        <div style={{ display: "flex", marginTop: 8, fontSize: 22, color: MUTED }}>{range}</div>
+        <div style={{ display: "flex", marginTop: 32, fontSize: 64, fontWeight: 700, lineHeight: 1.05 }}>{stats.name}&apos;s year in code</div>
         <div style={{ display: "flex", marginTop: 36, fontSize: 52, fontWeight: 700, color: STARS[2] }}>{stats.archetype.title}</div>
         <div style={{ display: "flex", marginTop: "auto", fontSize: 22, color: MUTED }}>DevPulse AI · every number from GitHub</div>
       </div>
