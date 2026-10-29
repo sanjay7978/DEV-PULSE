@@ -129,6 +129,11 @@ body {
   outline-offset: 2px;
 }
 
+/* Containers focused from code (tabindex="-1", e.g. a finished report) get no visible ring. */
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
 /* Subtle paper grain grid behind hero sections. */
 .bg-grid {
   background-image:
