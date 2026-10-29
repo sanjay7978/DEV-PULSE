@@ -146,6 +146,14 @@ export const analysisResultSchema = z.object({
       practices: z.object({ tests: z.boolean(), ci: z.boolean() }),
     }),
   ),
+  /** The daily contribution calendar (one count per day, oldest first, no gaps); null when GitHub didn't return it. */
+  activity: z
+    .object({
+      from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      days: z.array(z.number().int().min(0)).max(400),
+    })
+    .nullable(),
   summary: z.string(),
   experienceLevel: z.union([experienceLevelSchema, z.literal("Unavailable")]),
   /** Where the narrative insights came from. "rules" = deterministic, no LLM. */

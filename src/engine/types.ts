@@ -51,6 +51,13 @@ export interface ContributionDay {
   count: number;
 }
 
+/** The contribution calendar as one count per day, oldest first, from `from` to `to` (YYYY-MM-DD) with no gaps. */
+export interface ActivityCalendar {
+  from: string;
+  to: string;
+  days: number[];
+}
+
 export interface ProfileInput {
   login: string;
   name: string | null;
@@ -158,6 +165,8 @@ export interface EngineResult {
   topRepos: string[];
   /** Per-repo facts for every inspected (non-empty, non-fork) repo, best first; used to check resume claims. */
   projects: ProjectFacts[];
+  /** The daily contribution calendar; null when GitHub didn't return it. */
+  activity: ActivityCalendar | null;
 }
 
 export interface ProjectFacts {
