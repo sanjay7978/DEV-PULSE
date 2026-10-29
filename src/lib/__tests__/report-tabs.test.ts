@@ -42,6 +42,11 @@ describe("command palette", () => {
     expect(paletteCommands("year in code", { onReport: true, wrapped: true }).map((command) => command.id)).toContain("wrapped");
   });
 
+  it("offers the mock interview only where it's on the page", () => {
+    expect(ids("mock interview")).not.toContain("mock");
+    expect(paletteCommands("practice out loud", { onReport: true, mock: true }).map((command) => command.id)).toContain("mock");
+  });
+
   it("matches on keywords, every word", () => {
     expect(ids("cv")).toContain("go-/resume-check");
     expect(ids("dark mode")).toContain("theme");
