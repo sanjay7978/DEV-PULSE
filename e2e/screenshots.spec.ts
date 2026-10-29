@@ -155,6 +155,39 @@ test.describe("signed in", () => {
     await page.screenshot({ path: `${DIR}/dashboard-report.png` });
   });
 
+  test("mock interview", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto(`/report/${CACHED_USER}#interview`);
+    await page.getByTestId("mock-open").click();
+    const session = page.getByRole("dialog", { name: "Mock interview" });
+    await session.getByRole("button", { name: "Typing" }).click();
+    const voice = session.getByRole("button", { name: "Interviewer voice on" });
+    if ((await voice.count()) > 0 && (await voice.isEnabled())) await voice.click();
+    await session.getByTestId("mock-start").click();
+    const box = page.getByRole("textbox", { name: "Your answer" });
+    await box.fill(
+      "I built the analyzer in Python because the parsing was mostly regular expressions. I grouped panics by subsystem, and I tested every parser against real kernel logs with pytest in CI.",
+    );
+    await settle(page);
+    await page.screenshot({ path: `${DIR}/mock-interview.png` });
+
+    await page.getByTestId("mock-done").click();
+    const scorecard = session.getByTestId("mock-scorecard");
+    for (let step = 0; step < 8; step += 1) {
+      await expect(box.or(scorecard)).toBeVisible({ timeout: 15_000 });
+      if (await scorecard.isVisible()) break;
+      {
+        await box.fill(
+          "We split the work, and I wrote the data layer because it needed transactions rather than a document store. I measured the slow query, added an index, and checked it with integration tests, um, basically every time.",
+        );
+        await page.getByTestId("mock-done").click();
+      }
+    }
+    await expect(session.getByTestId("mock-scorecard")).toBeVisible();
+    await settle(page);
+    await page.screenshot({ path: `${DIR}/mock-scorecard.png` });
+  });
+
   test("role weighting", async ({ page }) => {
     await page.setViewportSize({ width: 1360, height: 1500 });
     await page.emulateMedia({ colorScheme: "light" });
