@@ -121,6 +121,17 @@ test.describe("public", () => {
     writeFileSync(`${DIR}/wrapped-card.png`, await card.body());
   });
 
+  test("repo x-ray", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.goto(`/report/${CACHED_USER}#xray=bakery-ai-agent`);
+    const view = page.getByTestId("xray-view");
+    await expect(view.getByTestId("xray-box")).toHaveCount(4);
+    await view.locator('[data-layer="ai"]').click();
+    await expect(view.getByTestId("xray-panel")).toBeVisible();
+    await settle(page);
+    await page.screenshot({ path: `${DIR}/xray.png` });
+  });
+
   test("badges", async ({ page, request }) => {
     const svgs = await Promise.all(
       ["?style=card", "?style=card&theme=dark", ""].map(async (query) => (await request.get(`/api/badge/${CACHED_USER}${query}`)).text()),
