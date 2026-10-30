@@ -7,6 +7,7 @@ import { Reveal } from "@/components/ui/reveal";
 import type { AnalysisResult } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
 import { ProofButton } from "../proof/proof-context";
+import { XrayButton } from "../xray/xray-context";
 import { FOCUS_PROJECT_EVENT } from "./report-tabs";
 
 type Project = AnalysisResult["projects"][number];
@@ -161,7 +162,10 @@ export function ProjectsGrid({ projects, languages }: { projects: Project[]; lan
                       </div>
                     )}
                   </dl>
-                  <ProofButton target={{ repo: project.name }} variant="button" className="mt-3 self-start" label="Show me the code" />
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <ProofButton target={{ repo: project.name }} variant="button" label="Show me the code" />
+                    <XrayButton repo={project.name} compact />
+                  </div>
                 </article>
               </Reveal>
             );
