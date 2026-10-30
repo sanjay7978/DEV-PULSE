@@ -1,16 +1,17 @@
 "use client";
 
-import { ArrowRight, Command as CommandIcon, FileText, LayoutPanelTop, Moon, Search, Sparkles, UserSearch } from "lucide-react";
+import { ArrowRight, Command as CommandIcon, FileText, LayoutPanelTop, Mic, Moon, Search, Sparkles, UserSearch } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OPEN_TAB_EVENT } from "@/components/report/hub/report-tabs";
 import { type Command, paletteCommands } from "@/lib/command-palette";
 import { cn } from "@/lib/utils";
 import { openWrapped } from "@/lib/wrapped";
+import { openMockInterview } from "@/components/interview/mock-interview";
 
 export const OPEN_PALETTE_EVENT = "devpulse:open-palette";
 
-const ICONS: Record<Command["kind"], typeof Search> = { go: FileText, tab: LayoutPanelTop, analyze: UserSearch, theme: Moon, wrapped: Sparkles };
+const ICONS: Record<Command["kind"], typeof Search> = { go: FileText, tab: LayoutPanelTop, analyze: UserSearch, theme: Moon, wrapped: Sparkles, mock: Mic };
 
 function toggleTheme() {
   const next = !document.documentElement.classList.contains("dark");
@@ -31,12 +32,14 @@ export function CommandPalette() {
   const [index, setIndex] = useState(0);
   const [onReport, setOnReport] = useState(false);
   const [wrapped, setWrapped] = useState(false);
-  const commands = useMemo(() => paletteCommands(query, { onReport, wrapped }), [query, onReport, wrapped]);
+  const [mock, setMock] = useState(false);
+  const commands = useMemo(() => paletteCommands(query, { onReport, wrapped, mock }), [query, onReport, wrapped, mock]);
 
   useEffect(() => {
     const open = () => {
       setOnReport(Boolean(document.querySelector('[data-testid="report-tabs"]')));
       setWrapped(Boolean(document.querySelector('[data-testid="wrapped"]')));
+      setMock(Boolean(document.querySelector('[data-testid="mock-interview"]')));
       setQuery("");
       setIndex(0);
       if (!dialog.current?.open) dialog.current?.showModal();
@@ -76,6 +79,9 @@ export function CommandPalette() {
         break;
       case "wrapped":
         openWrapped();
+        break;
+      case "mock":
+        openMockInterview();
         break;
     }
   }

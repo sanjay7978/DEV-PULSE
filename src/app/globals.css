@@ -329,6 +329,19 @@ body {
   background: var(--night);
 }
 
+/* Mock interview orb: the core turns slowly, and spins while feedback is being written. */
+.orb-core {
+  animation: orb-turn 14s linear infinite;
+}
+@keyframes orb-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+.orb-spin {
+  animation-duration: 1.6s;
+}
+
 /* A soft glow behind the landing hero. */
 .hero-glow {
   background:

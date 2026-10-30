@@ -66,7 +66,7 @@ export function Hub({
     { id: "projects", content: <ProjectsTab result={result} Section={Section} /> },
     { id: "job-fit", locked: !interviewQuestions, content: <JobFitTab username={username} Section={Section} {...tools} /> },
     { id: "resume", locked: !interviewQuestions, content: <ResumeTab username={username} {...tools} /> },
-    { id: "interview", locked: !interviewQuestions, content: <InterviewTab username={username} Section={Section} {...tools} /> },
+    { id: "interview", locked: !interviewQuestions, content: <InterviewTab username={username} report={{ technologies: result.technologies, languageShare: result.languageShare, projects: result.projects, repositories: result.repositories, meta: result.meta, profile: result.profile }} Section={Section} {...tools} /> },
     { id: "chat", locked: !interviewQuestions, content: <ChatTab username={username} Section={Section} {...tools} /> },
   ];
 
