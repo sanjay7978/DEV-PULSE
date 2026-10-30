@@ -544,7 +544,51 @@ export const proofExplainResponseSchema = z.object({
   status: z.enum(["ok", "rejected", "unavailable"]),
 });
 
+/** Repo X-ray: the architecture diagram of one repo, drawn from its files. */
+export const xrayLayerSchema = z.enum(["client", "server", "core", "data", "ai", "tests", "ci", "ship"]);
+export const xrayBoxSchema = z.object({
+  id: xrayLayerSchema,
+  label: z.string(),
+  files: z.number().int().min(0),
+  paths: z.array(z.string()),
+  keyPaths: z.array(z.string()),
+  technologies: z.array(z.string()),
+  x: z.number(),
+  y: z.number(),
+  width: z.number(),
+  height: z.number(),
+});
+export const xraySchema = z.object({
+  commit: z.string(),
+  files: z.number().int().min(0),
+  boxes: z.array(xrayBoxSchema),
+  edges: z.array(z.object({ from: xrayLayerSchema, to: xrayLayerSchema, label: z.string() })),
+  width: z.number(),
+  height: z.number(),
+});
+export const xrayDescriptionsSchema = z.object({
+  lines: z.record(xrayLayerSchema, z.string()),
+  source: insightsSourceSchema,
+});
+export const xrayResponseSchema = z.object({
+  username: z.string(),
+  repo: z.string(),
+  repoUrl: z.string().url(),
+  xray: xraySchema,
+  descriptions: xrayDescriptionsSchema.nullable(),
+  fetchedAt: z.string(),
+});
+export const xrayDescribeRequestSchema = z.object({ repo: z.string().min(1).max(100) }).strict();
+export const xrayDescribeResponseSchema = z.object({
+  descriptions: xrayDescriptionsSchema.nullable(),
+  status: z.enum(["ok", "unavailable"]),
+});
+
 export type ProofSnippetDto = z.infer<typeof proofSnippetSchema>;
+export type XrayDto = z.infer<typeof xraySchema>;
+export type XrayBoxDto = z.infer<typeof xrayBoxSchema>;
+export type XrayDescriptions = z.infer<typeof xrayDescriptionsSchema>;
+export type XrayResponse = z.infer<typeof xrayResponseSchema>;
 export type ProofResponse = z.infer<typeof proofResponseSchema>;
 export type ProofExplanation = z.infer<typeof proofExplanationSchema>;
 
