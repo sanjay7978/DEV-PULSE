@@ -1,7 +1,9 @@
 "use client";
 
-import { Briefcase, CircleCheck, CircleDashed, CircleHelp, CircleMinus, LoaderCircle, RotateCcw } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { Briefcase, ChevronDown, CircleCheck, CircleDashed, CircleHelp, CircleMinus, FileText, LoaderCircle, RotateCcw } from "lucide-react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { ResumeInput, useResumeInput } from "@/components/resume/resume-input";
+import { ThreeWayResult } from "@/components/three-way/three-way-result";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -11,10 +13,23 @@ import {
   type JobMatchResult,
   jobMatchResultSchema,
   type RequirementMatch,
+  type ThreeWayMatchResult,
+  threeWayMatchResultSchema,
 } from "@/lib/schemas";
+import { OPEN_THREE_WAY_EVENT } from "@/lib/report-tabs";
 import { ScoreGauge } from "./score-gauge";
 
-type State = { status: "idle" } | { status: "loading" } | { status: "error"; message: string } | { status: "done"; result: JobMatchResult };
+type State =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "done"; result: JobMatchResult }
+  | { status: "three-way"; result: ThreeWayMatchResult; form: FormData };
+
+async function errorMessage(response: Response, fallback: string): Promise<string> {
+  const error = apiErrorSchema.safeParse(await response.json().catch(() => null));
+  return error.success ? error.data.error.message : fallback;
+}
 
 const SOURCE_LABELS: Record<JobMatchResult["source"], string> = {
   gemini: "Google Gemini",
@@ -84,14 +99,59 @@ function RequirementList({ title, matches, owner, Sub }: { title: string; matche
 export function JobMatch({ username, owner, headingLevel }: { username: string; owner: string; headingLevel: "h2" | "h3" }) {
   const [text, setText] = useState("");
   const [state, setState] = useState<State>({ status: "idle" });
+  const resume = useResumeInput();
+  const [withResume, setWithResume] = useState(false);
+  const resumeToggle = useRef<HTMLButtonElement>(null);
   const Heading = headingLevel;
   const Sub = headingLevel === "h2" ? "h3" : "h4";
   const length = text.trim().length;
   const valid = length >= JOB_DESCRIPTION_MIN && length <= JOB_DESCRIPTION_MAX;
+  const threeWay = withResume && resume.touched;
+  const loading = state.status === "loading";
+
+  // ⌘K "Three-way match": open the resume step and bring the form into view.
+  useEffect(() => {
+    const open = () => {
+      setWithResume(true);
+      setState((current) => (current.status === "loading" ? current : { status: "idle" }));
+      requestAnimationFrame(() => resumeToggle.current?.scrollIntoView({ block: "center" }));
+    };
+    window.addEventListener(OPEN_THREE_WAY_EVENT, open);
+    return () => window.removeEventListener(OPEN_THREE_WAY_EVENT, open);
+  }, []);
+
+  async function matchThreeWay() {
+    if (!resume.ready) {
+      setState({ status: "error", message: "Add more of the resume: paste the whole thing, or upload the PDF." });
+      return;
+    }
+    const form = new FormData();
+    form.set("username", username);
+    form.set("jobDescription", text);
+    resume.appendTo(form);
+    setState({ status: "loading" });
+    try {
+      const response = await fetch("/api/three-way-match", { method: "POST", body: form });
+      if (!response.ok) {
+        setState({ status: "error", message: await errorMessage(response, "Couldn't match this job and resume. Please try again.") });
+        return;
+      }
+      const result = threeWayMatchResultSchema.safeParse(await response.json().catch(() => null));
+      // The JD isn't needed again; suggested resume lines reuse the resume and username.
+      form.delete("jobDescription");
+      setState(result.success ? { status: "three-way", result: result.data, form } : { status: "error", message: "The server returned an invalid response." });
+    } catch {
+      setState({ status: "error", message: "Network error. Please try again." });
+    }
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!valid) return;
+    if (threeWay) {
+      await matchThreeWay();
+      return;
+    }
     setState({ status: "loading" });
     try {
       const response = await fetch("/api/job-match", {
@@ -113,7 +173,7 @@ export function JobMatch({ username, owner, headingLevel }: { username: string; 
   }
 
   return (
-    <section aria-labelledby="job-match-heading">
+    <section aria-labelledby="job-match-heading" data-three-way>
       <Heading id="job-match-heading" className="mb-4 flex items-center gap-3 font-mono text-[11px] font-normal uppercase tracking-[0.18em] text-subtle-foreground">
         <span className="text-primary" aria-hidden="true">
           07
@@ -122,7 +182,9 @@ export function JobMatch({ username, owner, headingLevel }: { username: string; 
         Match against a job
       </Heading>
 
-      {state.status !== "done" ? (
+      {state.status === "three-way" ? (
+        <ThreeWayResult result={state.result} form={state.form} onReset={() => setState({ status: "idle" })} />
+      ) : state.status !== "done" ? (
         <form onSubmit={onSubmit} data-print-hide>
           <p className="max-w-2xl text-sm text-muted-foreground">
             Paste a job description. Each requirement is checked against this profile&apos;s code evidence, with the repositories that show it. The job
@@ -135,20 +197,51 @@ export function JobMatch({ username, owner, headingLevel }: { username: string; 
             id="job-description"
             value={text}
             onChange={(event) => setText(event.target.value)}
-            disabled={state.status === "loading"}
+            disabled={loading}
             rows={8}
             maxLength={JOB_DESCRIPTION_MAX + 500}
             placeholder={"Requirements:\n- TypeScript and React\n- PostgreSQL\n- Experience with LLM APIs\n\nNice to have:\n- Docker"}
             className="mt-4 w-full rounded-md border border-input bg-card p-4 font-mono text-sm outline-none placeholder:text-subtle-foreground focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
           />
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-4 rounded-xl border border-border">
+            <button
+              ref={resumeToggle}
+              type="button"
+              aria-expanded={withResume}
+              aria-controls="three-way-resume"
+              onClick={() => setWithResume((open) => !open)}
+              disabled={loading}
+              className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <FileText aria-hidden="true" className="size-4 shrink-0 text-primary" />
+              <span className="flex-1">
+                <span className="font-medium">Add your resume for a three-way match</span>
+                <span className="block text-xs text-muted-foreground">Optional. See what your resume claims, what your code proves, and where they disagree.</span>
+              </span>
+              <ChevronDown aria-hidden="true" className={cn("size-4 shrink-0 transition-transform", withResume && "rotate-180")} />
+            </button>
+            {withResume && (
+              <div id="three-way-resume" className="border-t border-border p-4">
+                <ResumeInput state={resume} disabled={loading} idPrefix="three-way-resume" rows={8} />
+                {resume.error && (
+                  <p role="alert" className="mt-2 text-sm text-danger">
+                    {resume.error}
+                  </p>
+                )}
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Use the resume of @{username}. It isn&apos;t stored; contact details are removed before AI lists its claims, and every verdict comes from the code.
+                </p>
+              </div>
+            )}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <span className={cn("font-mono text-xs tabular-nums", length > JOB_DESCRIPTION_MAX ? "text-danger" : "text-subtle-foreground")} aria-live="polite">
               {length.toLocaleString("en-US")} / {JOB_DESCRIPTION_MAX.toLocaleString("en-US")}
               {length > 0 && length < JOB_DESCRIPTION_MIN ? ` · at least ${JOB_DESCRIPTION_MIN}` : ""}
             </span>
-            <Button type="submit" disabled={!valid || state.status === "loading"}>
-              {state.status === "loading" ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Briefcase aria-hidden="true" className="size-4" />}
-              {state.status === "loading" ? "Matching…" : "Match against this job"}
+            <Button type="submit" disabled={!valid || loading}>
+              {loading ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Briefcase aria-hidden="true" className="size-4" />}
+              {loading ? "Matching…" : threeWay ? "Match job, resume and GitHub" : "Match against this job"}
             </Button>
           </div>
           {state.status === "error" && (
