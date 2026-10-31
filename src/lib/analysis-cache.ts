@@ -10,7 +10,7 @@ import { type AnalysisResult, analysisResultSchema } from "@/lib/schemas";
  * kept only briefly, so a transient outage doesn't pin a worse report.
  */
 
-const RULES_TTL_MS = 60 * 60 * 1_000;
+export const RULES_TTL_MS = 60 * 60 * 1_000;
 
 export async function getCachedAnalysis(username: string, now = new Date()): Promise<AnalysisResult | null> {
   const row = await prisma.analysis.findUnique({
