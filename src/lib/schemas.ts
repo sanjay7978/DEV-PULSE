@@ -20,6 +20,8 @@ export const analyzeRequestSchema = z
     username: githubUsernameSchema,
     /** "rules" skips AI insights (shortlists rank without them to save the free AI quota). */
     insights: z.enum(["ai", "rules"]).default("ai"),
+    /** Read GitHub again even when a cached report exists (a roadmap's "re-check progress"). Rate-limited like any fresh analysis. */
+    refresh: z.boolean().default(false),
   })
   .strict();
 
@@ -408,6 +410,41 @@ export const threeWayMatchResultSchema = z.object({
   ignoredInstructions: z.number().int().min(0),
 });
 
+// ---------------------------------------------------------------------------
+// Skill-gap roadmaps: saved requirement lists (never the JD or resume text).
+
+export const ROADMAP_MAX_REQUIREMENTS = 40;
+export const ROADMAPS_PER_USER = 10;
+
+export const roadmapSourceSchema = z.enum(["job", "three-way"]);
+
+export const roadmapRequirementInputSchema = jobRequirementSchema.extend({ onResume: z.boolean() }).strict();
+/** As stored: `target` is decided on the server from the stored report when the roadmap is made. */
+export const roadmapRequirementSchema = roadmapRequirementInputSchema.extend({ target: z.boolean() });
+
+export const roadmapTitleSchema = z.string().trim().min(1, "Give the roadmap a name").max(100, "Keep the name under 100 characters");
+
+export const createRoadmapRequestSchema = z
+  .object({
+    username: githubUsernameSchema,
+    title: roadmapTitleSchema,
+    source: roadmapSourceSchema,
+    requirements: z.array(roadmapRequirementInputSchema).min(1).max(ROADMAP_MAX_REQUIREMENTS),
+  })
+  .strict();
+
+export const renameRoadmapRequestSchema = z.object({ title: roadmapTitleSchema }).strict();
+
+export const roadmapSummarySchema = z.object({
+  id: z.string(),
+  username: z.string(),
+  title: z.string(),
+  source: roadmapSourceSchema,
+  createdAt: z.string(),
+  /** Milestones done / total, against the latest stored report (null when the report is gone). */
+  progress: z.object({ done: z.number().int(), total: z.number().int() }).nullable(),
+});
+
 /** One verified fact about a repo that a suggested resume line may use. */
 export const lineFactSchema = z.object({
   id: z.string(),
@@ -533,6 +570,9 @@ export type ThreeWayRegion = z.infer<typeof threeWayRegionSchema>;
 export type ResumeMention = z.infer<typeof resumeMentionSchema>;
 export type ThreeWayRequirement = z.infer<typeof threeWayRequirementSchema>;
 export type ThreeWayMatchResult = z.infer<typeof threeWayMatchResultSchema>;
+export type RoadmapSource = z.infer<typeof roadmapSourceSchema>;
+export type RoadmapRequirementInput = z.infer<typeof roadmapRequirementInputSchema>;
+export type RoadmapSummary = z.infer<typeof roadmapSummarySchema>;
 export type LineFact = z.infer<typeof lineFactSchema>;
 export type ResumeLine = z.infer<typeof resumeLineSchema>;
 export type ResumeLinesResult = z.infer<typeof resumeLinesResultSchema>;

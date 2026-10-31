@@ -73,14 +73,14 @@ async function readStream(body: ReadableStream<Uint8Array>, onStage: (stage: Ana
 export async function requestAnalysis(
   username: string,
   onStage: (stage: AnalysisStage) => void = () => {},
-  { insights }: { insights?: "ai" | "rules" } = {},
+  { insights, refresh }: { insights?: "ai" | "rules"; refresh?: boolean } = {},
 ): Promise<AnalysisResult> {
   let response: Response;
   try {
     response = await fetch("/api/analyze", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(insights ? { username, insights } : { username }),
+      body: JSON.stringify({ username, ...(insights ? { insights } : {}), ...(refresh ? { refresh } : {}) }),
     });
   } catch {
     throw new AnalyzeError("Network error. Check your connection and try again.", "NETWORK_ERROR");
