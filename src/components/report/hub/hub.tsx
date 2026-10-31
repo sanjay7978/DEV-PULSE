@@ -6,6 +6,7 @@ import type { AnalysisResult } from "@/types";
 import { CodeConstellation } from "../constellation/constellation";
 import { ProofProvider } from "../proof/proof-context";
 import { ProofDrawer } from "../proof/proof-drawer";
+import { XrayView } from "../xray/xray-view";
 import { WrappedPlayer } from "../../wrapped/wrapped-player";
 import { ChatTab } from "./chat";
 import { Hero } from "./hero";
@@ -108,6 +109,7 @@ export function Hub({
       </p>
     </article>
       {proofs && <ProofDrawer signedIn={viewerSignedIn} syncHash={shareable} />}
+      {proofs && <XrayView username={username} signedIn={viewerSignedIn} syncHash={shareable} />}
       <WrappedPlayer
         report={{
           profile: result.profile,

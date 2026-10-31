@@ -7,6 +7,8 @@ import { SCORING_VERSION } from "../src/engine";
 import demoReport from "../src/demo/demo-report.json";
 import { locateProof, PROOF_VERSION, type ProofClaim, type ProofFiles, snippetUrl } from "../src/lib/proof";
 import { PROOF_TTL_MS } from "../src/lib/proof-cache";
+import { buildXray, XRAY_VERSION } from "../src/lib/xray";
+import { XRAY_TTL_MS } from "../src/lib/xray-cache";
 import { hashResumeText } from "../src/lib/resume-claims-cache";
 import { normalizeResumeText, redactContactDetails, stripInstructions } from "../src/lib/resume-text";
 import { RESUME_EXTRACTOR_VERSION } from "../src/services/ai/resume-claims";
@@ -28,7 +30,7 @@ export default async function globalSetup() {
   const prisma = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
   try {
     await prisma.$executeRawUnsafe(
-      'TRUNCATE "ProofSet", "ResumeClaimSet", "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
+      'TRUNCATE "ProofSet", "XraySet", "ResumeClaimSet", "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
     );
 
     const user = await prisma.user.create({
@@ -158,6 +160,31 @@ export default async function globalSetup() {
           explanation: proof.explanation ?? null,
           explanationSource: proof.explanation ? "gemini" : null,
           expiresAt: new Date(Date.now() + PROOF_TTL_MS),
+        },
+      });
+    }
+
+    // Repo X-rays: two real trees (bakery-ai-agent draws four boxes; Notes-Keeper is too small to draw).
+    const xrays = [
+      {
+        repo: "bakery-ai-agent",
+        paths: ["backend/database.js", "backend/gemini.js", "backend/index.js", "backend/menu.js", "backend/openrouter.js", "backend/seed.js", "data/menu.csv", "frontend/app.js", "frontend/index.html", "frontend/styles.css", "package.json", "README.md"],
+        texts: { "package.json": JSON.stringify({ dependencies: { "@google/generative-ai": "^0.24.1", express: "^4.21.2", openai: "^6.42.0", pg: "^8.13.1" } }) },
+      },
+      { repo: "Notes-Keeper", paths: ["index.html", "src/index.jsx", "src/components/App.jsx", "src/components/Note.jsx", "public/styles.css", "vite.config.js"], texts: { "package.json": JSON.stringify({ dependencies: { react: "^17.0.2" } }) } },
+    ];
+    for (const item of xrays) {
+      const project = base.projects.find((entry) => entry.name === item.repo);
+      if (!project) throw new Error(`demo-report.json no longer has ${item.repo}`);
+      const xray = buildXray({ commit, paths: item.paths.map((path) => ({ path, type: "blob" as const })), texts: item.texts }, project.technologies);
+      await prisma.xraySet.create({
+        data: {
+          username: CACHED_USER,
+          repo: item.repo,
+          version: XRAY_VERSION,
+          commit,
+          payload: { repoUrl: project.url, xray } as unknown as Prisma.InputJsonValue,
+          expiresAt: new Date(Date.now() + XRAY_TTL_MS),
         },
       });
     }
