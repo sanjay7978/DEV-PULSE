@@ -206,7 +206,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
               </div>
               <p className="text-xs text-subtle-foreground">
                 Generated <time dateTime={demo.meta.analyzedAt}>{new Date(demo.meta.analyzedAt).toLocaleDateString("en-US", { dateStyle: "medium" })}</time>{" "}
-                · static snapshot
+                · static snapshot ·{" "}
+                <Link href="/trust" className="underline underline-offset-2 hover:text-foreground">
+                  How the score works: try to fool it
+                </Link>
               </p>
             </div>
             <Report result={demo} shareable={false} history={false} viewerSignedIn={signedIn} />

@@ -254,6 +254,19 @@ test.describe("signed in", () => {
     await shootPadded(page, page.locator("main"), `${DIR}/roadmap.png`, 0);
   });
 
+  test("trust lab", async ({ page }) => {
+    await page.setViewportSize({ width: 1360, height: 1000 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto("/trust");
+    const lab = page.getByTestId("trust-lab");
+    await expect(lab.getByTestId("lab-verdict-text")).toContainText("0 counted");
+    // The points count up when the panel comes into view.
+    await lab.getByTestId("lab-delta").evaluate((element) => element.scrollIntoView({ block: "center" }));
+    await page.waitForTimeout(1_500);
+    await settle(page);
+    await shootPadded(page, lab, `${DIR}/trust.png`);
+  });
+
   test("shortlist", async ({ page }) => {
     await page.setViewportSize({ width: 1360, height: 1100 });
     await page.emulateMedia({ colorScheme: "light" });

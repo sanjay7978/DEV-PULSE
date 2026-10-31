@@ -27,7 +27,8 @@ describe("command palette", () => {
   const ids = (query: string, onReport = false) => paletteCommands(query, { onReport }).map((command) => command.id);
 
   it("offers every page and the theme when empty, and tabs only on a report", () => {
-    expect(ids("")).toEqual(["go-/", "go-/dashboard", "go-/compare", "go-/shortlist", "go-/resume-check", "go-/roadmap", "theme"]);
+    expect(ids("")).toEqual(["go-/", "go-/dashboard", "go-/compare", "go-/shortlist", "go-/resume-check", "go-/roadmap", "go-/trust", "theme"]);
+    expect(ids("fool the engine")).toEqual(["go-/trust"]);
     expect(ids("skill gap")).toEqual(["go-/roadmap"]);
     expect(ids("", true).filter((id) => id.startsWith("tab-"))).toHaveLength(REPORT_TABS.length);
   });

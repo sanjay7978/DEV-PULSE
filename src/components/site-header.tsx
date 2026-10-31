@@ -60,7 +60,11 @@ export function SiteFooter() {
           ·{" "}
           <a href="https://github.com/sanjay7978/DEV-PULSE" className="underline underline-offset-2 hover:text-foreground">
             Source
-          </a>
+          </a>{" "}
+          ·{" "}
+          <Link href="/trust" className="underline underline-offset-2 hover:text-foreground">
+            Trust
+          </Link>
         </p>
       </div>
     </footer>
