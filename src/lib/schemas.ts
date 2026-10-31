@@ -361,6 +361,53 @@ export const resumeCheckResultSchema = z.object({
   detectedUsername: z.string().nullable(),
 });
 
+// ---------------------------------------------------------------------------
+// Three-way match: a job's requirements against both the resume and the GitHub evidence.
+
+/** proven: on the resume and in code. hidden: in code only. unbacked: on the resume only. gap: neither. */
+export const THREE_WAY_REGIONS = ["proven", "hidden", "unbacked", "gap", "unassessable"] as const;
+export const threeWayRegionSchema = z.enum(THREE_WAY_REGIONS);
+
+/** Where the resume makes a claim: its skills list, a project (with the repo it matched), or only its text. */
+export const resumeMentionSchema = z.object({
+  kind: z.enum(["skill", "project", "text"]),
+  name: z.string(),
+  repo: z.string().nullable(),
+});
+
+export const threeWayRequirementSchema = requirementMatchSchema.extend({
+  /** The canonical identity ("technology:React"), stable across wording. */
+  key: z.string(),
+  region: threeWayRegionSchema,
+  resume: z.array(resumeMentionSchema),
+  action: z.string(),
+  /** For unbacked claims: what an interviewer is likely to ask. */
+  question: z.string().nullable(),
+});
+
+const percent = z.number().int().min(0).max(100).nullable();
+
+export const threeWayMatchResultSchema = z.object({
+  username: z.string(),
+  analyzedAt: z.string(),
+  scores: z.object({
+    /** The job-match fit score: code evidence only. */
+    github: percent,
+    /** How much of the job the resume mentions. */
+    resume: percent,
+    /** Requirements on the resume and backed by code. */
+    backed: percent,
+  }),
+  counts: z.object({ proven: z.number().int(), hidden: z.number().int(), unbacked: z.number().int(), gap: z.number().int(), unassessable: z.number().int() }),
+  requirements: z.array(threeWayRequirementSchema),
+  jobSource: insightsSourceSchema,
+  droppedRequirements: z.number().int(),
+  resumeSource: insightsSourceSchema,
+  /** Rules-only resume extraction: skills only, so project links are missing. */
+  resumeLimited: z.boolean(),
+  ignoredInstructions: z.number().int().min(0),
+});
+
 /** One verified fact about a repo that a suggested resume line may use. */
 export const lineFactSchema = z.object({
   id: z.string(),
@@ -482,6 +529,10 @@ export type SkillDepth = z.infer<typeof skillDepthSchema>;
 export type SkillCheck = z.infer<typeof skillCheckSchema>;
 export type ProjectCheck = z.infer<typeof projectCheckSchema>;
 export type ResumeCheckResult = z.infer<typeof resumeCheckResultSchema>;
+export type ThreeWayRegion = z.infer<typeof threeWayRegionSchema>;
+export type ResumeMention = z.infer<typeof resumeMentionSchema>;
+export type ThreeWayRequirement = z.infer<typeof threeWayRequirementSchema>;
+export type ThreeWayMatchResult = z.infer<typeof threeWayMatchResultSchema>;
 export type LineFact = z.infer<typeof lineFactSchema>;
 export type ResumeLine = z.infer<typeof resumeLineSchema>;
 export type ResumeLinesResult = z.infer<typeof resumeLinesResultSchema>;

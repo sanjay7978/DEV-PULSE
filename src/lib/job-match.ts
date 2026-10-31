@@ -138,7 +138,7 @@ export function matchOne(requirement: JobRequirement, report: AnalysisResult): R
   }
 }
 
-const WEIGHT = { required: 2, preferred: 1 } as const;
+export const WEIGHT = { required: 2, preferred: 1 } as const;
 const CREDIT = { demonstrated: 1, mentioned: 0.25, "no-evidence": 0, "not-assessable": 0 } as const;
 
 /** Identity of a requirement after canonicalization ("ReactJS" and "React" share one). */
@@ -281,15 +281,22 @@ export function groundRequirements(requirements: JobRequirement[], jobDescriptio
       const hits = words.filter((word) => text.includes(word)).length;
       present = words.length > 0 && hits / words.length >= 0.6;
     } else {
-      const candidates = [requirement.name, ...aliasesFor(canonical)];
-      present = candidates.some((candidate) => {
-        const display = CASE_DISPLAY[candidate.toLowerCase()] ?? candidate;
-        return normalizeTerm(candidate).length >= 1 && (termPattern(candidate).test(jobDescription) || termPattern(display).test(jobDescription));
-      });
+      present = mentionsRequirement(requirement, jobDescription);
     }
     (present ? kept : dropped).push(requirement);
   }
   return { kept, dropped };
+}
+
+/** Whether `text` names a (non-"other") requirement, by its name or any alias of what it maps to. Whole terms only. */
+export function mentionsRequirement(requirement: Pick<JobRequirement, "name" | "kind">, text: string): boolean {
+  const canonical = canonicalizeRequirement(requirement);
+  if (canonical.type === "other") return false;
+  const candidates = [requirement.name, ...aliasesFor(canonical)];
+  return candidates.some((candidate) => {
+    const display = CASE_DISPLAY[candidate.toLowerCase()] ?? candidate;
+    return normalizeTerm(candidate).length >= 1 && (termPattern(candidate).test(text) || termPattern(display).test(text));
+  });
 }
 
 function aliasesFor(canonical: Canonical): string[] {

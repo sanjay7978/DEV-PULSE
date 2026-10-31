@@ -12,7 +12,8 @@ export type Command =
   | { id: string; kind: "analyze"; label: string; hint: string; username: string }
   | { id: string; kind: "theme"; label: string; hint: string }
   | { id: string; kind: "wrapped"; label: string; hint: string }
-  | { id: string; kind: "mock"; label: string; hint: string };
+  | { id: string; kind: "mock"; label: string; hint: string }
+  | { id: string; kind: "three-way"; label: string; hint: string };
 
 const PAGES: Array<{ label: string; href: string; keywords: string }> = [
   { label: "Home", href: "/", keywords: "landing sample start" },
@@ -28,7 +29,10 @@ const matches = (query: string, ...texts: string[]) => {
   return words.every((word) => haystack.includes(word));
 };
 
-export function paletteCommands(query: string, { onReport, wrapped = false, mock = false }: { onReport: boolean; wrapped?: boolean; mock?: boolean }): Command[] {
+export function paletteCommands(
+  query: string,
+  { onReport, wrapped = false, mock = false, threeWay = false }: { onReport: boolean; wrapped?: boolean; mock?: boolean; threeWay?: boolean },
+): Command[] {
   const trimmed = query.trim().replace(/^@/, "");
   const commands: Command[] = [];
 
@@ -44,6 +48,9 @@ export function paletteCommands(query: string, { onReport, wrapped = false, mock
   }
   if (mock && (!query.trim() || matches(query, "mock interview practice voice speak out loud"))) {
     commands.push({ id: "mock", kind: "mock", label: "Start a mock interview", hint: "Practice out loud" });
+  }
+  if (threeWay && (!query.trim() || matches(query, "three way match resume job description jd github claims gaps"))) {
+    commands.push({ id: "three-way", kind: "three-way", label: "Three-way match: job, resume and GitHub", hint: "Job fit" });
   }
   for (const page of PAGES) {
     if (!query.trim() || matches(query, page.label, page.keywords)) {

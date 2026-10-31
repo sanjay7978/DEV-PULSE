@@ -37,3 +37,6 @@ export function urlForTab(href: string, tab: ReportTabId): string {
   url.hash = tab === "overview" ? "" : tab;
   return url.toString();
 }
+
+/** Opens the Job fit tab's resume step for a three-way match (fired by ⌘K). */
+export const OPEN_THREE_WAY_EVENT = "devpulse:open-three-way";
