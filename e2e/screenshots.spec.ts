@@ -239,6 +239,21 @@ test.describe("signed in", () => {
     await shootPadded(page, result.getByTestId("three-way-venn").locator("../../.."), `${DIR}/three-way.png`);
   });
 
+  test("skill roadmap", async ({ page }) => {
+    await page.setViewportSize({ width: 1360, height: 1200 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto(`/report/${CACHED_USER}#job-fit`);
+    const section = page.locator('section[aria-labelledby="job-match-heading"]');
+    await section.getByLabel("Job description").fill(readFileSync("src/lib/__tests__/fixtures/ai-engineer-jd.txt", "utf8"));
+    await section.getByRole("button", { name: "Match against this job" }).click();
+    await section.getByRole("button", { name: "Turn this into a roadmap" }).click();
+    await expect(page.getByTestId("route-station")).toHaveCount(4);
+    // The line draws in over 2.2 s.
+    await page.waitForTimeout(2_600);
+    await settle(page);
+    await shootPadded(page, page.locator("main"), `${DIR}/roadmap.png`, 0);
+  });
+
   test("shortlist", async ({ page }) => {
     await page.setViewportSize({ width: 1360, height: 1100 });
     await page.emulateMedia({ colorScheme: "light" });
