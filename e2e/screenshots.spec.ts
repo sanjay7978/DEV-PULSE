@@ -221,6 +221,24 @@ test.describe("signed in", () => {
     await shootPadded(page, section.locator(".."), `${DIR}/job-match.png`, 0);
   });
 
+  test("three-way match", async ({ page }) => {
+    await page.setViewportSize({ width: 1360, height: 1400 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto(`/report/${CACHED_USER}#job-fit`);
+    const section = page.locator('section[aria-labelledby="job-match-heading"]');
+    await section.getByLabel("Job description").fill(readFileSync("src/lib/__tests__/fixtures/ai-engineer-jd.txt", "utf8"));
+    await section.getByRole("button", { name: "Add your resume for a three-way match" }).click();
+    await section.getByRole("tab", { name: "Paste text" }).click();
+    await section.getByLabel("Resume text").fill(readFileSync(RESUME_TEXT_FIXTURE, "utf8"));
+    await section.getByRole("button", { name: "Match job, resume and GitHub" }).click();
+    const result = section.getByTestId("three-way-result");
+    await expect(result.getByTestId("venn-dot")).toHaveCount(16);
+    // The dots fly in over 2.6 s.
+    await page.waitForTimeout(3_000);
+    await settle(page);
+    await shootPadded(page, result.getByTestId("three-way-venn").locator("../../.."), `${DIR}/three-way.png`);
+  });
+
   test("shortlist", async ({ page }) => {
     await page.setViewportSize({ width: 1360, height: 1100 });
     await page.emulateMedia({ colorScheme: "light" });
