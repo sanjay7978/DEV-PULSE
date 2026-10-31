@@ -4,7 +4,7 @@ import { AppError } from "@/lib/errors";
 import type { Logger } from "@/lib/logger";
 import { checkResume } from "@/lib/resume-check";
 import { findGithubUsername, normalizeResumeText, RESUME_TEXT_MAX, RESUME_TEXT_MIN, redactContactDetails, stripInstructions } from "@/lib/resume-text";
-import { type AnalysisResult, githubUsernameSchema, type ResumeCheckResult, resumeCheckResultSchema } from "@/lib/schemas";
+import { type AnalysisResult, githubUsernameSchema, type ResumeCheckResult, type ResumeClaims, resumeCheckResultSchema } from "@/lib/schemas";
 import { resolveResumeClaims } from "@/services/ai/resolve-resume-claims";
 import { pdfToText, RESUME_PDF_MAX_BYTES } from "@/services/resume/pdf";
 
@@ -34,15 +34,22 @@ export type PreparedResume =
       claimsCached: boolean;
       report: AnalysisResult;
       check: ResumeCheckResult;
+      claims: ResumeClaims;
+      /** The redacted text, in memory only (never stored or logged). */
+      text: string;
     };
 
-export async function prepareResume(request: Request, { userId, log }: { userId: string; log: Logger }): Promise<PreparedResume> {
-  let form: FormData;
+/** The multipart body, or a 400 when it isn't one. */
+export async function readResumeForm(request: Request): Promise<FormData> {
   try {
-    form = await request.formData();
+    return await request.formData();
   } catch {
     throw new AppError("Send the resume as a form upload", 400, "VALIDATION_ERROR");
   }
+}
+
+export async function prepareResume(source: Request | FormData, { userId, log }: { userId: string; log: Logger }): Promise<PreparedResume> {
+  const form = source instanceof FormData ? source : await readResumeForm(source);
   const file = form.get("file");
   const fields = formSchema.parse({
     username: typeof form.get("username") === "string" ? form.get("username") : undefined,
@@ -72,9 +79,10 @@ export async function prepareResume(request: Request, { userId, log }: { userId:
   const report = await getStoredReport(username);
   if (!report) return { status: "missing-report", username };
 
-  const claims = await resolveResumeClaims(redactContactDetails(text), { userId, log });
+  const redacted = redactContactDetails(text);
+  const claims = await resolveResumeClaims(redacted, { userId, log });
   const check = resumeCheckResultSchema.parse(
     checkResume(claims.claims, report, { source: claims.source, dropped: claims.dropped, limited: claims.source === "rules", ignoredInstructions }, detectedUsername),
   );
-  return { status: "ready", input: isPdf ? "pdf" : "text", chars: text.length, claimsCached: claims.cached, report, check };
+  return { status: "ready", input: isPdf ? "pdf" : "text", chars: text.length, claimsCached: claims.cached, report, check, claims: claims.claims, text: redacted };
 }
