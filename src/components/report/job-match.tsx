@@ -3,6 +3,7 @@
 import { Briefcase, ChevronDown, CircleCheck, CircleDashed, CircleHelp, CircleMinus, FileText, LoaderCircle, RotateCcw } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ResumeInput, useResumeInput } from "@/components/resume/resume-input";
+import { MakeRoadmapButton } from "@/components/roadmap/make-roadmap-button";
 import { ThreeWayResult } from "@/components/three-way/three-way-result";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -183,7 +184,7 @@ export function JobMatch({ username, owner, headingLevel }: { username: string; 
       </Heading>
 
       {state.status === "three-way" ? (
-        <ThreeWayResult result={state.result} form={state.form} onReset={() => setState({ status: "idle" })} />
+        <ThreeWayResult result={state.result} form={state.form} jobDescription={text} onReset={() => setState({ status: "idle" })} />
       ) : state.status !== "done" ? (
         <form onSubmit={onSubmit} data-print-hide>
           <p className="max-w-2xl text-sm text-muted-foreground">
@@ -251,13 +252,14 @@ export function JobMatch({ username, owner, headingLevel }: { username: string; 
           )}
         </form>
       ) : (
-        <Results result={state.result} owner={owner} Sub={Sub} onReset={() => setState({ status: "idle" })} />
+        <Results result={state.result} owner={owner} Sub={Sub} jobDescription={text} onReset={() => setState({ status: "idle" })} />
       )}
     </section>
   );
 }
 
-function Results({ result, owner, Sub, onReset }: { result: JobMatchResult; owner: string; Sub: "h3" | "h4"; onReset: () => void }) {
+function Results({ result, owner, Sub, jobDescription, onReset }: { result: JobMatchResult; owner: string; Sub: "h3" | "h4"; jobDescription: string; onReset: () => void }) {
+  const plannable = result.requirements.some((match) => match.status === "no-evidence" || match.status === "mentioned");
   const assessable = result.requirements.filter((match) => match.status !== "not-assessable");
   const required = assessable.filter((match) => match.importance === "required");
   const preferred = assessable.filter((match) => match.importance === "preferred");
@@ -287,10 +289,20 @@ function Results({ result, owner, Sub, onReset }: { result: JobMatchResult; owne
           ) : (
             <p className="mt-1 text-sm text-muted-foreground">Every assessable required skill has at least some public evidence.</p>
           )}
-          <Button type="button" variant="outline" size="sm" className="mt-4" onClick={onReset} data-print-hide>
-            <RotateCcw aria-hidden="true" className="size-4" />
-            Try another job
-          </Button>
+          <div className="mt-4 flex flex-wrap items-start gap-2">
+            {plannable && (
+              <MakeRoadmapButton
+                username={result.username}
+                jobDescription={jobDescription}
+                source="job"
+                requirements={result.requirements.map((match) => ({ name: match.name, kind: match.kind, importance: match.importance, onResume: false }))}
+              />
+            )}
+            <Button type="button" variant="outline" size="sm" onClick={onReset} data-print-hide>
+              <RotateCcw aria-hidden="true" className="size-4" />
+              Try another job
+            </Button>
+          </div>
         </div>
       </div>
 

@@ -21,6 +21,7 @@ const PAGES: Array<{ label: string; href: string; keywords: string }> = [
   { label: "Compare profiles", href: "/compare", keywords: "versus side by side two" },
   { label: "Shortlist", href: "/shortlist", keywords: "rank many candidates csv" },
   { label: "Resume check", href: "/resume-check", keywords: "cv claims pdf upload lines" },
+  { label: "My roadmaps", href: "/roadmap", keywords: "skill gap plan milestones learn progress" },
 ];
 
 const matches = (query: string, ...texts: string[]) => {

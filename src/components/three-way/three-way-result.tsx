@@ -4,6 +4,7 @@ import { Check, ClipboardList, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { ProofButton } from "@/components/report/proof/proof-context";
 import { ResumeLines } from "@/components/resume/resume-lines";
+import { MakeRoadmapButton } from "@/components/roadmap/make-roadmap-button";
 import { Button } from "@/components/ui/button";
 import { CountUp } from "@/components/ui/count-up";
 import { toast } from "@/components/ui/toast";
@@ -119,7 +120,8 @@ function RegionList({ region, items, owner }: { region: (typeof REGIONS)[number]
   );
 }
 
-export function ThreeWayResult({ result, form, onReset }: { result: ThreeWayMatchResult; form: FormData; onReset: () => void }) {
+export function ThreeWayResult({ result, form, jobDescription, onReset }: { result: ThreeWayMatchResult; form: FormData; jobDescription: string; onReset: () => void }) {
+  const plannable = result.requirements.some((item) => item.status === "no-evidence" || item.status === "mentioned");
   const [copied, setCopied] = useState(false);
   const owner = result.username;
   const byRegion = (region: ThreeWayRegion) => result.requirements.filter((item) => item.region === region);
@@ -163,7 +165,15 @@ export function ThreeWayResult({ result, form, onReset }: { result: ThreeWayMatc
               ))}
             </ul>
             <p className="text-xs text-subtle-foreground">Bigger dots are required skills. Click a dot to jump to it.</p>
-            <div className="flex flex-wrap gap-2" data-print-hide>
+            <div className="flex flex-wrap items-start gap-2" data-print-hide>
+              {plannable && (
+                <MakeRoadmapButton
+                  username={result.username}
+                  jobDescription={jobDescription}
+                  source="three-way"
+                  requirements={result.requirements.map((item) => ({ name: item.name, kind: item.kind, importance: item.importance, onResume: item.resume.length > 0 }))}
+                />
+              )}
               <Button type="button" variant="outline" size="sm" onClick={copy}>
                 {copied ? <Check aria-hidden="true" className="size-4" /> : <ClipboardList aria-hidden="true" className="size-4" />}
                 {copied ? "Copied" : "Copy as checklist"}
