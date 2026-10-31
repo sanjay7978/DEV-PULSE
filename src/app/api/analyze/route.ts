@@ -12,6 +12,8 @@ import { type AnalysisEvent, analysisResultSchema, analyzeRequestSchema } from "
 import { runAnalysis } from "@/services/analysis";
 
 export const runtime = "nodejs";
+
+const REFRESH_MIN_AGE_MS = 5 * 60 * 1_000;
 // GitHub (~2–15 s) plus a 25 s AI budget. Vercel Hobby allows up to 60 s.
 export const maxDuration = 60;
 
@@ -31,11 +33,13 @@ export const POST = withRequestLogging("analyze", async (request, log) => {
     } catch {
       throw new AppError("Request body must be valid JSON", 400, "INVALID_JSON");
     }
-    const { username, insights } = analyzeRequestSchema.parse(body);
+    const { username, insights, refresh } = analyzeRequestSchema.parse(body);
 
     // Cache hits cost no GitHub or LLM quota, so they don't count against the limit.
+    // A refresh skips the cache, unless the report is only minutes old (nothing will have changed).
     const cached = await getCachedAnalysis(username);
-    if (cached) {
+    const fresh = cached !== null && Date.now() - new Date(cached.meta.analyzedAt).getTime() < REFRESH_MIN_AGE_MS;
+    if (cached && (!refresh || fresh)) {
       log.info("analysis", { username, userId: user.userId, cached: true, score: cached.score });
       await recordHistory(user.userId, cached).catch((error) => log.error("history_record_failed", { username, error }));
       return Response.json(cached);

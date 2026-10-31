@@ -1,6 +1,7 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useProgress } from "@/components/ui/use-progress";
 import { clamp01, easeBack, easeOut, span } from "@/components/wrapped/motion";
 import type { ThreeWayRegion, ThreeWayRequirement } from "@/lib/schemas";
 import { type Dot, dotLayout, type PlottedRegion, VENN } from "@/lib/three-way-match";
@@ -29,25 +30,6 @@ export const REGION_LABELS: Record<ThreeWayRegion, string> = {
 /** The row id a dot scrolls to. */
 export const rowId = (key: string) => `tw-${key.replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase()}`;
 
-/** Plays 0 → 1 once on mount (reset before the first paint); reduced motion stays at 1. */
-function useProgress(): number {
-  const [progress, setProgress] = useState(1);
-  useLayoutEffect(() => {
-    if (prefersReducedMotion()) return;
-    const start = performance.now();
-    let frame = 0;
-    const tick = (now: number) => {
-      const next = Math.min(1, (now - start) / DURATION_MS);
-      setProgress(next);
-      if (next < 1) frame = requestAnimationFrame(tick);
-    };
-    setProgress(0);
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, []);
-  return progress;
-}
-
 function focusRow(key: string) {
   const row = document.getElementById(rowId(key));
   if (!row) return;
@@ -63,7 +45,7 @@ function focusRow(key: string) {
  * out of the job circle and settle. Required requirements are bigger dots.
  */
 export function Venn({ requirements }: { requirements: ThreeWayRequirement[] }) {
-  const progress = useProgress();
+  const progress = useProgress(DURATION_MS);
   const dots = useMemo(() => dotLayout(requirements), [requirements]);
   const [active, setActive] = useState<Dot | null>(null);
   const { job, resume, github } = VENN.circles;

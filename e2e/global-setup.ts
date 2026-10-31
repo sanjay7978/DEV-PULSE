@@ -12,7 +12,7 @@ import { XRAY_TTL_MS } from "../src/lib/xray-cache";
 import { hashResumeText } from "../src/lib/resume-claims-cache";
 import { normalizeResumeText, redactContactDetails, stripInstructions } from "../src/lib/resume-text";
 import { RESUME_EXTRACTOR_VERSION } from "../src/services/ai/resume-claims";
-import { CACHED_USER, E2E_DATABASE_URL, E2E_PORT, RESUME_TEXT_FIXTURE, SECOND_USER, STORAGE_STATE } from "./config";
+import { CACHED_USER, E2E_DATABASE_URL, E2E_PORT, OTHER_ROADMAP_ID, RESUME_TEXT_FIXTURE, SECOND_USER, STORAGE_STATE } from "./config";
 
 /** Resets the e2e database, seeds a signed-in user and two cached reports, and writes the session cookie. */
 export default async function globalSetup() {
@@ -30,12 +30,25 @@ export default async function globalSetup() {
   const prisma = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
   try {
     await prisma.$executeRawUnsafe(
-      'TRUNCATE "ProofSet", "XraySet", "ResumeClaimSet", "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
+      'TRUNCATE "SkillRoadmap", "ProofSet", "XraySet", "ResumeClaimSet", "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
     );
 
     const user = await prisma.user.create({
       data: { googleId: "e2e-google-id", email: "e2e@example.com", name: "Erin Tester", avatar: null },
     });
+    // Someone else's roadmap: the signed-in user must get a 404 for it.
+    const other = await prisma.user.create({ data: { googleId: "e2e-other-google-id", email: "other@example.com", name: "Other Person", avatar: null } });
+    await prisma.skillRoadmap.create({
+      data: {
+        id: OTHER_ROADMAP_ID,
+        userId: other.id,
+        username: CACHED_USER,
+        title: "Someone else's plan",
+        source: "job",
+        requirements: [{ name: "Rust", kind: "language", importance: "required", onResume: false, target: true }],
+      },
+    });
+
     const token = randomBytes(32).toString("base64url");
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1_000);
     await prisma.session.create({

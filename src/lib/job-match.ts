@@ -82,7 +82,7 @@ export function canonicalizeRequirement(requirement: Pick<JobRequirement, "name"
   return requirement.kind === "language" || requirement.kind === "technology" ? { type: "undetectable", name } : { type: "other" };
 }
 
-const LANGUAGE_DEMONSTRATED_SHARE = 5;
+export const LANGUAGE_DEMONSTRATED_SHARE = 5;
 const MAX_REPOS = 4;
 
 /** How a single requirement or skill is evidenced in a report. Shared with the resume check. */

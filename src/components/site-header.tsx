@@ -27,6 +27,9 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
               <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
                 <Link href="/resume-check">Resume check</Link>
               </Button>
+              <Button asChild variant="ghost" size="sm" className="hidden lg:inline-flex">
+                <Link href="/roadmap">Roadmaps</Link>
+              </Button>
               <form action="/api/auth/logout" method="post">
                 <Button type="submit" variant="outline" size="sm">
                   Log out

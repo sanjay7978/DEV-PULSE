@@ -13,3 +13,6 @@ export const UNCACHED_USER = "not-in-cache";
 export const RESUME_TEXT_FIXTURE = "e2e/fixtures/resume-sanjay.txt";
 /** The same resume as a PDF; its extracted text differs in whitespace, so it falls back to keyword rules. */
 export const RESUME_PDF_FIXTURE = "e2e/fixtures/resume-sanjay.pdf";
+
+/** A roadmap owned by another seeded user; the e2e user must never see it. */
+export const OTHER_ROADMAP_ID = "e2eotherroadmap0000000000";
