@@ -3,30 +3,27 @@ import { ArrowDown, ArrowRight, CircleAlert, CircleCheck, GitMerge, ShieldCheck 
 import Image from "next/image";
 import { Bento } from "@/components/landing/bento";
 import { CommitTimeline, type TimelineStep } from "@/components/landing/commit-timeline";
-import { ContributionGrid } from "@/components/landing/contribution-grid";
-import { TechMarquee } from "@/components/landing/tech-marquee";
+import { ChatPreview, EvidencePreview, HeatPreview, JobFitPreview, ProjectPreview, QuestionPreview, SkyPreview, VennPreview } from "@/components/landing/feature-previews";
 import { LandingSearch } from "@/components/landing-search";
-import { TiltCard } from "@/components/motion/tilt-card";
 import { WrappedButton } from "@/components/wrapped/wrapped-button";
-import { LandingSky } from "@/components/report/constellation/landing-sky";
+import { ContributionGraph } from "@/components/report/contribution-graph";
 import { Report } from "@/components/report/report";
 import { AppShell } from "@/components/shell/app-shell";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { CountUp } from "@/components/ui/count-up";
 import demoReport from "@/demo/demo-report.json";
+import { TECH_RULES } from "@/engine/rules";
 import { getSessionUser } from "@/lib/auth";
 import { buildConstellation } from "@/lib/constellation";
 import { FEATURES } from "@/lib/features";
-import { analysisResultSchema } from "@/lib/schemas";
-import { SCORING_VERSION } from "@/engine";
-import { TECH_RULES } from "@/engine/rules";
+import { matchOne } from "@/lib/job-match";
+import { analysisResultSchema, type JobRequirement } from "@/lib/schemas";
+import { wrappedStats } from "@/lib/wrapped";
+import { ruleBasedQuestions } from "@/services/ai/interview";
 
 // Validated at build time: a stale fixture fails the build instead of rendering a broken demo.
 const demo = analysisResultSchema.parse(demoReport);
-
-/** The sample developer's constellation, drawn in the hero card. */
-const DEMO_SKY = buildConstellation(demo, { width: 600, height: 450 });
 
 /** Up to 3 code-backed facts from the sample report for the hero's proof card. */
 const PROOFS = demo.projects
@@ -72,12 +69,28 @@ const STEPS: TimelineStep[] = [
 /** Everything but the home page. */
 const FEATURE_COUNT = FEATURES.filter((feature) => feature.id !== "home").length;
 
-const STATS = [
-  { value: TECH_RULES.length, label: "technologies detected from code" },
-  { value: 5, label: "GitHub requests per profile" },
-  { value: 0, label: "points from README keywords" },
-  { value: FEATURE_COUNT, label: "features, one click away" },
+/** A short sample job, matched against the sample profile by the real rules. */
+const SAMPLE_JOB: JobRequirement[] = [
+  { name: "TypeScript", kind: "language", importance: "required" },
+  { name: "React", kind: "technology", importance: "required" },
+  { name: "PostgreSQL", kind: "technology", importance: "required" },
+  { name: "Kubernetes", kind: "technology", importance: "preferred" },
 ];
+
+const busiest = demo.projects.filter((project) => project.classification === "original" && project.technologies.length > 1).sort((a, b) => (b.commits ?? 0) - (a.commits ?? 0))[0];
+const databaseRepos = demo.technologies.filter((technology) => technology.category === "database" && technology.strength === "strong").flatMap((technology) => technology.repos);
+
+/** Feature-card previews, all from the sample report. */
+const PREVIEWS = {
+  constellation: <SkyPreview sky={buildConstellation(demo, { width: 640, height: 260 })} />,
+  proofs: <EvidencePreview technologies={demo.technologies} />,
+  xray: <ProjectPreview project={busiest} />,
+  wrapped: <HeatPreview activity={demo.activity} streak={wrappedStats(demo).longestStreak?.length ?? null} />,
+  "three-way": <VennPreview />,
+  "mock-interview": <QuestionPreview question={ruleBasedQuestions(demo)[0]?.question} />,
+  "job-fit": <JobFitPreview matches={SAMPLE_JOB.map((requirement) => matchOne(requirement, demo))} />,
+  chat: <ChatPreview question="Which projects use a database?" sources={[...new Set(databaseRepos)].slice(0, 3)} />,
+};
 
 const GUARANTEES = [
   ["Every point has evidence", "Expand any category to see the repos and signals that produced it."],
@@ -94,13 +107,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
 
   return (
     <AppShell user={user} contained={false}>
-      {/* Hero: a living contribution graph behind a terminal prompt. */}
-      <section className="relative -mt-16 overflow-hidden border-b border-border pt-16">
-        <ContributionGrid className="absolute inset-0 h-full w-full opacity-40 [mask-image:radial-gradient(ellipse_70%_60%_at_60%_40%,black_10%,transparent_75%)] dark:opacity-55" />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_25%_35%,var(--background)_0%,transparent_70%)]" />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background to-transparent" />
-
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-14 pt-12 sm:px-6 sm:pb-20 sm:pt-20 lg:grid-cols-[1fr_25rem]">
+      <section className="border-b border-border">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-10 sm:px-6 sm:pb-20 sm:pt-16 lg:grid-cols-[1fr_1.05fr]">
           <div>
             {errorMessage && (
               <Alert className="mb-8 max-w-xl">
@@ -108,25 +116,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
                 <p>{errorMessage}</p>
               </Alert>
             )}
-            <Link
-              href="/trust"
-              className="rise-in group inline-flex items-center gap-2 rounded-full border border-border bg-card/70 py-1 pl-1 pr-3 font-mono text-xs text-muted-foreground backdrop-blur transition-colors hover:border-primary hover:text-foreground"
-            >
-              <span className="rounded-full bg-primary-soft px-2 py-0.5 text-primary">v{SCORING_VERSION}</span>
-              Scores come from code, not claims
-              <ArrowRight aria-hidden="true" className="size-3 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-            <h1 className="rise-in mt-6 max-w-4xl text-balance text-5xl font-semibold leading-[1.02] tracking-[-0.035em] [animation-delay:80ms] sm:text-7xl">
-              Read a GitHub profile <span className="text-gradient-green">the way an engineer would.</span>
+            <h1 className="rise-in max-w-3xl text-balance text-5xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
+              Read a GitHub profile the way an <span className="underline decoration-primary decoration-4 underline-offset-[10px]">engineer</span> would.
             </h1>
-            <p className="rise-in mt-6 max-w-2xl text-pretty text-lg leading-8 text-muted-foreground [animation-delay:160ms]">
+            <p className="rise-in mt-6 max-w-xl text-pretty text-lg leading-8 text-muted-foreground [animation-delay:80ms]">
               DevPulse turns any public GitHub profile into a recruiter-ready report in seconds: a 0–100 score with the evidence behind every point,
               skills detected from real code, and AI insights that have to cite repositories.
             </p>
-            <div className="rise-in mt-8 [animation-delay:240ms]">
+            <div className="rise-in mt-8 [animation-delay:160ms]">
               <LandingSearch signedIn={signedIn} />
             </div>
-            <div className="rise-in mt-6 flex flex-wrap items-center gap-3 [animation-delay:320ms]">
+            <div className="rise-in mt-5 flex flex-wrap items-center gap-3 [animation-delay:240ms]">
               <Button asChild size="lg" variant={signedIn ? "default" : "outline"}>
                 {signedIn ? (
                   <Link href="/dashboard">
@@ -145,83 +145,77 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
               </Button>
               <WrappedButton label="Watch a sample Wrapped" />
             </div>
+            <p className="mt-8 text-sm text-muted-foreground">
+              Detects {TECH_RULES.length} technologies from manifests, configs and workflows, never from README keywords.{" "}
+              <Link href="/trust" className="text-accent hover:underline">
+                How the score works
+              </Link>
+            </p>
           </div>
 
-          {/* The proof card: a real sample developer, their score, and the code behind it. */}
-          <TiltCard className="rise-in rounded-2xl [animation-delay:200ms]">
-            <a
-              href="#sample"
-              aria-label={`Sample report: ${demo.profile.name ?? demo.profile.username}, ${demo.score} out of 100`}
-              className="border-beam glass block rounded-2xl border border-border"
-            >
-              <div className="gh-box-header flex items-center gap-2.5 px-4 py-2.5">
-                <Image src={demo.profile.avatarUrl} alt="" width={22} height={22} className="size-[22px] rounded-full border border-border" />
-                <p className="min-w-0 truncate font-mono text-sm">
-                  <span className="text-muted-foreground">{demo.profile.username}</span> <span className="text-subtle-foreground">/</span>{" "}
-                  <span className="font-semibold">report</span>
+          {/* The sample developer as a GitHub-style profile card, with their real contribution calendar. */}
+          <a
+            href="#sample"
+            aria-label={`Sample report: ${demo.profile.name ?? demo.profile.username}, ${demo.score} out of 100`}
+            className="rise-in block min-w-0 overflow-hidden rounded-md border border-border bg-card shadow-sm transition-colors [animation-delay:120ms] hover:border-border-strong"
+          >
+            <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+              <Image src={demo.profile.avatarUrl} alt="" width={40} height={40} className="size-10 rounded-full border border-border" />
+              <div className="min-w-0">
+                <p className="truncate font-semibold">{demo.profile.name ?? demo.profile.username}</p>
+                <p className="font-mono text-xs text-muted-foreground">{demo.profile.username}</p>
+              </div>
+              <div className="ml-auto text-right" aria-hidden="true">
+                <p className="text-3xl font-semibold leading-none tabular-nums">
+                  <CountUp value={demo.score} />
+                  <span className="text-sm font-normal text-subtle-foreground"> / 100</span>
                 </p>
-                <span className="ml-auto rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">Sample</span>
+                <p className="mt-1 text-[11px] text-muted-foreground">DevPulse score</p>
               </div>
-              <div className="p-4">
-                <LandingSky constellation={DEMO_SKY} className="aspect-[4/3] rounded-xl border border-night-border bg-night text-night-foreground shadow-[0_0_40px_-12px_var(--star-1)]" />
-                <div className="mt-4 flex items-baseline gap-2" aria-hidden="true">
-                  <CountUp value={demo.score} className="text-5xl font-semibold leading-none tracking-tight tabular-nums" />
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-subtle-foreground">/ 100 · {DEMO_SKY.stars.length} repos, one constellation</span>
-                </div>
-                <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.18em] text-subtle-foreground">Proven in code</p>
-                <ul className="mt-2 space-y-1.5" aria-hidden="true">
-                  {PROOFS.map((proof, index) => (
-                    <li key={proof.repo} className="rise-in flex items-center gap-2 rounded-lg border border-border bg-background/50 px-3 py-2 text-sm" style={{ animationDelay: `${600 + index * 180}ms` }}>
-                      <CircleCheck className="size-4 shrink-0 text-primary" />
-                      <span className="shrink-0">{proof.claim}</span>
-                      <span className="ml-auto min-w-0 truncate font-mono text-[11px] text-subtle-foreground">{proof.repo}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </a>
-          </TiltCard>
-        </div>
-
-        <dl className="relative mx-auto grid max-w-6xl grid-cols-2 gap-px overflow-hidden px-4 pb-12 sm:px-6 lg:grid-cols-4">
-          {STATS.map((stat, index) => (
-            <div key={stat.label} className="rise-in border-l-2 border-border py-1 pl-4" style={{ animationDelay: `${450 + index * 90}ms` }}>
-              <dd className="text-3xl font-semibold tracking-tight tabular-nums">
-                <CountUp value={stat.value} />
-              </dd>
-              <dt className="mt-1 text-sm text-muted-foreground">{stat.label}</dt>
             </div>
-          ))}
-        </dl>
-        <div className="relative pb-10">
-          <TechMarquee />
+            <div className="border-b border-border px-4 py-4" aria-hidden="true">
+              <ContributionGraph activity={demo.activity} fit compact />
+            </div>
+            <div className="px-4 py-3" aria-hidden="true">
+              <p className="text-xs font-medium text-muted-foreground">Proven in code</p>
+              <ul className="mt-2 space-y-1.5">
+                {PROOFS.map((proof) => (
+                  <li key={proof.repo} className="flex items-center gap-2 text-sm">
+                    <CircleCheck className="size-4 shrink-0 text-primary" />
+                    <span className="shrink-0">{proof.claim}</span>
+                    <span className="ml-auto min-w-0 truncate font-mono text-xs text-accent">{proof.repo}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </a>
         </div>
       </section>
 
       {/* Every feature, in one place. */}
       <section id="features" aria-labelledby="features-heading" className="scroll-mt-20 border-b border-border">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <SectionIntro eyebrow="Everything in one place" id="features-heading" title={`One profile. ${FEATURE_COUNT} ways to read it.`} body="Every tool works on the same evidence. Try them on the sample report below, no sign-in needed for the public ones." />
-          <div className="mt-10">
-            <Bento signedIn={signedIn} />
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+          <SectionIntro id="features-heading" title={`${FEATURE_COUNT} ways to read one profile`} body="Each card previews the sample developer's real data. Open one to try it on the sample report below." />
+          <div className="mt-8">
+            <Bento signedIn={signedIn} previews={PREVIEWS} />
           </div>
         </div>
       </section>
 
       {/* How it works, as a git log, and the guarantees as passing checks. */}
       <section aria-labelledby="how-heading" className="border-b border-border">
-        <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1.1fr_1fr]">
+        <div className="mx-auto grid max-w-6xl gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1.1fr_1fr]">
           <div>
-            <SectionIntro eyebrow="How it works" id="how-heading" title="Three commits from username to report." body="No black box: every stage is deterministic or checked by code." />
-            <div className="mt-10">
+            <SectionIntro id="how-heading" title="How it works" body="Three steps from username to report. Each one is deterministic or checked by code." />
+            <div className="mt-8">
               <CommitTimeline steps={STEPS} />
             </div>
           </div>
-          <div className="lg:pt-24">
-            <div className="gh-box overflow-hidden shadow-[var(--shadow-glow)]">
+          <div className="lg:pt-20">
+            <div className="gh-box overflow-hidden">
               <div className="flex items-center gap-3 border-b border-border p-4">
-                <span className="grid size-10 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_0_24px_-4px_var(--primary)]">
-                  <GitMerge aria-hidden="true" className="size-5" />
+                <span className="grid size-9 place-items-center rounded-full bg-primary text-primary-foreground">
+                  <GitMerge aria-hidden="true" className="size-4" />
                 </span>
                 <div>
                   <p className="font-semibold">All checks have passed</p>
@@ -230,7 +224,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
               </div>
               <dl className="divide-y divide-border">
                 {GUARANTEES.map(([title, body]) => (
-                  <div key={title} className="flex gap-3 px-4 py-3.5">
+                  <div key={title} className="flex gap-3 px-4 py-3">
                     <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
                     <div>
                       <dt className="text-sm font-medium">{title}</dt>
@@ -241,7 +235,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
               </dl>
               <div className="flex items-center justify-between gap-3 border-t border-border bg-muted/40 px-4 py-3 text-sm">
                 <span className="inline-flex items-center gap-2 text-muted-foreground">
-                  <ShieldCheck aria-hidden="true" className="size-4 text-primary" />
+                  <ShieldCheck aria-hidden="true" className="size-4" />
                   Think you can fool it?
                 </span>
                 <Button asChild size="sm" variant="outline">
@@ -254,9 +248,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       </section>
 
       <section id="sample" aria-labelledby="sample-heading" className="scroll-mt-20">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-            <SectionIntro eyebrow="Sample report" id="sample-heading" title="The author's own profile, unedited." />
+            <SectionIntro id="sample-heading" title="Sample report" body="The author's own profile, unedited." />
             <p className="text-xs text-subtle-foreground">
               Generated <time dateTime={demo.meta.analyzedAt}>{new Date(demo.meta.analyzedAt).toLocaleDateString("en-US", { dateStyle: "medium" })}</time> · static
               snapshot ·{" "}
@@ -269,22 +263,19 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         </div>
       </section>
 
-      {/* Final call to action. */}
-      <section className="px-4 pb-8 sm:px-6">
-        <div className="border-beam relative mx-auto max-w-6xl overflow-hidden rounded-3xl border border-border bg-[var(--night)] px-6 py-16 text-center text-[var(--night-foreground)] sm:px-12">
-          <ContributionGrid className="absolute inset-0 h-full w-full opacity-30 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
-          <div className="relative">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--star-1)]">$ devpulse analyze you</p>
-            <p className="mx-auto mt-4 max-w-2xl text-balance text-4xl font-semibold tracking-tight sm:text-5xl">Your code already proves what you can do.</p>
-            <p className="mx-auto mt-4 max-w-xl text-[var(--night-muted)]">Get the report that shows it, with a link for every claim.</p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Button asChild size="lg">
-                {signedIn ? <Link href="/dashboard">Analyze a profile</Link> : <a href="/api/auth/login">Get started, it&apos;s free</a>}
-              </Button>
-              <Button asChild size="lg" variant="outline" className="border-[var(--night-border)] bg-transparent text-[var(--night-foreground)] hover:bg-white/5">
-                <Link href="/trust">How the score works</Link>
-              </Button>
-            </div>
+      <section className="px-4 pb-4 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 rounded-md border border-border bg-card px-6 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-10">
+          <div>
+            <p className="text-2xl font-semibold tracking-tight">Your code already shows what you can do.</p>
+            <p className="mt-1 text-muted-foreground">Get the report that proves it, with a link for every claim.</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild size="lg">
+              {signedIn ? <Link href="/dashboard">Analyze a profile</Link> : <a href="/api/auth/login">Get started, it&apos;s free</a>}
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link href="/trust">How the score works</Link>
+            </Button>
           </div>
         </div>
       </section>
@@ -292,14 +283,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   );
 }
 
-function SectionIntro({ eyebrow, id, title, body }: { eyebrow: string; id: string; title: string; body?: string }) {
+function SectionIntro({ id, title, body }: { id: string; title: string; body?: string }) {
   return (
     <div className="max-w-2xl">
-      <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">{eyebrow}</p>
-      <h2 id={id} className="mt-3 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
+      <h2 id={id} className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl">
         {title}
       </h2>
-      {body && <p className="mt-3 text-pretty text-muted-foreground">{body}</p>}
+      {body && <p className="mt-2 text-pretty text-muted-foreground">{body}</p>}
     </div>
   );
 }

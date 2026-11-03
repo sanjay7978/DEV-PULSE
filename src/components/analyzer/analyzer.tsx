@@ -134,49 +134,41 @@ export function Analyzer({ initialHistory = [] }: { initialHistory?: HistoryEntr
   return (
     <div className="space-y-8">
       <form onSubmit={onSubmit} noValidate className="max-w-3xl" data-print-hide>
-        {/* A terminal window: the prompt is the input. */}
-        <div className="overflow-hidden rounded-xl border border-border bg-[var(--night)] text-[var(--night-foreground)] shadow-[var(--shadow-glow)] transition-[border-color,box-shadow] focus-within:border-primary focus-within:shadow-[0_0_0_4px_color-mix(in_oklab,var(--primary)_16%,transparent)]">
-          <div className="flex items-center gap-1.5 border-b border-[var(--night-border)] px-3 py-2">
-            <span aria-hidden="true" className="size-2.5 rounded-full bg-[#ff5f57]" />
-            <span aria-hidden="true" className="size-2.5 rounded-full bg-[#febc2e]" />
-            <span aria-hidden="true" className="size-2.5 rounded-full bg-[#28c840]" />
-            <label htmlFor="github-username" className="ml-2 font-mono text-[11px] text-[var(--night-muted)]">
-              GitHub username
-            </label>
+        <label htmlFor="github-username" className="text-sm font-medium">
+          GitHub username
+        </label>
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+          <div className="flex h-11 flex-1 items-stretch overflow-hidden rounded-md border border-input bg-card shadow-sm transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30">
+            <span aria-hidden="true" className="flex items-center border-r border-border bg-muted px-3 font-mono text-sm text-muted-foreground">
+              github.com/
+            </span>
+            <input
+              id="github-username"
+              name="username"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="username"
+              value={input}
+              disabled={loading}
+              aria-invalid={validation ? true : undefined}
+              aria-describedby={validation ? "username-error" : "username-hint"}
+              onChange={(event) => {
+                setInput(event.target.value.replace(/^@|^https?:\/\/github\.com\//i, ""));
+                setValidation(null);
+              }}
+              className="min-w-0 flex-1 bg-transparent px-3 font-mono text-sm placeholder:text-subtle-foreground disabled:opacity-60"
+              style={{ outline: "none" }}
+            />
           </div>
-          <div className="flex flex-col gap-2 p-2 sm:flex-row sm:items-center">
-            <div className="flex flex-1 items-center gap-2 pl-2">
-              <span aria-hidden="true" className="shrink-0 font-mono text-sm">
-                <span className="text-[var(--star-1)]">$</span> <span className="text-[var(--night-muted)]">devpulse analyze</span>
-              </span>
-              <input
-                id="github-username"
-                name="username"
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                placeholder="username"
-                value={input}
-                disabled={loading}
-                aria-invalid={validation ? true : undefined}
-                aria-describedby={validation ? "username-error" : "username-hint"}
-                onChange={(event) => {
-                  setInput(event.target.value.replace(/^@|^https?:\/\/github\.com\//i, ""));
-                  setValidation(null);
-                }}
-                className="h-11 min-w-0 flex-1 bg-transparent font-mono text-sm text-[var(--star-2)] caret-[var(--star-1)] placeholder:text-[var(--night-muted)] disabled:opacity-60"
-                style={{ outline: "none" }}
-              />
-            </div>
-            <Button type="submit" size="lg" disabled={loading || !input.trim()} className="sm:min-w-44">
-              {loading ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Search aria-hidden="true" className="size-4" />}
-              {loading ? "Analyzing…" : "Analyze profile"}
-            </Button>
-          </div>
+          <Button type="submit" size="lg" disabled={loading || !input.trim()} className="h-11 sm:min-w-40">
+            {loading ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Search aria-hidden="true" className="size-4" />}
+            {loading ? "Analyzing…" : "Analyze profile"}
+          </Button>
         </div>
         {validation ? (
-          <p id="username-error" className="mt-2 font-mono text-sm text-danger">
-            ✗ {validation}
+          <p id="username-error" className="mt-2 text-sm text-danger">
+            {validation}
           </p>
         ) : (
           <p id="username-hint" className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -187,7 +179,7 @@ export function Analyzer({ initialHistory = [] }: { initialHistory?: HistoryEntr
                 type="button"
                 disabled={loading}
                 onClick={() => void run(example)}
-                className="rounded-full border border-border bg-card px-2.5 py-1 font-mono text-foreground transition-colors hover:border-primary hover:text-primary"
+                className="rounded-full border border-border bg-card px-2.5 py-0.5 font-mono text-foreground transition-colors hover:border-accent hover:text-accent"
               >
                 {example}
               </button>
@@ -198,7 +190,6 @@ export function Analyzer({ initialHistory = [] }: { initialHistory?: HistoryEntr
 
       <section aria-labelledby="history-heading" data-print-hide>
         <h2 id="history-heading" className="mb-3 flex items-center gap-2 text-sm font-semibold">
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-primary shadow-[0_0_8px_var(--primary)]" />
           Recent analyses
         </h2>
         <HistoryPanel entries={history} disabled={loading} onOpen={(username) => void run(username)} onRemove={(username) => void removeFromHistory(username)} />

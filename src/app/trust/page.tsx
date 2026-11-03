@@ -103,21 +103,16 @@ export default async function TrustPage() {
     <>
       <AppShell user={user} mainClassName="space-y-20">
         <header>
-          <p className="rise-in inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1 font-mono text-xs text-muted-foreground">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-primary shadow-[0_0_8px_var(--primary)]" />
-            Trust · open methodology
-          </p>
-          <h1 className="rise-in mt-5 max-w-4xl text-balance text-5xl font-semibold tracking-[-0.035em] [animation-delay:80ms] sm:text-6xl">
-            Don&apos;t trust the score. <span className="text-gradient-green">Try to fool it.</span>
-          </h1>
+          <p className="font-mono text-xs text-subtle-foreground">devpulse / trust</p>
+          <h1 className="mt-2 max-w-4xl text-balance text-4xl font-semibold tracking-tight sm:text-5xl">Don&apos;t trust the score. Try to fool it.</h1>
           <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
             DevPulse only counts what code proves: dependencies, config files, workflows, commits. Below is the real scoring engine, running in your browser.
             Give it a fake repository and see what it believes.
           </p>
           <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-5" data-testid="trust-stats">
             {stats.map((stat) => (
-              <li key={stat.label} className="spotlight rounded-xl border border-border bg-card/70 p-4 backdrop-blur">
-                <p className="text-3xl font-semibold tracking-tight tabular-nums">
+              <li key={stat.label} className="rounded-lg border border-border bg-card p-4">
+                <p className="text-2xl font-semibold tabular-nums">
                   <CountUp value={stat.value} />
                   {"plus" in stat && stat.plus ? "+" : ""}
                 </p>
