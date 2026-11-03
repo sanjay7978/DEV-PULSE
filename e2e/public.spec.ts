@@ -14,13 +14,15 @@ test.describe("signed out", () => {
     await expect(sample.getByRole("heading", { name: /Add descriptions and topics/ })).toBeVisible();
   });
 
-  test("theme toggle switches and persists the theme", async ({ page }) => {
+  test("dark is the default, and the theme toggle switches and persists", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/");
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await page.getByRole("button", { name: "Switch to light theme" }).click();
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+    await page.reload();
     await expect(page.locator("html")).not.toHaveClass(/dark/);
     await page.getByRole("button", { name: "Switch to dark theme" }).click();
-    await expect(page.locator("html")).toHaveClass(/dark/);
-    await page.reload();
     await expect(page.locator("html")).toHaveClass(/dark/);
   });
 
