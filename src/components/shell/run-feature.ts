@@ -1,0 +1,47 @@
+"use client";
+
+import { openMockInterview } from "@/components/interview/mock-interview";
+import { OPEN_TAB_EVENT } from "@/components/report/hub/report-tabs";
+import type { ReportAction } from "@/lib/features";
+import { OPEN_LAUNCHER_EVENT } from "@/lib/features";
+import { OPEN_THREE_WAY_EVENT } from "@/lib/report-tabs";
+import { prefersReducedMotion } from "@/lib/use-in-view";
+import { openWrapped } from "@/lib/wrapped";
+
+/** Whether a report (the hub with its tabs) is on this page. */
+export const reportOnPage = () => typeof document !== "undefined" && Boolean(document.querySelector('[data-testid="report-tabs"]'));
+
+export const openLauncher = () => window.dispatchEvent(new Event(OPEN_LAUNCHER_EVENT));
+
+function scrollTo(selector: string) {
+  const element = document.querySelector<HTMLElement>(selector);
+  element?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+}
+
+const openTab = (tab: string) => window.dispatchEvent(new CustomEvent(OPEN_TAB_EVENT, { detail: tab }));
+
+/** Runs a report feature on the report that's on the page. */
+export function runReportAction(action: ReportAction): void {
+  switch (action.type) {
+    case "tab":
+      // The tab bar scrolls itself into view.
+      openTab(action.tab);
+      break;
+    case "wrapped":
+      openWrapped();
+      break;
+    case "mock":
+      // The mock interview is mounted only for signed-in users; otherwise the tab explains why.
+      if (document.querySelector('[data-testid="mock-interview"]')) openMockInterview();
+      else openTab("interview");
+      break;
+    case "three-way":
+      openTab("job-fit");
+      window.dispatchEvent(new Event(OPEN_THREE_WAY_EVENT));
+      break;
+    case "scroll":
+      if (action.tab) openTab(action.tab);
+      requestAnimationFrame(() => scrollTo(`[data-testid="${action.target}"]`));
+      break;
+  }
+}

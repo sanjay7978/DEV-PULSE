@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ProofDrawer } from "@/components/report/proof/proof-drawer";
 import { ProofProvider } from "@/components/report/proof/proof-context";
 import { RoadmapView } from "@/components/roadmap/roadmap-view";
-import { SiteFooter, SiteHeader } from "@/components/site-header";
+import { AppShell } from "@/components/shell/app-shell";
 import { getStoredReport } from "@/lib/analysis-cache";
 import { requireSessionUser } from "@/lib/auth";
 import { getRoadmap } from "@/lib/roadmap-store";
@@ -21,8 +21,7 @@ export default async function RoadmapPage({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <SiteHeader signedIn />
-      <main id="main" className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+      <AppShell user={user}>
         <p className="mb-6 text-sm" data-print-hide>
           <Link href="/roadmap" className="text-muted-foreground hover:text-foreground hover:underline">
             ← All roadmaps
@@ -52,8 +51,7 @@ export default async function RoadmapPage({ params }: { params: Promise<{ id: st
             </p>
           </div>
         )}
-      </main>
-      <SiteFooter />
+      </AppShell>
     </>
   );
 }

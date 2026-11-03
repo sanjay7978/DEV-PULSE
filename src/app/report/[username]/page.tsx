@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { Report } from "@/components/report/report";
 import { scoreBand } from "@/components/report/score-gauge";
-import { SiteFooter, SiteHeader } from "@/components/site-header";
+import { AppShell } from "@/components/shell/app-shell";
 import { Button } from "@/components/ui/button";
 import { getStoredReport } from "@/lib/analysis-cache";
 import { getSessionUser } from "@/lib/auth";
@@ -43,12 +43,12 @@ export default async function ReportPage({ params, searchParams }: { params: Par
   const { username, report } = await loadReport((await params).username);
   const { role } = await searchParams;
   if (!username) notFound();
-  const signedIn = Boolean(await getSessionUser());
+  const user = await getSessionUser();
+  const signedIn = Boolean(user);
 
   return (
     <>
-      <SiteHeader signedIn={signedIn} />
-      <main id="main" className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+      <AppShell user={user}>
         {report ? (
           <Report result={report} headingLevel="h1" initialRole={isRoleId(role) ? role : "general"} interviewQuestions={signedIn} />
         ) : (
@@ -67,8 +67,7 @@ export default async function ReportPage({ params, searchParams }: { params: Par
             </Button>
           </div>
         )}
-      </main>
-      <SiteFooter />
+      </AppShell>
     </>
   );
 }
