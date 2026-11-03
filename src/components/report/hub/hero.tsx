@@ -12,7 +12,7 @@ import { PrintButton } from "../print-button";
 import { ScorePanel } from "../score-panel";
 import { ShareButton } from "../share-button";
 import { WrappedButton } from "../../wrapped/wrapped-button";
-import { ContributionGraph } from "../contribution-graph";
+import { ActivityBanner } from "./activity-banner";
 
 /** The report's top card: who, the summary, three headline numbers, actions, and the animated score. */
 export function Hero({
@@ -34,14 +34,17 @@ export function Hero({
   const discounted = repoStats.tutorial + repoStats.lowAuthorship;
 
   return (
-    <Card className="overflow-hidden">
+    <Card className="overflow-hidden shadow-[var(--shadow-glow)]">
       <div className="grid lg:grid-cols-[1fr_22rem]">
         <div className="min-w-0">
-          <div className="p-6 sm:p-8">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
-              {/* Round avatar with a hairline border, as on a GitHub profile. */}
-              <Image src={profile.avatarUrl} alt="" width={88} height={88} className="size-20 shrink-0 rounded-full border border-border bg-muted object-cover sm:size-[88px]" />
-              <div className="min-w-0 flex-1">
+          <ActivityBanner days={result.activity?.days ?? null} />
+          <div className="px-6 pb-6 sm:px-8 sm:pb-8">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-6">
+              {/* A GitHub-style round avatar with a contribution-green ring. */}
+              <span className="relative -mt-12 block w-fit shrink-0 rounded-full sm:-mt-14 bg-gradient-to-br from-[var(--contrib-4)] via-primary to-accent p-[3px] shadow-[0_0_32px_-8px_var(--primary)]">
+                <Image src={profile.avatarUrl} alt="" width={112} height={112} className="size-24 rounded-full border-4 border-card bg-muted object-cover sm:size-28" />
+              </span>
+              <div className="min-w-0 flex-1 sm:pt-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <Name id="report-name" className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
                     {profile.name ?? profile.username}
@@ -61,9 +64,9 @@ export function Hero({
 
             <dl className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="headline-facts">
               {headlineFacts(result).map((fact) => (
-                <div key={fact.id} className="rounded-md border border-border px-4 py-3">
-                  <dt className="text-xs text-muted-foreground">{fact.label}</dt>
-                  <dd className="mt-1 text-3xl font-semibold leading-none tracking-tight tabular-nums">
+                <div key={fact.id} className="rounded-lg border border-border bg-background/40 px-4 py-3">
+                  <dt className="font-mono text-[11px] uppercase tracking-wider text-subtle-foreground">{fact.label}</dt>
+                  <dd className="mt-1.5 font-display text-4xl leading-none tabular-nums">
                     {fact.id === "language" ? (
                       fact.text
                     ) : (
@@ -80,13 +83,9 @@ export function Hero({
               {profile.publicRepos.toLocaleString("en-US")} public repos · {discounted} discounted · {repoStats.forks} {repoStats.forks === 1 ? "fork" : "forks"} · {repoStats.empty} empty
             </p>
 
-            {/* The real contribution calendar from GitHub. */}
-            <div className="mt-6 rounded-md border border-border p-4">
-              <ContributionGraph activity={result.activity} />
-            </div>
-
             <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-5 text-xs text-subtle-foreground">
               <span className="inline-flex items-center gap-1.5 font-mono">
+                <span aria-hidden="true" className="size-2 rounded-full bg-primary shadow-[0_0_8px_var(--primary)]" />
                 Analyzed <time dateTime={result.meta.analyzedAt}>{analyzedAt.toLocaleDateString("en-US", { dateStyle: "medium" })}</time>
                 {result.meta.cached && " (cached)"}
                 <span aria-hidden="true">·</span>v{result.scoring.version}
@@ -109,7 +108,8 @@ export function Hero({
           </div>
         </div>
 
-        <div className="flex flex-col items-center justify-center gap-3 border-t border-border bg-muted/40 p-6 sm:p-8 lg:border-l lg:border-t-0">
+        <div className="relative flex flex-col items-center justify-center gap-3 overflow-hidden border-t border-border bg-gradient-to-b from-muted/60 to-card p-6 sm:p-8 lg:border-l lg:border-t-0">
+          <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-1/2 size-64 -translate-x-1/2 rounded-full bg-primary/15 blur-3xl" />
           <ScorePanel result={result} initialRole={initialRole} syncUrl={shareable} />
         </div>
       </div>

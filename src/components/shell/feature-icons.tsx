@@ -44,7 +44,7 @@ export const FEATURE_ICONS: Record<FeatureIcon, LucideIcon> = {
   badge: BadgeCheck,
 };
 
-/** One accent per feature, from the star palette, for small dots only. */
+/** One accent per feature, from the star palette, for icon tiles. */
 export const FEATURE_TINTS: Record<FeatureIcon, string> = {
   home: "var(--star-other)",
   dashboard: "var(--star-2)",
@@ -67,11 +67,15 @@ export const FEATURE_TINTS: Record<FeatureIcon, string> = {
   badge: "var(--star-1)",
 };
 
-/** A feature's icon in a neutral bordered square, monochrome like an octicon. */
-export function FeatureGlyph({ icon, className = "size-8", iconClassName = "size-4" }: { icon: FeatureIcon; className?: string; iconClassName?: string }) {
+export function FeatureGlyph({ icon, className = "size-9", iconClassName = "size-4" }: { icon: FeatureIcon; className?: string; iconClassName?: string }) {
   const Icon = FEATURE_ICONS[icon];
+  const tint = FEATURE_TINTS[icon];
   return (
-    <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-md border border-border bg-muted/50 text-muted-foreground ${className}`}>
+    <span
+      aria-hidden="true"
+      className={`grid shrink-0 place-items-center rounded-lg border ${className}`}
+      style={{ color: tint, borderColor: `color-mix(in oklab, ${tint} 35%, transparent)`, background: `color-mix(in oklab, ${tint} 12%, transparent)` }}
+    >
       <Icon className={iconClassName} />
     </span>
   );

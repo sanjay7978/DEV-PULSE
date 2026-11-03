@@ -96,7 +96,7 @@ export function ReportTabs({ panels, syncHash }: { panels: TabPanel[]; syncHash:
   return (
     <div data-testid="report-tabs">
       {/* A GitHub-style repo nav: icon + label, a sliding underline under the open tab. */}
-      <div ref={barRef} className="sticky top-16 z-30 -mx-4 scroll-mt-16 border-b border-border bg-background px-4 sm:mx-0 sm:px-0" data-print-hide>
+      <div ref={barRef} className="sticky top-16 z-30 -mx-4 scroll-mt-16 border-b border-border bg-background/80 px-4 backdrop-blur-xl sm:mx-0 sm:px-0" data-print-hide>
         <div role="tablist" aria-label="Report sections" onKeyDown={onKeyDown} className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
           {tabs.map((tab) => {
             const selected = tab.id === active;
@@ -127,7 +127,7 @@ export function ReportTabs({ panels, syncHash }: { panels: TabPanel[]; syncHash:
                     aria-hidden="true"
                     layoutId="report-tab-underline"
                     transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 40 }}
-                    className="absolute inset-x-1 -bottom-px h-0.5 rounded-full bg-[var(--star-4)]"
+                    className="absolute inset-x-1 -bottom-px h-0.5 rounded-full bg-[var(--star-4)] shadow-[0_0_10px_var(--star-4)]"
                   />
                 )}
               </button>

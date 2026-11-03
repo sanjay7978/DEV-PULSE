@@ -50,6 +50,7 @@
   --star-4: #ff7b72;
   --star-5: #bc8cff;
   --star-other: #9198a1;
+  --glass: color-mix(in oklab, var(--card) 72%, transparent);
   --shadow-glow: 0 0 0 1px color-mix(in oklab, var(--border) 60%, transparent), 0 16px 48px -24px rgb(31 35 40 / 0.25);
 }
 
@@ -76,7 +77,7 @@
   --danger-soft: #2a1619;
   --ring: #4493f8;
   --chart-grid: #30363d;
-  --contrib-0: #262c36;
+  --contrib-0: #151b23;
   --contrib-1: #033a16;
   --contrib-2: #196c2e;
   --contrib-3: #2ea043;
@@ -110,6 +111,7 @@
   --color-contrib-2: var(--contrib-2);
   --color-contrib-3: var(--contrib-3);
   --color-contrib-4: var(--contrib-4);
+  --color-glass: var(--glass);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
@@ -229,7 +231,8 @@ body {
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(16px);
+    filter: blur(6px);
   }
 }
 .rise-in {
@@ -416,22 +419,29 @@ body {
 .cell-pop {
   animation: cell-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
-@keyframes cell-in {
-  from {
-    opacity: 0;
-  }
-}
-.cell-in {
-  animation: cell-in 0.4s ease-out both;
+
+
+/* Aurora: a faint blue-to-green glow behind the page. */
+.aurora {
+  background:
+    radial-gradient(50% 40% at 15% -5%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(45% 35% at 85% 0%, color-mix(in oklab, var(--primary) 14%, transparent), transparent 70%),
+    radial-gradient(40% 30% at 50% 100%, color-mix(in oklab, var(--done) 8%, transparent), transparent 70%);
 }
 
+/* A fine dot grid, faded at the edges. */
+.dot-grid {
+  background-image: radial-gradient(color-mix(in oklab, var(--foreground) 14%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse at 50% 30%, black 30%, transparent 75%);
+}
 
 /* Glass panels: blur over the canvas, a hairline border and an inner highlight. */
-/* Only for the sticky top bar and dialogs that overlay content: blur is expensive. */
 .glass {
-  background: color-mix(in oklab, var(--card) 88%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--glass);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow: inset 0 1px 0 0 color-mix(in oklab, white 6%, transparent), var(--shadow-glow);
 }
 
 /* A GitHub "box": header strip + body. */
@@ -446,31 +456,78 @@ body {
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 }
 
+/* Cursor spotlight (Spotlight sets --mx/--my). */
+.spotlight {
+  position: relative;
+  isolation: isolate;
+}
+.spotlight::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--accent) 14%, transparent), transparent 45%);
+  pointer-events: none;
+}
+.spotlight:hover::before {
+  opacity: 1;
+}
+
+/* Gradient text for headlines. */
+.text-gradient {
+  background: linear-gradient(100deg, var(--foreground) 20%, color-mix(in oklab, var(--foreground) 55%, var(--accent)) 60%, var(--primary));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.text-gradient-green {
+  background: linear-gradient(100deg, var(--contrib-4), var(--primary) 40%, var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.dark .text-gradient-green {
+  background: linear-gradient(100deg, #7ee787, var(--primary) 40%, var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
 /* Bento previews. */
-/* Preview motion only plays while its card is hovered or focused, so idle pages don't repaint. */
 @keyframes dash-flow {
   to { stroke-dashoffset: -16; }
+}
+.dash-flow {
+  animation: dash-flow 1.2s linear infinite;
+}
+@keyframes twinkle-soft {
+  50% { opacity: 0.45; }
+}
+.twinkle-soft {
+  animation: twinkle-soft 2.8s ease-in-out infinite;
+}
+@keyframes scan-line {
+  0%, 10% { top: 0.75rem; }
+  45%, 60% { top: 3.25rem; }
+  100% { top: 0.75rem; }
+}
+.scan-line {
+  animation: scan-line 5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 @keyframes ring-pulse {
   from { transform: scale(0.7); opacity: 0.9; }
   to { transform: scale(2.1); opacity: 0; }
 }
-.on-hover-dash,
-.on-hover-pulse {
-  animation-play-state: paused;
+.ring-pulse {
+  animation: ring-pulse 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
-.on-hover-dash {
-  animation: dash-flow 1.2s linear infinite paused;
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
 }
-.on-hover-pulse {
-  animation: ring-pulse 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite paused;
-  opacity: 0;
-}
-.group:hover .on-hover-dash,
-.group:focus-visible .on-hover-dash,
-.group:hover .on-hover-pulse,
-.group:focus-visible .on-hover-pulse {
-  animation-play-state: running;
+.spin-slow {
+  animation: spin-slow 24s linear infinite;
 }
 
 /* Terminal caret. */
@@ -485,6 +542,46 @@ body {
   vertical-align: -0.15em;
   background: var(--primary);
   animation: caret-blink 1.1s steps(1) infinite;
+}
+
+/* Infinite marquee (content is duplicated once). */
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+.marquee {
+  animation: marquee 40s linear infinite;
+}
+.marquee-mask {
+  mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+}
+.marquee-mask:hover .marquee {
+  animation-play-state: paused;
+}
+
+/* A slowly rotating conic border for the primary card. */
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes border-spin {
+  to { --angle: 360deg; }
+}
+.border-beam {
+  position: relative;
+}
+.border-beam::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--angle), transparent 70%, var(--primary), var(--accent), transparent 95%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: border-spin 6s linear infinite;
+  pointer-events: none;
 }
 
 /* Thin scrollbars that match the theme. */

@@ -37,7 +37,7 @@ function DockButton({ item, mouseX, reduced }: { item: DockItem; mouseX: MotionV
     </>
   );
   const className =
-    "group relative grid aspect-square place-items-center rounded-xl border border-border bg-background transition-colors hover:border-border-strong hover:bg-card";
+    "group relative grid aspect-square place-items-center rounded-xl border border-border bg-card/80 shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] transition-colors hover:border-border-strong hover:bg-card";
 
   if ("href" in item) {
     return (
@@ -113,7 +113,7 @@ export function ToolsDock({ username, signedIn }: { username: string; signedIn: 
           transition={{ type: "spring", stiffness: 300, damping: 30 }}
           onMouseMove={(event) => mouseX.set(event.clientX)}
           onMouseLeave={() => mouseX.set(Infinity)}
-          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-1/2 z-30 flex max-w-[calc(100vw-1.5rem)] items-end gap-2 overflow-x-auto rounded-2xl border border-border bg-card px-2.5 py-2 shadow-lg [scrollbar-width:none] lg:bottom-5 lg:left-[calc(50%+var(--sidebar-offset,0px))] lg:overflow-visible"
+          className="glass fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-1/2 z-30 flex max-w-[calc(100vw-1.5rem)] items-end gap-2 overflow-x-auto rounded-2xl border border-border px-2.5 py-2 [scrollbar-width:none] lg:bottom-5 lg:left-[calc(50%+var(--sidebar-offset,0px))] lg:overflow-visible"
         >
           {items.map((item, index) => (
             <span key={item.id} className="contents">
