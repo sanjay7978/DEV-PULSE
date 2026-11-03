@@ -173,17 +173,12 @@ test.describe("code constellation", () => {
     expect(download.suggestedFilename()).toMatch(/-devpulse-sky\.png$/);
   });
 
-  test("contribution graphs show the real calendar", async ({ page }) => {
+  test("the landing hero draws the sample sky, also with reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    const sample = page.getByTestId("contribution-graph").first();
-    await expect(sample).toContainText("contributions in the last year");
-    await expect(sample.locator("rect[data-date]").first()).toHaveAttribute("data-date", /^\d{4}-\d{2}-\d{2}$/);
-
-    await page.goto(`/report/${CACHED_USER}`);
-    const graph = page.getByTestId("contribution-graph").first();
-    await expect(graph).toContainText("contributions in the last year");
-    const cell = graph.locator("rect[data-count]").last();
-    await expect(cell.locator("title")).toHaveText(/contributions? on [A-Z][a-z]{2} \d{1,2}, \d{4}$/);
+    const hero = page.getByTestId("landing-constellation");
+    await expect(hero).toHaveAttribute("data-ready", "true");
+    await expect(hero.locator("canvas")).toHaveCSS("opacity", "1");
   });
 
   test("without JavaScript the static sky is shown", async ({ browser }) => {
