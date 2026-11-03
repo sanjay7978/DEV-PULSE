@@ -27,17 +27,18 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f3ee" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e1013" },
+    { media: "(prefers-color-scheme: light)", color: "#0d1117" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d1117" },
   ],
 };
 
 // Runs before first paint so the page never flashes the wrong theme.
-const themeScript = `(function(){try{var t=localStorage.getItem("theme");var d=t?t==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.classList.toggle("dark",d)}catch(e){}})()`;
+// Dark is the default; a saved choice wins. The sidebar's collapsed state is restored the same way.
+const themeScript = `(function(){var h=document.documentElement;try{var t=localStorage.getItem("theme");h.classList.toggle("dark",t?t==="dark":true);if(localStorage.getItem("sidebar")==="collapsed")h.dataset.sidebar="collapsed"}catch(e){h.classList.add("dark")}})()`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${geist.variable} ${geistMono.variable} ${instrumentSerif.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`dark ${geist.variable} ${geistMono.variable} ${instrumentSerif.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

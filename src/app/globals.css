@@ -5,68 +5,88 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Design tokens. A "lab report" look: warm paper and ink in light mode,
- * graphite in dark mode, one signal-green accent, amber for caveats.
- * Every text/background pair below meets WCAG AA (4.5:1) for body text.
+ * Design tokens. A GitHub-native look (Primer-inspired, not copied): canvas
+ * greys, contribution-graph greens, an accent blue for links and focus.
+ * Dark is the default theme. Every text/background pair meets WCAG AA.
  */
 :root {
-  --background: #f5f3ee;
-  --foreground: #17191d;
-  --card: #fdfcf9;
-  --card-foreground: #17191d;
-  --muted: #ebe8e1;
-  --muted-foreground: #585c64;
-  --subtle-foreground: #5d6168;
-  --border: #d9d5cb;
-  --border-strong: #b9b4a8;
-  --input: #cfcabe;
-  --primary: #1d6b47;
+  --background: #f6f8fa;
+  --foreground: #1f2328;
+  --card: #ffffff;
+  --card-foreground: #1f2328;
+  --muted: #eff2f5;
+  --muted-foreground: #59636e;
+  --subtle-foreground: #59636e;
+  --border: #d1d9e0;
+  --border-strong: #afb8c1;
+  --input: #d1d9e0;
+  --primary: #1a7f37;
   --primary-foreground: #ffffff;
-  --primary-soft: #e1efe6;
-  --warning: #8a5a00;
-  --warning-soft: #f7ecd4;
-  --danger: #a3261b;
-  --danger-soft: #f8e1dd;
-  --ring: #1d6b47;
-  --chart-grid: #d9d5cb;
-  --radius: 0.625rem;
+  --primary-soft: #dafbe1;
+  --accent: #0969da;
+  --accent-soft: #ddf4ff;
+  --done: #8250df;
+  --warning: #9a6700;
+  --warning-soft: #fff8c5;
+  --danger: #d1242f;
+  --danger-soft: #ffebe9;
+  --ring: #0969da;
+  --chart-grid: #d1d9e0;
+  --radius: 0.5rem;
+  /* Contribution graph, empty to busiest. */
+  --contrib-0: #eff2f5;
+  --contrib-1: #aceebb;
+  --contrib-2: #4ac26b;
+  --contrib-3: #2da44e;
+  --contrib-4: #116329;
   /* The Code Constellation is a night sky in both themes. */
-  --night: #12161c;
-  --night-foreground: #ebeae6;
-  --night-muted: #a3a7ae;
-  --night-border: #2a3038;
-  --star-1: #79dca6;
-  --star-2: #7fb4ff;
-  --star-3: #f0c060;
-  --star-4: #ff9b85;
-  --star-5: #c9a2ff;
-  --star-other: #aab0b8;
+  --night: #0d1117;
+  --night-foreground: #e6edf3;
+  --night-muted: #9198a1;
+  --night-border: #30363d;
+  --star-1: #56d364;
+  --star-2: #58a6ff;
+  --star-3: #e3b341;
+  --star-4: #ff7b72;
+  --star-5: #bc8cff;
+  --star-other: #9198a1;
+  --glass: color-mix(in oklab, var(--card) 72%, transparent);
+  --shadow-glow: 0 0 0 1px color-mix(in oklab, var(--border) 60%, transparent), 0 16px 48px -24px rgb(31 35 40 / 0.25);
 }
 
 .dark {
-  --background: #0e1013;
-  --foreground: #ebeae6;
-  --card: #15181d;
-  --card-foreground: #ebeae6;
-  --muted: #1d2127;
-  --muted-foreground: #a3a7ae;
-  --subtle-foreground: #8b9098;
-  --border: #272c33;
-  --border-strong: #3a4049;
-  --input: #333941;
-  --primary: #79dca6;
-  --primary-foreground: #0b1410;
-  --primary-soft: #16261e;
-  --warning: #f0c060;
-  --warning-soft: #2a2213;
-  --danger: #ff8a7a;
-  --danger-soft: #2c1714;
-  --ring: #79dca6;
-  --chart-grid: #2f343c;
-  --night: #090b0e;
-  --night-foreground: #ebeae6;
-  --night-muted: #a3a7ae;
-  --night-border: #272c33;
+  --background: #0d1117;
+  --foreground: #e6edf3;
+  --card: #151b23;
+  --card-foreground: #e6edf3;
+  --muted: #212830;
+  --muted-foreground: #9198a1;
+  --subtle-foreground: #9198a1;
+  --border: #30363d;
+  --border-strong: #3d444d;
+  --input: #3d444d;
+  --primary: #3fb950;
+  --primary-foreground: #0d1117;
+  --primary-soft: #12261e;
+  --accent: #4493f8;
+  --accent-soft: #121d2f;
+  --done: #ab7df8;
+  --warning: #d29922;
+  --warning-soft: #272115;
+  --danger: #f85149;
+  --danger-soft: #2a1619;
+  --ring: #4493f8;
+  --chart-grid: #30363d;
+  --contrib-0: #151b23;
+  --contrib-1: #033a16;
+  --contrib-2: #196c2e;
+  --contrib-3: #2ea043;
+  --contrib-4: #56d364;
+  --night: #010409;
+  --night-foreground: #e6edf3;
+  --night-muted: #9198a1;
+  --night-border: #262c36;
+  --shadow-glow: 0 0 0 1px rgb(240 246 252 / 0.04), 0 24px 64px -32px rgb(0 0 0 / 0.8);
 }
 
 @theme inline {
@@ -83,6 +103,15 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-done: var(--done);
+  --color-contrib-0: var(--contrib-0);
+  --color-contrib-1: var(--contrib-1);
+  --color-contrib-2: var(--contrib-2);
+  --color-contrib-3: var(--contrib-3);
+  --color-contrib-4: var(--contrib-4);
+  --color-glass: var(--glass);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
@@ -98,7 +127,9 @@
   --radius-xl: calc(var(--radius) + 4px);
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-display: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  /* Display = Geist, tight and semibold (GitHub-like). The serif is kept for Wrapped's story slides. */
+  --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-editorial: var(--font-instrument-serif), ui-serif, Georgia, serif;
 }
 
 * {
@@ -107,6 +138,10 @@
 
 html {
   color-scheme: light;
+  --sidebar-w: 15.5rem;
+}
+html[data-sidebar="collapsed"] {
+  --sidebar-w: 4.25rem;
 }
 html.dark {
   color-scheme: dark;
@@ -118,6 +153,11 @@ body {
   font-family: var(--font-sans);
   min-width: 320px;
   -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-weight: 600;
+  letter-spacing: -0.03em;
 }
 
 ::selection {
@@ -191,7 +231,8 @@ body {
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(16px);
+    filter: blur(6px);
   }
 }
 .rise-in {
@@ -366,6 +407,189 @@ body {
     radial-gradient(40% 40% at 90% 20%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 70%);
 }
 
+/* ---------- GitHub-native surfaces ---------- */
+
+/* Contribution cells pop in, column by column. */
+@keyframes cell-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+.cell-pop {
+  animation: cell-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+
+/* Aurora: a faint blue-to-green glow behind the page. */
+.aurora {
+  background:
+    radial-gradient(50% 40% at 15% -5%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(45% 35% at 85% 0%, color-mix(in oklab, var(--primary) 14%, transparent), transparent 70%),
+    radial-gradient(40% 30% at 50% 100%, color-mix(in oklab, var(--done) 8%, transparent), transparent 70%);
+}
+
+/* A fine dot grid, faded at the edges. */
+.dot-grid {
+  background-image: radial-gradient(color-mix(in oklab, var(--foreground) 14%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse at 50% 30%, black 30%, transparent 75%);
+}
+
+/* Glass panels: blur over the canvas, a hairline border and an inner highlight. */
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow: inset 0 1px 0 0 color-mix(in oklab, white 6%, transparent), var(--shadow-glow);
+}
+
+/* A GitHub "box": header strip + body. */
+.gh-box {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+}
+.gh-box-header {
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklab, var(--muted) 55%, var(--card));
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+}
+
+/* Cursor spotlight (Spotlight sets --mx/--my). */
+.spotlight {
+  position: relative;
+  isolation: isolate;
+}
+.spotlight::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--accent) 14%, transparent), transparent 45%);
+  pointer-events: none;
+}
+.spotlight:hover::before {
+  opacity: 1;
+}
+
+/* Gradient text for headlines. */
+.text-gradient {
+  background: linear-gradient(100deg, var(--foreground) 20%, color-mix(in oklab, var(--foreground) 55%, var(--accent)) 60%, var(--primary));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.text-gradient-green {
+  background: linear-gradient(100deg, var(--contrib-4), var(--primary) 40%, var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.dark .text-gradient-green {
+  background: linear-gradient(100deg, #7ee787, var(--primary) 40%, var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* Bento previews. */
+@keyframes dash-flow {
+  to { stroke-dashoffset: -16; }
+}
+.dash-flow {
+  animation: dash-flow 1.2s linear infinite;
+}
+@keyframes twinkle-soft {
+  50% { opacity: 0.45; }
+}
+.twinkle-soft {
+  animation: twinkle-soft 2.8s ease-in-out infinite;
+}
+@keyframes scan-line {
+  0%, 10% { top: 0.75rem; }
+  45%, 60% { top: 3.25rem; }
+  100% { top: 0.75rem; }
+}
+.scan-line {
+  animation: scan-line 5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes ring-pulse {
+  from { transform: scale(0.7); opacity: 0.9; }
+  to { transform: scale(2.1); opacity: 0; }
+}
+.ring-pulse {
+  animation: ring-pulse 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+.spin-slow {
+  animation: spin-slow 24s linear infinite;
+}
+
+/* Terminal caret. */
+@keyframes caret-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.1em;
+  vertical-align: -0.15em;
+  background: var(--primary);
+  animation: caret-blink 1.1s steps(1) infinite;
+}
+
+/* Infinite marquee (content is duplicated once). */
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+.marquee {
+  animation: marquee 40s linear infinite;
+}
+.marquee-mask {
+  mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+}
+.marquee-mask:hover .marquee {
+  animation-play-state: paused;
+}
+
+/* A slowly rotating conic border for the primary card. */
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes border-spin {
+  to { --angle: 360deg; }
+}
+.border-beam {
+  position: relative;
+}
+.border-beam::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--angle), transparent 70%, var(--primary), var(--accent), transparent 95%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: border-spin 6s linear infinite;
+  pointer-events: none;
+}
+
+/* Thin scrollbars that match the theme. */
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -383,6 +607,10 @@ body {
  * kept whole where they fit on a page.
  */
 @media print {
+  [data-shell-content] {
+    padding-left: 0 !important;
+    padding-bottom: 0 !important;
+  }
   :root,
   .dark {
     --background: #ffffff;
