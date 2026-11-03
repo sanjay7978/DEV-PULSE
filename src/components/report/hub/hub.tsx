@@ -17,6 +17,7 @@ import { ProjectsTab } from "./projects";
 import { ReportTabs, type TabPanel } from "./report-tabs";
 import { ResumeTab } from "./resume-tab";
 import { SkillsTab } from "./skills";
+import { ToolsDock } from "./tools-dock";
 
 export interface HubProps {
   result: AnalysisResult;
@@ -102,6 +103,7 @@ export function Hub({
       )}
 
       <ReportTabs syncHash={shareable} panels={panels} />
+      {shareable && <ToolsDock username={username} signedIn={viewerSignedIn} />}
 
       <p className="px-1 text-xs leading-5 text-subtle-foreground">
         DevPulse reports are automated assessments of public GitHub data only. They don&apos;t see private work, can&apos;t judge code quality line by line, and

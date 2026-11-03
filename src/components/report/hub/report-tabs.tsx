@@ -1,9 +1,20 @@
 "use client";
 
-import { Lock } from "lucide-react";
+import { BookOpen, Boxes, BriefcaseBusiness, FileCheck2, FolderGit2, Lock, type LucideIcon, MessagesSquare, Mic } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { REPORT_TABS, type ReportTabId, tabFromHash, urlForTab } from "@/lib/report-tabs";
 import { cn } from "@/lib/utils";
+
+const TAB_ICONS: Record<ReportTabId, LucideIcon> = {
+  overview: BookOpen,
+  skills: Boxes,
+  projects: FolderGit2,
+  "job-fit": BriefcaseBusiness,
+  resume: FileCheck2,
+  interview: Mic,
+  chat: MessagesSquare,
+};
 
 export interface TabPanel {
   id: ReportTabId;
@@ -28,6 +39,7 @@ export function ReportTabs({ panels, syncHash }: { panels: TabPanel[]; syncHash:
   const barRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef(new Map<ReportTabId, HTMLButtonElement>());
   const tabs = REPORT_TABS.filter((tab) => panels.some((panel) => panel.id === tab.id));
+  const reduced = useReducedMotion();
 
   const open = useCallback(
     (tab: ReportTabId, { scroll = true, focus = false }: { scroll?: boolean; focus?: boolean } = {}) => {
@@ -83,11 +95,13 @@ export function ReportTabs({ panels, syncHash }: { panels: TabPanel[]; syncHash:
 
   return (
     <div data-testid="report-tabs">
-      <div ref={barRef} className="sticky top-16 z-30 -mx-4 scroll-mt-16 border-b border-border bg-background/85 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/70 sm:mx-0 sm:rounded-lg sm:border sm:px-1.5" data-print-hide>
-        <div role="tablist" aria-label="Report sections" onKeyDown={onKeyDown} className="flex gap-1 overflow-x-auto py-1.5 [scrollbar-width:none]">
+      {/* A GitHub-style repo nav: icon + label, a sliding underline under the open tab. */}
+      <div ref={barRef} className="sticky top-16 z-30 -mx-4 scroll-mt-16 border-b border-border bg-background/80 px-4 backdrop-blur-xl sm:mx-0 sm:px-0" data-print-hide>
+        <div role="tablist" aria-label="Report sections" onKeyDown={onKeyDown} className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
           {tabs.map((tab) => {
             const selected = tab.id === active;
             const locked = panels.find((panel) => panel.id === tab.id)?.locked;
+            const Icon = TAB_ICONS[tab.id];
             return (
               <button
                 key={tab.id}
@@ -101,14 +115,21 @@ export function ReportTabs({ panels, syncHash }: { panels: TabPanel[]; syncHash:
                 aria-controls={`panel-${tab.id}`}
                 tabIndex={selected ? 0 : -1}
                 onClick={() => open(tab.id)}
-                className={cn(
-                  "relative inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-2 text-sm transition-colors",
-                  selected ? "bg-card font-medium text-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
+                className={cn("group relative inline-flex shrink-0 items-center gap-2 px-1 pb-3 pt-3 text-sm transition-colors", selected ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}
               >
-                {tab.label}
-                {locked && <Lock aria-label="Sign in to use" className="size-3 text-subtle-foreground" />}
-                {selected && <span aria-hidden="true" className="absolute inset-x-3 -bottom-1.5 h-0.5 rounded-full bg-primary" />}
+                <span className="inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 transition-colors group-hover:bg-muted">
+                  <Icon aria-hidden="true" className={cn("size-4", selected ? "text-foreground" : "text-subtle-foreground")} />
+                  {tab.label}
+                  {locked && <Lock aria-label="Sign in to use" className="size-3 text-subtle-foreground" />}
+                </span>
+                {selected && (
+                  <motion.span
+                    aria-hidden="true"
+                    layoutId="report-tab-underline"
+                    transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 40 }}
+                    className="absolute inset-x-1 -bottom-px h-0.5 rounded-full bg-[var(--star-4)] shadow-[0_0_10px_var(--star-4)]"
+                  />
+                )}
               </button>
             );
           })}
