@@ -24,7 +24,7 @@ export function MobileNav({ signedIn }: { signedIn: boolean }) {
   ];
 
   return (
-    <nav aria-label="Mobile" data-print-hide className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+    <nav aria-label="Mobile" data-print-hide className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="mx-auto flex h-16 max-w-md items-stretch justify-around px-2">
         {items.map((item) => {
           const active = "href" in item && !item.href.includes("#") && isActive(item.href, pathname);
@@ -35,7 +35,7 @@ export function MobileNav({ signedIn }: { signedIn: boolean }) {
                 <motion.span
                   layoutId="mobile-active"
                   transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 36 }}
-                  className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-primary shadow-[0_0_12px_var(--primary)]"
+                  className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-primary"
                 />
               )}
               <Icon aria-hidden="true" className={cn("size-5", active && "text-primary")} />

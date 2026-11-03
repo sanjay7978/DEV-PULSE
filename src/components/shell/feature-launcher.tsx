@@ -71,7 +71,7 @@ export function FeatureLauncher({ signedIn }: { signedIn: boolean }) {
     >
       <div className="flex items-center justify-between border-b border-border px-5 py-4">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-subtle-foreground">devpulse / features</p>
+          <p className="font-mono text-xs text-subtle-foreground">devpulse / features</p>
           <h2 className="mt-1 text-lg font-semibold">Everything DevPulse can do</h2>
         </div>
         <button type="button" onClick={close} aria-label="Close" className="grid size-9 place-items-center rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground">
@@ -100,13 +100,8 @@ export function FeatureLauncher({ signedIn }: { signedIn: boolean }) {
                       type="button"
                       onClick={() => choose(feature)}
                       className={cn(
-                        "spotlight group flex h-full w-full items-start gap-3 rounded-xl border border-border bg-card/70 p-3 text-left transition-[border-color,transform,background-color] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:bg-card",
+                        "group flex h-full w-full items-start gap-3 rounded-md border border-border bg-card p-3 text-left transition-colors hover:border-border-strong",
                       )}
-                      onMouseMove={(event) => {
-                        const rect = event.currentTarget.getBoundingClientRect();
-                        event.currentTarget.style.setProperty("--mx", `${event.clientX - rect.left}px`);
-                        event.currentTarget.style.setProperty("--my", `${event.clientY - rect.top}px`);
-                      }}
                     >
                       <FeatureGlyph icon={feature.icon} />
                       <span className="min-w-0 flex-1">

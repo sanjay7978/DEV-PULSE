@@ -30,11 +30,6 @@ export async function AppShell({ user, children, mainClassName, contained = true
 
   return (
     <div className="relative min-h-dvh">
-      {/* The canvas: aurora + dot grid, behind everything. */}
-      <div aria-hidden="true" data-print-hide className="pointer-events-none fixed inset-0 -z-10">
-        <div className="aurora absolute inset-0" />
-        <div className="dot-grid absolute inset-0 opacity-60" />
-      </div>
       <ScrollProgress />
       {shellUser && <Sidebar user={shellUser} recent={recent} />}
       <div data-shell-content className={cn("flex min-h-dvh flex-col pb-16 transition-[padding] duration-300 ease-[cubic-bezier(.22,1,.36,1)] lg:pb-0", shellUser && "lg:pl-[var(--sidebar-w)] lg:[--sidebar-offset:calc(var(--sidebar-w)/2)]")}>
