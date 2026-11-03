@@ -116,7 +116,7 @@ export default async function TrustPage() {
           </p>
           <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-5" data-testid="trust-stats">
             {stats.map((stat) => (
-              <li key={stat.label} className="spotlight rounded-xl border border-border bg-card/70 p-4 backdrop-blur">
+              <li key={stat.label} className="spotlight rounded-xl border border-border bg-card/90 p-4">
                 <p className="text-3xl font-semibold tracking-tight tabular-nums">
                   <CountUp value={stat.value} />
                   {"plus" in stat && stat.plus ? "+" : ""}

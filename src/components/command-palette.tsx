@@ -109,7 +109,7 @@ export function CommandPalette() {
     <dialog
       ref={dialog}
       aria-label="Command palette"
-      className="glass m-0 mx-auto mt-[12vh] w-[min(38rem,calc(100vw-2rem))] rounded-2xl border border-border p-0 text-foreground shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm open:animate-in open:fade-in-0 open:zoom-in-95 open:slide-in-from-top-2"
+      className="glass-blur m-0 mx-auto mt-[12vh] w-[min(38rem,calc(100vw-2rem))] rounded-2xl border border-border p-0 text-foreground shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm open:animate-in open:fade-in-0 open:zoom-in-95 open:slide-in-from-top-2"
       onClick={(event) => {
         if (event.target === dialog.current) dialog.current.close();
       }}

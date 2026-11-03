@@ -242,8 +242,15 @@ body {
   opacity: 0;
   transform: translateY(14px);
 }
+/* Scroll reveals skip the blur: re-blurring while scrolling is what makes a page stutter. */
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
 [data-reveal="shown"] {
-  animation: rise-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: reveal-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Skeleton shimmer while a report streams in. */
@@ -437,7 +444,16 @@ body {
 }
 
 /* Glass panels: blur over the canvas, a hairline border and an inner highlight. */
+/*
+ * Glass look without the cost: an almost opaque surface and the same
+ * highlight. Real backdrop blur (.glass-blur) is only for dialogs, which sit
+ * still; blurring over scrolling or animated content re-blurs every frame.
+ */
 .glass {
+  background: color-mix(in oklab, var(--card) 92%, transparent);
+  box-shadow: inset 0 1px 0 0 color-mix(in oklab, white 6%, transparent), var(--shadow-glow);
+}
+.glass-blur {
   background: var(--glass);
   backdrop-filter: blur(14px) saturate(1.4);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
@@ -509,9 +525,9 @@ body {
   animation: twinkle-soft 2.8s ease-in-out infinite;
 }
 @keyframes scan-line {
-  0%, 10% { top: 0.75rem; }
-  45%, 60% { top: 3.25rem; }
-  100% { top: 0.75rem; }
+  0%, 10% { transform: translateY(0); }
+  45%, 60% { transform: translateY(2.5rem); }
+  100% { transform: translateY(0); }
 }
 .scan-line {
   animation: scan-line 5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
@@ -558,30 +574,45 @@ body {
   animation-play-state: paused;
 }
 
-/* A slowly rotating conic border for the primary card. */
-@property --angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-@keyframes border-spin {
-  to { --angle: 360deg; }
-}
+/*
+ * A light beam running around a card's border (BorderBeam). The ring is a
+ * fixed mask; inside it a conic gradient spins with `rotate`, which the
+ * compositor animates without repainting.
+ */
 .border-beam {
   position: relative;
 }
-.border-beam::after {
-  content: "";
+.beam {
   position: absolute;
   inset: -1px;
   border-radius: inherit;
   padding: 1px;
-  background: conic-gradient(from var(--angle), transparent 70%, var(--primary), var(--accent), transparent 95%);
+  overflow: hidden;
+  pointer-events: none;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  animation: border-spin 6s linear infinite;
-  pointer-events: none;
+}
+.beam-spin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 300%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(transparent 70%, var(--primary), var(--accent), transparent 95%);
+  animation: beam-spin 6s linear infinite;
+  will-change: rotate;
+}
+@keyframes beam-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+/* Off-screen sections stop their loops (set by usePauseOffscreen). */
+[data-offscreen="true"],
+[data-offscreen="true"] * {
+  animation-play-state: paused !important;
 }
 
 /* Thin scrollbars that match the theme. */

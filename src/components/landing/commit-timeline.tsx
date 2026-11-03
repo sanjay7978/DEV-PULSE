@@ -17,7 +17,7 @@ export function CommitTimeline({ steps }: { steps: TimelineStep[] }) {
           <span aria-hidden="true" className="relative z-10 mt-5 grid size-8 shrink-0 place-items-center rounded-full border-2 border-primary bg-background shadow-[0_0_0_4px_var(--background),0_0_18px_-2px_var(--primary)]">
             <span className="size-2.5 rounded-full bg-primary" />
           </span>
-          <div className="spotlight flex-1 rounded-xl border border-border bg-card/70 p-5 backdrop-blur">
+          <div className="spotlight flex-1 rounded-xl border border-border bg-card/90 p-5">
             <p className="flex flex-wrap items-center gap-2 font-mono text-xs text-subtle-foreground">
               <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-accent">{step.hash}</span>
               <span>step {index + 1} of {steps.length}</span>

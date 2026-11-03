@@ -33,7 +33,7 @@ export function TopBar({ user }: { user: ShellUser | null }) {
     const current = crumb(pathname);
     const handle = user.name.split(" ")[0]?.toLowerCase() ?? "you";
     return (
-      <header data-print-hide className="sticky top-0 z-30 h-16 border-b border-border bg-background/75 backdrop-blur-xl">
+      <header data-print-hide className="sticky top-0 z-30 h-16 border-b border-border bg-background/95">
         <div className="flex h-full items-center gap-3 px-4 sm:px-6">
           <Logo compact className="lg:hidden" />
           <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 font-mono text-sm">

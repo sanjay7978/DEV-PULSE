@@ -67,7 +67,7 @@ export function FeatureLauncher({ signedIn }: { signedIn: boolean }) {
       }}
       data-print-hide
       data-testid="feature-launcher"
-      className="glass m-0 mx-auto mt-[6vh] max-h-[88vh] w-[min(56rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-border p-0 text-foreground shadow-2xl backdrop:bg-black/55 backdrop:backdrop-blur-sm open:animate-in open:fade-in-0 open:zoom-in-95"
+      className="glass-blur m-0 mx-auto mt-[6vh] max-h-[88vh] w-[min(56rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-border p-0 text-foreground shadow-2xl backdrop:bg-black/55 backdrop:backdrop-blur-sm open:animate-in open:fade-in-0 open:zoom-in-95"
     >
       <div className="flex items-center justify-between border-b border-border px-5 py-4">
         <div>

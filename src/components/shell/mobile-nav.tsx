@@ -24,7 +24,7 @@ export function MobileNav({ signedIn }: { signedIn: boolean }) {
   ];
 
   return (
-    <nav aria-label="Mobile" data-print-hide className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+    <nav aria-label="Mobile" data-print-hide className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="mx-auto flex h-16 max-w-md items-stretch justify-around px-2">
         {items.map((item) => {
           const active = "href" in item && !item.href.includes("#") && isActive(item.href, pathname);

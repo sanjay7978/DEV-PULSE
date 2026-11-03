@@ -2,6 +2,8 @@
 
 import { ArrowUpRight, Lock } from "lucide-react";
 import Link from "next/link";
+import { useRef } from "react";
+import { usePauseOffscreen } from "@/components/motion/use-pause-offscreen";
 import { Spotlight } from "@/components/motion/spotlight";
 import { FeatureGlyph } from "@/components/shell/feature-icons";
 import { runReportAction } from "@/components/shell/run-feature";
@@ -136,7 +138,7 @@ function Tile({ feature, signedIn }: { feature: Feature; signedIn: boolean }) {
       </div>
     </>
   );
-  const className = "group flex h-full w-full flex-col rounded-2xl border border-border bg-card/70 p-4 text-left backdrop-blur transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-border-strong";
+  const className = "group flex h-full w-full flex-col rounded-2xl border border-border bg-card/90 p-4 text-left transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-border-strong";
   return (
     <Spotlight as="li" className={cn("rounded-2xl", preview?.span, WIDE.has(feature.id) && "sm:col-span-1 lg:col-span-2")}>
       {feature.kind === "page" ? (
@@ -154,11 +156,13 @@ function Tile({ feature, signedIn }: { feature: Feature; signedIn: boolean }) {
 
 /** Every feature, as a bento grid. Report features open on the sample report below. */
 export function Bento({ signedIn }: { signedIn: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  usePauseOffscreen(ref);
   const order = ["constellation", "proofs", "xray", "wrapped", "three-way", "mock-interview", "job-fit", "chat"];
   const report = FEATURES.filter((feature) => feature.kind === "report").sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   const pages = FEATURES.filter((feature) => feature.kind === "page" && feature.group === "workspace");
   return (
-    <div className="space-y-3">
+    <div ref={ref} className="space-y-3">
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="feature-bento">
         {report.map((feature) => (
           <Tile key={feature.id} feature={feature} signedIn={signedIn} />

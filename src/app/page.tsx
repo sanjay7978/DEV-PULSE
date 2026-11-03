@@ -6,6 +6,7 @@ import { CommitTimeline, type TimelineStep } from "@/components/landing/commit-t
 import { ContributionGrid } from "@/components/landing/contribution-grid";
 import { TechMarquee } from "@/components/landing/tech-marquee";
 import { LandingSearch } from "@/components/landing-search";
+import { BorderBeam } from "@/components/motion/border-beam";
 import { TiltCard } from "@/components/motion/tilt-card";
 import { WrappedButton } from "@/components/wrapped/wrapped-button";
 import { LandingSky } from "@/components/report/constellation/landing-sky";
@@ -110,7 +111,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
             )}
             <Link
               href="/trust"
-              className="rise-in group inline-flex items-center gap-2 rounded-full border border-border bg-card/70 py-1 pl-1 pr-3 font-mono text-xs text-muted-foreground backdrop-blur transition-colors hover:border-primary hover:text-foreground"
+              className="rise-in group inline-flex items-center gap-2 rounded-full border border-border bg-card/90 py-1 pl-1 pr-3 font-mono text-xs text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
             >
               <span className="rounded-full bg-primary-soft px-2 py-0.5 text-primary">v{SCORING_VERSION}</span>
               Scores come from code, not claims
@@ -154,6 +155,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
               aria-label={`Sample report: ${demo.profile.name ?? demo.profile.username}, ${demo.score} out of 100`}
               className="border-beam glass block rounded-2xl border border-border"
             >
+              <BorderBeam />
               <div className="gh-box-header flex items-center gap-2.5 px-4 py-2.5">
                 <Image src={demo.profile.avatarUrl} alt="" width={22} height={22} className="size-[22px] rounded-full border border-border" />
                 <p className="min-w-0 truncate font-mono text-sm">
@@ -272,6 +274,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       {/* Final call to action. */}
       <section className="px-4 pb-8 sm:px-6">
         <div className="border-beam relative mx-auto max-w-6xl overflow-hidden rounded-3xl border border-border bg-[var(--night)] px-6 py-16 text-center text-[var(--night-foreground)] sm:px-12">
+          <BorderBeam />
           <ContributionGrid className="absolute inset-0 h-full w-full opacity-30 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
           <div className="relative">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--star-1)]">$ devpulse analyze you</p>

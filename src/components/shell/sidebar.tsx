@@ -92,7 +92,7 @@ export function Sidebar({ user, recent }: { user: ShellUser; recent: RecentItem[
     <aside
       aria-label="Sidebar"
       data-print-hide
-      className="fixed inset-y-0 left-0 z-40 hidden w-[var(--sidebar-w)] flex-col border-r border-border bg-background/80 backdrop-blur-xl transition-[width] duration-300 ease-[cubic-bezier(.22,1,.36,1)] lg:flex"
+      className="fixed inset-y-0 left-0 z-40 hidden w-[var(--sidebar-w)] flex-col border-r border-border bg-background/95 transition-[width] duration-300 ease-[cubic-bezier(.22,1,.36,1)] lg:flex"
     >
       <div className={cn("flex h-16 shrink-0 items-center gap-2 border-b border-border", collapsed ? "justify-center px-2" : "justify-between px-4")}>
         <Logo compact={collapsed} />
