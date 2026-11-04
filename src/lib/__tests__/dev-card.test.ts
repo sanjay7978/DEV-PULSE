@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import demoReport from "@/demo/demo-report.json";
-import { cardId, devCard, LEGENDARY_PRACTICE_REPOS, practiceRepos, rarityFor } from "@/lib/dev-card";
+import { CARD_WEEKS, cardId, devCard, LEGENDARY_PRACTICE_REPOS, practiceRepos, rarityFor } from "@/lib/dev-card";
 import { analysisResultSchema } from "@/lib/schemas";
 
 const demo = analysisResultSchema.parse(demoReport);
@@ -31,7 +31,11 @@ describe("devCard", () => {
       expect(stat.value).toBe(Math.round((category.score / category.max) * 100));
     }
     expect(card.rarity.tier).toBe(rarityFor(demo.score, practiceRepos(demo)).tier);
-    expect(card.type?.language).toBe("TypeScript");
+    expect(card.types[0]?.language).toBe("TypeScript");
+    expect(card.types.length).toBeLessThanOrEqual(3);
+    expect(card.back.originalRepos).toBe(demo.repoStats.original);
+    expect(card.back.practiceRepos).toBe(practiceRepos(demo));
+    expect(card.calendar?.length).toBe(CARD_WEEKS);
   });
 
   it("only turns code-backed technologies into abilities", () => {
@@ -62,7 +66,8 @@ describe("devCard", () => {
 
   it("still makes a valid card for an empty profile", () => {
     const empty = devCard({ ...demo, activity: null, projects: [], technologies: [], languageShare: {} });
-    expect(empty.type).toBeNull();
+    expect(empty.types).toEqual([]);
+    expect(empty.calendar).toBeNull();
     expect(empty.abilities).toEqual([]);
     expect(empty.signature).toBeNull();
     expect(empty.archetype).toBeTruthy();

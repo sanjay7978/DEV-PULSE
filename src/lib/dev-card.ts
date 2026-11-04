@@ -1,6 +1,7 @@
 import { ROLE_PRESETS, scoreForRole } from "@/engine/roles";
 import type { ScoreCategoryId } from "@/engine/types";
 import { buildConstellation } from "@/lib/constellation";
+import { contributionWeeks, type Level } from "@/lib/contribution-levels";
 import { topProgrammingLanguages } from "@/lib/languages";
 import type { AnalysisResult } from "@/lib/schemas";
 import { wrappedStats } from "@/lib/wrapped";
@@ -26,19 +27,22 @@ export const RARITY_LABELS: Record<RarityTier, string> = {
 export const LEGENDARY_PRACTICE_REPOS = 3;
 
 const STAT_LABELS: Record<ScoreCategoryId, { short: string; label: string }> = {
-  repositoryQuality: { short: "QUA", label: "Repository quality" },
-  projectComplexity: { short: "CPX", label: "Project complexity" },
-  skillDiversity: { short: "DIV", label: "Skill diversity" },
-  activity: { short: "ACT", label: "Activity" },
-  engineeringPractices: { short: "ENG", label: "Engineering practices" },
+  repositoryQuality: { short: "Quality", label: "Repository quality" },
+  projectComplexity: { short: "Complexity", label: "Project complexity" },
+  skillDiversity: { short: "Diversity", label: "Skill diversity" },
+  activity: { short: "Activity", label: "Activity" },
+  engineeringPractices: { short: "Practices", label: "Engineering practices" },
 };
+
+/** Weeks of the calendar shown in the card's contribution strip. */
+export const CARD_WEEKS = 26;
 
 /** A specialised role must beat the general score by this much to be the card's class. */
 const ROLE_MARGIN = 3;
 
 export type CardReport = Pick<
   AnalysisResult,
-  "profile" | "score" | "scoring" | "skillCoverage" | "technologies" | "languageShare" | "projects" | "activity" | "repositories" | "meta"
+  "profile" | "score" | "scoring" | "skillCoverage" | "technologies" | "languageShare" | "projects" | "activity" | "repositories" | "meta" | "repoStats"
 >;
 
 export interface DevCard {
@@ -48,8 +52,8 @@ export interface DevCard {
   score: number;
   scoringVersion: string;
   year: number;
-  /** The top programming language; `color` is the constellation's star colour (1–5) or null. */
-  type: { language: string; color: number | null } | null;
+  /** The top programming languages (up to 3), largest first; `color` is the constellation's star colour index or null. */
+  types: Array<{ language: string; share: number; color: number | null }>;
   role: string;
   archetype: string;
   stats: Array<{ id: ScoreCategoryId; short: string; label: string; value: number }>;
@@ -57,6 +61,16 @@ export interface DevCard {
   signature: { name: string; commits: number; tests: boolean; ci: boolean } | null;
   rarity: { tier: RarityTier; label: string; reason: string };
   cardId: string;
+  /** The last CARD_WEEKS weeks of the calendar as levels 0–4; null when GitHub returned no calendar. */
+  calendar: Level[][] | null;
+  /** For the back of the card. */
+  back: {
+    contributions: number;
+    activeDays: number;
+    longestStreak: number | null;
+    originalRepos: number;
+    practiceRepos: number;
+  };
 }
 
 /** Original repos with both automated tests and CI. */
@@ -92,9 +106,14 @@ export function cardRole(report: Pick<CardReport, "scoring" | "skillCoverage">):
 }
 
 export function devCard(report: CardReport): DevCard {
-  const language = topProgrammingLanguages(report, 1)[0] ?? null;
-  const sky = language ? buildConstellation(report) : null;
-  const color = sky?.languages.find((entry) => entry.name === language)?.color ?? null;
+  const languages = topProgrammingLanguages(report, 3);
+  const sky = languages.length > 0 ? buildConstellation(report) : null;
+  const types = languages.map((language) => ({
+    language,
+    share: Math.round(report.languageShare[language] ?? 0),
+    color: sky?.languages.find((entry) => entry.name === language)?.color ?? null,
+  }));
+  const wrapped = wrappedStats(report);
 
   const abilities = report.technologies
     .filter((technology) => technology.strength === "strong" && technology.category !== "language")
@@ -115,9 +134,9 @@ export function devCard(report: CardReport): DevCard {
     score: report.score,
     scoringVersion: report.scoring.version,
     year: new Date(report.meta.analyzedAt).getUTCFullYear(),
-    type: language ? { language, color } : null,
+    types,
     role: cardRole(report),
-    archetype: wrappedStats(report).archetype.title,
+    archetype: wrapped.archetype.title,
     stats: report.scoring.categories.map((category) => ({
       id: category.id,
       ...STAT_LABELS[category.id],
@@ -127,6 +146,14 @@ export function devCard(report: CardReport): DevCard {
     signature,
     rarity: rarityFor(report.score, practiceRepos(report)),
     cardId: cardId(report.profile.username, report.meta.analyzedAt),
+    calendar: report.activity && report.activity.days.length > 0 ? contributionWeeks(report.activity.days, CARD_WEEKS) : null,
+    back: {
+      contributions: wrapped.total,
+      activeDays: wrapped.activeDays,
+      longestStreak: wrapped.longestStreak?.length ?? null,
+      originalRepos: report.repoStats.original,
+      practiceRepos: practiceRepos(report),
+    },
   };
 }
 
