@@ -67,8 +67,12 @@ test("without a stored report the card page goes to the report", async ({ page }
 
 test("⌘K opens the card on a report", async ({ page }) => {
   await page.goto(`/report/${CACHED_USER}`);
-  await page.keyboard.press("ControlOrMeta+k");
   const palette = page.getByRole("dialog", { name: "Command palette" });
+  // The shortcut only works once the page has hydrated.
+  await expect(async () => {
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(palette).toBeVisible({ timeout: 1_000 });
+  }).toPass();
   await palette.getByLabel("Search commands").fill("dev card");
   await expect(palette.getByRole("option").first()).toContainText("Open the dev card");
   await palette.getByLabel("Search commands").press("Enter");

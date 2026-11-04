@@ -39,10 +39,10 @@ test("a badge shows its tiers, evidence and next step; filters narrow the grid",
   await page.keyboard.press("Escape");
   await expect(detail).toBeHidden();
 
-  // Anything below Gold says what to do next.
-  const notGold = panel.locator('[data-testid="achievement"]:not([data-tier="3"])').first();
+  // Anything below Platinum says what to do next.
+  const notGold = panel.locator('[data-testid="achievement"]:not([data-tier="4"])').first();
   await notGold.click();
-  await expect(page.getByTestId("achievement-next-step")).toContainText(/to reach (Bronze|Silver|Gold)\./);
+  await expect(page.getByTestId("achievement-next-step")).toContainText(/to reach (Bronze|Silver|Gold|Platinum)\./);
   await page.keyboard.press("Escape");
 
   // The Locked filter shows only badges at tier 0.
@@ -53,8 +53,12 @@ test("a badge shows its tiers, evidence and next step; filters narrow the grid",
 
 test("⌘K and the launcher open achievements; the landing tile opens the sample's tab", async ({ page }) => {
   await page.goto(`/report/${CACHED_USER}`);
-  await page.keyboard.press("ControlOrMeta+k");
   const palette = page.getByRole("dialog", { name: "Command palette" });
+  // The shortcut only works once the page has hydrated.
+  await expect(async () => {
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(palette).toBeVisible({ timeout: 1_000 });
+  }).toPass();
   await palette.getByLabel("Search commands").fill("achievements");
   await palette.getByLabel("Search commands").press("Enter");
   await expect(page.getByRole("tab", { name: "Achievements" })).toHaveAttribute("aria-selected", "true");
