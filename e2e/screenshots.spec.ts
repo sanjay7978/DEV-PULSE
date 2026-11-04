@@ -121,6 +121,19 @@ test.describe("public", () => {
     writeFileSync(`${DIR}/wrapped-card.png`, await card.body());
   });
 
+  test("developer card", async ({ page, request }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.goto(`/report/${CACHED_USER}/card`);
+    const reveal = page.getByRole("dialog", { name: `Developer card for @${CACHED_USER}` });
+    await expect(reveal.getByTestId("dev-card").first()).toBeVisible();
+    await settle(page);
+    await page.screenshot({ path: `${DIR}/dev-card.png` });
+
+    const image = await request.get(`/api/card/${CACHED_USER}`);
+    expect(image.ok()).toBe(true);
+    writeFileSync(`${DIR}/dev-card-image.png`, await image.body());
+  });
+
   test("repo x-ray", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await page.goto(`/report/${CACHED_USER}#xray=bakery-ai-agent`);

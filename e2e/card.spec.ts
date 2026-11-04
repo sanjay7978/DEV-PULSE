@@ -1,0 +1,73 @@
+import { expect, type Page, test } from "@playwright/test";
+import { CACHED_USER, UNCACHED_USER } from "./config";
+
+/** The developer trading card: the reveal, the PNG, the share page and the ways in. */
+
+test.use({ reducedMotion: "reduce" });
+
+function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  return errors;
+}
+
+test("the report's card button shows the card with its rarity and a download", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(`/report/${CACHED_USER}`);
+  await page.getByTestId("card-button").click();
+  const reveal = page.getByRole("dialog", { name: `Developer card for @${CACHED_USER}` });
+  await expect(reveal).toBeVisible();
+  // Reduced motion skips the pack and shows the card straight away.
+  const card = reveal.getByTestId("dev-card").first();
+  await expect(card.getByTestId("dev-card-score")).toHaveText(/^\d{1,3}$/);
+  await expect(card.getByTestId("dev-card-rarity")).toHaveText(/Common|Uncommon|Rare|Epic|Legendary/);
+  await expect(reveal.getByTestId("card-rarity-reason")).toContainText(/Score/);
+  await expect(reveal.getByTestId("card-download")).toHaveAttribute("href", `/api/card/${CACHED_USER}`);
+  await page.keyboard.press("Escape");
+  await expect(reveal).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("the card image is a PNG, and only for stored reports", async ({ request }) => {
+  const card = await request.get(`/api/card/${CACHED_USER}`);
+  expect(card.ok()).toBe(true);
+  expect(card.headers()["content-type"]).toContain("image/png");
+
+  const sample = await request.get("/api/card/sample");
+  expect(sample.headers()["content-type"]).toContain("image/png");
+
+  expect((await request.get(`/api/card/${UNCACHED_USER}`)).status()).toBe(404);
+});
+
+test("a card link opens the card and has a preview image", async ({ page, request }) => {
+  await page.goto(`/report/${CACHED_USER}/card`);
+  await expect(page.getByRole("dialog", { name: `Developer card for @${CACHED_USER}` })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("developer card");
+
+  const preview = await request.get(`/report/${CACHED_USER}/card/opengraph-image`);
+  expect(preview.headers()["content-type"]).toContain("image/png");
+});
+
+test("without a stored report the card page goes to the report", async ({ page }) => {
+  await page.goto(`/report/${UNCACHED_USER}/card`);
+  await expect(page).toHaveURL(new RegExp(`/report/${UNCACHED_USER}$`));
+});
+
+test("⌘K opens the card on a report", async ({ page }) => {
+  await page.goto(`/report/${CACHED_USER}`);
+  await page.keyboard.press("ControlOrMeta+k");
+  const palette = page.getByRole("dialog", { name: "Command palette" });
+  await palette.getByLabel("Search commands").fill("dev card");
+  await expect(palette.getByRole("option").first()).toContainText("Open the dev card");
+  await palette.getByLabel("Search commands").press("Enter");
+  await expect(page.getByRole("dialog", { name: `Developer card for @${CACHED_USER}` })).toBeVisible();
+});
+
+test("the landing page's card tile opens the sample card", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("feature-bento").getByRole("button", { name: /Developer card/ }).click();
+  await expect(page.getByRole("dialog", { name: /^Developer card for @/ })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: /^Developer card for @/ }).getByTestId("card-download")).toHaveAttribute("href", "/api/card/sample");
+});
