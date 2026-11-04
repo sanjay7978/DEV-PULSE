@@ -25,6 +25,16 @@ test("the report's card button shows the card with its rarity and a download", a
   await expect(card.getByTestId("dev-card-rarity")).toHaveText(/Common|Uncommon|Rare|Epic|Legendary/);
   await expect(reveal.getByTestId("card-rarity-reason")).toContainText(/Score/);
   await expect(reveal.getByTestId("card-download")).toHaveAttribute("href", `/api/card/${CACHED_USER}`);
+
+  // The card flips over to its stats back with the keyboard, and back again.
+  const flip = reveal.getByRole("button", { name: /Press to flip it over/ });
+  await flip.focus();
+  await page.keyboard.press("Enter");
+  await expect(flip).toHaveAttribute("aria-pressed", "true");
+  await expect(reveal.getByTestId("dev-card-back")).toContainText("Original repos");
+  await page.keyboard.press("Enter");
+  await expect(flip).toHaveAttribute("aria-pressed", "false");
+
   await page.keyboard.press("Escape");
   await expect(reveal).toBeHidden();
   expect(errors).toEqual([]);
