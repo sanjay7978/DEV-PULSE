@@ -32,6 +32,7 @@ Enter a GitHub username and DevPulse produces a recruiter-ready report:
 
 - **A GitHub-native interface, every feature in one place.** Dark by default, styled like the place developers already live: contribution-graph greens, repo-style boxes, a terminal prompt for analyzing a username, and a live contribution grid behind the landing page. Signed in, a sidebar reaches every page (with recent analyses); **All features** (or ⌘K) lists every tool on one sheet; a report has a floating **tools dock** for Wrapped, the mock interview, the three-way match, Repo X-ray, chat, and compare / shortlist for that profile; phones get a bottom tab bar. Motion (sliding tab underline, dock magnification, tilting cards, staged reveals) all switches off under reduced motion.
 - **Developer trading card.** Every profile gets a holographic collectible card: score, the top language as its type, five stats from the score categories, two "abilities" proven in code, a signature project and the developer's own constellation as the art. Rarity is earned (Legendary needs a 90+ score *and* tests with CI in three original repos). Open it from a sealed pack, tilt it to catch the foil, download it as a PNG or share `/report/<username>/card`.
+- **Achievements.** Twenty badges, each Bronze, Silver or Gold, every one earned from evidence in the code (tests, CI, documentation, technologies in manifests, streaks from the calendar, original repos). Forks, tutorials and README keywords never count. The first visit unlocks them one by one; locked badges say exactly what to push next, and each badge links to the repos and code behind it.
 - **One home per developer.** The report opens on an animated hero (the score draws in and counts up, next to three headline numbers: original repos, top language, and active weeks this year) with a sticky tab bar: **Overview · Skills · Projects · Job fit · Resume · Interview · Chat**. Every tool is one click away instead of at the bottom of a long page, and the tab is in the URL (`/report/<username>#projects`), so links open straight to it. **Projects** shows every inspected repo as a card (commits, their share of them, tests, CI), filterable to "mostly their code", "with tests" or "with CI". Printing or "Download PDF" still includes every tab.
 - **Code Constellation.** Every developer's repos as their own living 3D sky, right under the hero, drawn on a canvas with no libraries and no AI.
   - **The stars:** size is commits, color is the main language, glow is how recently the repo was pushed. Tests are a ring, technologies orbit as moons (CI is the bright one), and the biggest repos get telescope diffraction spikes. Tutorials and repos mostly written by others are dashed ghosts, because the score discounts them too.
@@ -103,6 +104,8 @@ Anyone can open the landing page and read a full sample report without signing i
 ## Screenshots
 
 <!-- Regenerate with `npm run build && npm run screenshots` (Playwright, seeded local DB, no network). -->
+
+![The Achievements tab: a level ring at 31 of 60 points and a grid of bronze, silver and gold hexagonal medallions with progress bars](docs/screenshots/achievements.png)
 
 ![A holographic developer card: score 75, Epic rarity, TypeScript type, five stat bars, two abilities and the developer's constellation as the art](docs/screenshots/dev-card.png)
 

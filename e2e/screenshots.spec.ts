@@ -134,6 +134,21 @@ test.describe("public", () => {
     writeFileSync(`${DIR}/dev-card-image.png`, await image.body());
   });
 
+  test("achievements", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.goto(`/report/${CACHED_USER}#achievements`);
+    const panel = page.getByTestId("achievements");
+    await expect(panel.getByTestId("achievement").first()).toBeVisible();
+    await panel.scrollIntoViewIfNeeded();
+    await page.evaluate(() => {
+      const element = document.querySelector('[data-testid="achievements"]');
+      element?.scrollIntoView({ block: "start" });
+      window.scrollBy(0, -150);
+    });
+    await settle(page);
+    await page.screenshot({ path: `${DIR}/achievements.png` });
+  });
+
   test("repo x-ray", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await page.goto(`/report/${CACHED_USER}#xray=bakery-ai-agent`);
