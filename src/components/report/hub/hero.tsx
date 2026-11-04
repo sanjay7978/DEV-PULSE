@@ -13,6 +13,8 @@ import { ScorePanel } from "../score-panel";
 import { ShareButton } from "../share-button";
 import { WrappedButton } from "../../wrapped/wrapped-button";
 import { CardButton } from "../../card/card-button";
+import type { AchievementSummary } from "@/lib/achievements";
+import { Trophy } from "lucide-react";
 import { ActivityBanner } from "./activity-banner";
 
 /** The report's top card: who, the summary, three headline numbers, actions, and the animated score. */
@@ -22,6 +24,7 @@ export function Hero({
   shareable,
   initialRole,
   tools,
+  badges,
 }: {
   result: AnalysisResult;
   Name: "h1" | "h2";
@@ -29,6 +32,8 @@ export function Hero({
   initialRole: RoleId;
   /** Signed-in tools are available (shows "Check a resume"). */
   tools: boolean;
+  /** Achievement points, for the badge chip. */
+  badges: AchievementSummary;
 }) {
   const { profile, repoStats } = result;
   const analyzedAt = new Date(result.meta.analyzedAt);
@@ -94,6 +99,14 @@ export function Hero({
               <span className="ml-auto flex flex-wrap items-center gap-2" data-print-hide>
                 <WrappedButton />
                 <CardButton />
+                <a
+                  href="#achievements"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold transition-colors hover:border-[var(--star-3)]"
+                  data-testid="achievements-chip"
+                >
+                  <Trophy aria-hidden="true" className="size-3.5 text-[var(--star-3)]" />
+                  {badges.unlocked} / {badges.total} badges
+                </a>
                 <PrintButton fileName={`DevPulse report - ${profile.name ?? profile.username}`} />
                 {shareable && <EmbedBadge username={profile.username} />}
                 {shareable && <ShareButton path={`/report/${profile.username.toLowerCase()}`} />}

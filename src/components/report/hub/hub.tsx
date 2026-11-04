@@ -1,7 +1,9 @@
 import { AlertTriangle } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
 import type { RoleId } from "@/engine/roles";
+import { AchievementsTab } from "@/components/achievements/achievements-tab";
 import { CardReveal } from "@/components/card/card-reveal";
+import { achievements, achievementSummary } from "@/lib/achievements";
 import { buildConstellation } from "@/lib/constellation";
 import { devCard } from "@/lib/dev-card";
 import type { AnalysisResult } from "@/types";
@@ -64,10 +66,14 @@ export function Hub({
   // Phones get a taller sky, so stars are big enough to tap.
   const compactConstellation = buildConstellation(result, { width: 520, height: 600 });
 
+  const badges = achievements(result);
+  const badgeSummary = achievementSummary(badges);
+
   const panels: TabPanel[] = [
     { id: "overview", content: <OverviewTab result={result} Section={Section} Sub={Sub} history={history} /> },
     { id: "skills", content: <SkillsTab result={result} Section={Section} Sub={Sub} /> },
     { id: "projects", content: <ProjectsTab result={result} Section={Section} /> },
+    { id: "achievements", content: <AchievementsTab results={badges} summary={badgeSummary} username={username} Heading={Section} /> },
     { id: "job-fit", locked: !interviewQuestions, content: <JobFitTab username={username} Section={Section} {...tools} /> },
     { id: "resume", locked: !interviewQuestions, content: <ResumeTab username={username} {...tools} /> },
     { id: "interview", locked: !interviewQuestions, content: <InterviewTab username={username} report={{ technologies: result.technologies, languageShare: result.languageShare, projects: result.projects, repositories: result.repositories, meta: result.meta, profile: result.profile }} Section={Section} {...tools} /> },
@@ -77,7 +83,7 @@ export function Hub({
   return (
     <ProofProvider report={proofs ? { projects: result.projects, scoring: result.scoring, profile: result.profile } : null}>
     <article aria-labelledby="report-name" className="space-y-6">
-      <Hero result={result} Name={headingLevel} shareable={shareable} initialRole={initialRole} tools={interviewQuestions} />
+      <Hero result={result} Name={headingLevel} shareable={shareable} initialRole={initialRole} tools={interviewQuestions} badges={badgeSummary} />
 
       {constellation.stars.length > 0 && (
         <Reveal>

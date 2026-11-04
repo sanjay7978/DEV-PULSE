@@ -27,7 +27,8 @@ export type FeatureIcon =
   | "skills"
   | "history"
   | "badge"
-  | "card";
+  | "card"
+  | "achievements";
 
 /** What opening a report feature does when a report is on the page. */
 export type ReportAction =
@@ -182,6 +183,16 @@ export const FEATURES: Feature[] = [
     action: { type: "card" },
     description: "A holographic trading card, earned from real code.",
     keywords: "trading card holo collectible rarity share pack",
+    requiresAuth: false,
+  },
+  {
+    kind: "report",
+    id: "achievements",
+    label: "Achievements",
+    icon: "achievements",
+    action: { type: "tab", tab: "achievements" },
+    description: "31 badges, Bronze to Platinum, each earned from real code.",
+    keywords: "badges medals trophies unlock levels gold silver bronze",
     requiresAuth: false,
   },
   {

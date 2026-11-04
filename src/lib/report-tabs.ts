@@ -8,6 +8,7 @@ export const REPORT_TABS = [
   { id: "overview", label: "Overview" },
   { id: "skills", label: "Skills" },
   { id: "projects", label: "Projects" },
+  { id: "achievements", label: "Achievements" },
   { id: "job-fit", label: "Job fit" },
   { id: "resume", label: "Resume" },
   { id: "interview", label: "Interview" },

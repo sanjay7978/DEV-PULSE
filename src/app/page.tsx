@@ -9,6 +9,7 @@ import { LandingSearch } from "@/components/landing-search";
 import { BorderBeam } from "@/components/motion/border-beam";
 import { TiltCard } from "@/components/motion/tilt-card";
 import { StaticDevCard, TIER_COLORS } from "@/components/card/dev-card";
+import { Medallion } from "@/components/achievements/medallion";
 import { WrappedButton } from "@/components/wrapped/wrapped-button";
 import { LandingSky } from "@/components/report/constellation/landing-sky";
 import { Report } from "@/components/report/report";
@@ -20,6 +21,7 @@ import demoReport from "@/demo/demo-report.json";
 import { getSessionUser } from "@/lib/auth";
 import { buildConstellation } from "@/lib/constellation";
 import { devCard } from "@/lib/dev-card";
+import { achievements, achievementSummary } from "@/lib/achievements";
 import { FEATURES } from "@/lib/features";
 import { analysisResultSchema } from "@/lib/schemas";
 import { SCORING_VERSION } from "@/engine";
@@ -34,6 +36,10 @@ const DEMO_SKY = buildConstellation(demo, { width: 600, height: 450 });
 /** The sample developer's trading card, for the feature grid. */
 const DEMO_CARD = devCard(demo);
 const DEMO_CARD_SKY = buildConstellation(demo, { width: 640, height: 360 });
+
+/** The sample's best badges first, for the feature grid. */
+const DEMO_BADGES = [...achievements(demo)].sort((a, b) => b.tier - a.tier || b.progress - a.progress);
+const DEMO_BADGE_SUMMARY = achievementSummary(DEMO_BADGES);
 
 /** Up to 3 code-backed facts from the sample report for the hero's proof card. */
 const PROOFS = demo.projects
@@ -213,7 +219,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
           <div className="mt-10">
             <Bento
               signedIn={signedIn}
-              cardPreview={
+              extras={{
+                card: (
+
                 <span className="flex h-full items-center justify-center gap-6 px-2">
                   <StaticDevCard card={DEMO_CARD} sky={DEMO_CARD_SKY} id="bento-card" className="w-[160px] shrink-0 -rotate-6 transition-transform duration-500 group-hover:-rotate-2 group-hover:scale-[1.04]" />
                   <span className="min-w-0 text-left text-sm text-night-muted">
@@ -227,7 +235,20 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
                     <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-night-border px-3 py-1 text-xs text-night-foreground">Open the pack →</span>
                   </span>
                 </span>
-              }
+                ),
+                achievements: (
+                  <span className="flex h-full flex-col items-center justify-center gap-4 px-2">
+                    <span className="flex flex-wrap items-center justify-center gap-2">
+                      {DEMO_BADGES.slice(0, 6).map((badge) => (
+                        <Medallion key={badge.id} icon={badge.icon} tier={badge.tier} size={56} />
+                      ))}
+                    </span>
+                    <span className="text-sm text-night-muted">
+                      <span className="font-semibold text-night-foreground">{DEMO_BADGE_SUMMARY.level}</span> · {DEMO_BADGE_SUMMARY.points} / {DEMO_BADGE_SUMMARY.maxPoints} points
+                    </span>
+                  </span>
+                ),
+              }}
             />
           </div>
         </div>
