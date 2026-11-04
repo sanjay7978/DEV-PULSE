@@ -86,7 +86,7 @@ function ProgressRing({ value, max }: { value: number; max: number }) {
 function Pips({ tier }: { tier: Tier }) {
   return (
     <span className="flex gap-1" aria-hidden="true">
-      {([1, 2, 3] as const).map((level) => (
+      {([1, 2, 3, 4] as const).map((level) => (
         <span key={level} className="size-1.5 rounded-full" style={{ background: tier >= level ? TIER_HEX[level] : "var(--border-strong)" }} />
       ))}
     </span>
@@ -124,14 +124,14 @@ function BadgeDetail({ result, owner, onClose }: { result: AchievementResult; ow
       </div>
       <div className="space-y-4 border-t border-border px-5 py-4 text-sm">
         <p className="text-muted-foreground">{result.description}</p>
-        <ol className="grid grid-cols-3 gap-2" aria-label="Tiers">
-          {([1, 2, 3] as const).map((level) => (
+        <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Tiers">
+          {([1, 2, 3, 4] as const).map((level) => (
             <li key={level} className={cn("rounded-lg border px-3 py-2", result.tier >= level ? "border-transparent" : "border-dashed border-border")} style={result.tier >= level ? { background: `color-mix(in oklab, ${TIER_HEX[level]} 18%, transparent)` } : undefined}>
               <span className="flex items-center gap-1 text-xs font-semibold" style={{ color: TIER_HEX[level] }}>
                 {result.tier >= level && <Check aria-hidden="true" className="size-3" />}
                 {TIER_NAMES[level]}
               </span>
-              <span className="font-mono text-xs text-muted-foreground">{result.thresholds[level - 1]}</span>
+              <span className="font-mono text-xs text-muted-foreground">{result.thresholds[level - 1].toLocaleString("en-US")}</span>
             </li>
           ))}
         </ol>
@@ -214,8 +214,8 @@ export function AchievementsTab({ results, summary, username, Heading }: { resul
       if (!step) {
         window.clearInterval(timer);
         finish();
-        const golds = steps.filter(([, tier]) => tier === 3).length;
-        toast(`${steps.length} badge${steps.length === 1 ? "" : "s"} unlocked${golds > 0 ? ` · ${golds} Gold` : ""}`);
+        const top = steps.filter(([, tier]) => tier >= 3).length;
+        toast(`${steps.length} badge${steps.length === 1 ? "" : "s"} unlocked${top > 0 ? ` · ${top} Gold or better` : ""}`);
         return;
       }
       const [id, tier] = step;
@@ -255,12 +255,18 @@ export function AchievementsTab({ results, summary, username, Heading }: { resul
             {summary.level}
           </Heading>
           <p className="mt-1 text-sm text-muted-foreground">
-            <span data-testid="achievement-unlocked">{summary.unlocked}</span> of {summary.total} badges unlocked. Every one is earned from code: forks, tutorials and README
-            keywords never count.
+            <span data-testid="achievement-unlocked">{summary.unlocked}</span> of {summary.total} badges unlocked
+            {summary.nextLevel ? (
+              <>
+                {" "}
+                · <span className="font-medium text-foreground">{summary.nextLevel.points - summary.points} points</span> to {summary.nextLevel.title}
+              </>
+            ) : null}
+            . Every one is earned from code: forks, tutorials and README keywords never count, and Platinum is meant to be rare.
           </p>
           <ul className="mt-3 flex flex-wrap gap-3 text-sm" aria-label="Tiers earned">
-            {(["gold", "silver", "bronze"] as const).map((name, index) => {
-              const tier = (3 - index) as Tier;
+            {(["platinum", "gold", "silver", "bronze"] as const).map((name, index) => {
+              const tier = (4 - index) as Tier;
               return (
                 <li key={name} className="inline-flex items-center gap-1.5">
                   <span className="size-3 rotate-45 rounded-[2px]" style={{ background: TIER_HEX[tier] }} aria-hidden="true" />

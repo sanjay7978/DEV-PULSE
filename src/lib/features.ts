@@ -191,7 +191,7 @@ export const FEATURES: Feature[] = [
     label: "Achievements",
     icon: "achievements",
     action: { type: "tab", tab: "achievements" },
-    description: "20 badges, Bronze to Gold, each earned from real code.",
+    description: "31 badges, Bronze to Platinum, each earned from real code.",
     keywords: "badges medals trophies unlock levels gold silver bronze",
     requiresAuth: false,
   },
