@@ -214,13 +214,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
             <Bento
               signedIn={signedIn}
               cardPreview={
-                <span className="flex h-full items-center justify-center gap-3">
-                  <StaticDevCard card={DEMO_CARD} sky={DEMO_CARD_SKY} id="bento-card" className="w-[92px] -rotate-6 transition-transform duration-500 group-hover:-rotate-2 group-hover:scale-105" />
-                  <span className="text-left text-xs text-night-muted">
-                    <span className="block font-semibold" style={{ color: TIER_COLORS[DEMO_CARD.rarity.tier] }}>
+                <span className="flex h-full items-center justify-center gap-6 px-2">
+                  <StaticDevCard card={DEMO_CARD} sky={DEMO_CARD_SKY} id="bento-card" className="w-[160px] shrink-0 -rotate-6 transition-transform duration-500 group-hover:-rotate-2 group-hover:scale-[1.04]" />
+                  <span className="min-w-0 text-left text-sm text-night-muted">
+                    <span className="block text-lg font-semibold" style={{ color: TIER_COLORS[DEMO_CARD.rarity.tier] }}>
                       {DEMO_CARD.rarity.label}
                     </span>
-                    {DEMO_CARD.score}/100 · {DEMO_CARD.role}
+                    <span className="block text-night-foreground">
+                      {DEMO_CARD.score}/100 · {DEMO_CARD.role}
+                    </span>
+                    <span className="mt-1 block">{DEMO_CARD.archetype}</span>
+                    <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-night-border px-3 py-1 text-xs text-night-foreground">Open the pack →</span>
                   </span>
                 </span>
               }

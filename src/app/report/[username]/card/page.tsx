@@ -49,9 +49,9 @@ export default async function CardPage({ params }: { params: Params }) {
   return (
     <>
       <AppShell user={user}>
-        <section className="grid items-center gap-10 lg:grid-cols-[minmax(0,22rem)_1fr]">
-          <div className="mx-auto w-full max-w-[22rem]">
-            <HoloCard card={card} sky={sky} id="card-page" flip={1} />
+        <section className="grid items-center gap-10 lg:grid-cols-[minmax(0,26rem)_1fr]">
+          <div className="mx-auto w-full max-w-[26rem]">
+            <HoloCard card={card} sky={sky} id="card-page" flippable />
           </div>
           <div>
             <p className="font-mono text-xs text-subtle-foreground">{slug} / card</p>

@@ -117,14 +117,14 @@ const PREVIEWS: Record<string, { node: () => React.ReactNode; span: string }> = 
 };
 
 /** Tiles without a preview that still get a wider slot, so the grid ends on a full row. */
-const WIDE = new Set(["job-fit"]);
+const WIDE = new Set<string>();
 
 function Tile({ feature, signedIn, extra }: { feature: Feature; signedIn: boolean; extra?: React.ReactNode }) {
-  const preview = extra ? { node: () => extra, span: "" } : PREVIEWS[feature.id];
+  const preview = extra ? { node: () => extra, span: "sm:col-span-2" } : PREVIEWS[feature.id];
   const locked = feature.requiresAuth && !signedIn;
   const body = (
     <>
-      {preview && <div className="mb-4 h-36 overflow-hidden rounded-lg bg-[var(--night)]/70 p-2">{preview.node()}</div>}
+      {preview && <div className={cn("mb-4 min-h-36 flex-1 overflow-hidden rounded-lg bg-[var(--night)]/70 p-2", extra && "min-h-60")}>{preview.node()}</div>}
       <div className="flex items-start gap-3">
         <FeatureGlyph icon={feature.icon} />
         <div className="min-w-0 flex-1">
