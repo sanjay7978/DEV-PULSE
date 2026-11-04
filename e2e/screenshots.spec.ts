@@ -149,6 +149,21 @@ test.describe("public", () => {
     await page.screenshot({ path: `${DIR}/achievements.png` });
   });
 
+  test("code city", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.goto(`/report/${CACHED_USER}#projects`);
+    const city = page.getByTestId("code-city");
+    await expect(city.locator("[data-building]").first()).toBeVisible();
+    await city.getByTestId("city-night").click();
+    await city.locator("[data-building]").nth(2).focus();
+    await page.evaluate(() => {
+      document.querySelector('[data-testid="code-city"]')?.scrollIntoView({ block: "start" });
+      window.scrollBy(0, -130);
+    });
+    await settle(page);
+    await page.screenshot({ path: `${DIR}/code-city.png` });
+  });
+
   test("repo x-ray", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await page.goto(`/report/${CACHED_USER}#xray=bakery-ai-agent`);
