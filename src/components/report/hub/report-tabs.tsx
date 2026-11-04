@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Boxes, BriefcaseBusiness, FileCheck2, FolderGit2, Lock, type LucideIcon, MessagesSquare, Mic } from "lucide-react";
+import { BookOpen, Boxes, BriefcaseBusiness, FileCheck2, FolderGit2, Lock, type LucideIcon, MessagesSquare, Mic, Trophy } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { REPORT_TABS, type ReportTabId, tabFromHash, urlForTab } from "@/lib/report-tabs";
@@ -10,6 +10,7 @@ const TAB_ICONS: Record<ReportTabId, LucideIcon> = {
   overview: BookOpen,
   skills: Boxes,
   projects: FolderGit2,
+  achievements: Trophy,
   "job-fit": BriefcaseBusiness,
   resume: FileCheck2,
   interview: Mic,

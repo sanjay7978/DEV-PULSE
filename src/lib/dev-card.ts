@@ -1,4 +1,5 @@
 import { ROLE_PRESETS, scoreForRole } from "@/engine/roles";
+import { achievements, achievementSummary } from "@/lib/achievements";
 import type { ScoreCategoryId } from "@/engine/types";
 import { buildConstellation } from "@/lib/constellation";
 import { contributionWeeks, type Level } from "@/lib/contribution-levels";
@@ -70,6 +71,9 @@ export interface DevCard {
     longestStreak: number | null;
     originalRepos: number;
     practiceRepos: number;
+    /** Achievement points out of the maximum. */
+    points: number;
+    maxPoints: number;
   };
 }
 
@@ -103,6 +107,11 @@ export function cardRole(report: Pick<CardReport, "scoring" | "skillCoverage">):
     .map((role) => ({ role, score: scoreForRole(input, role).score }))
     .sort((a, b) => b.score - a.score)[0];
   return best.score >= general + ROLE_MARGIN ? ROLE_PRESETS[best.role].label : "Generalist";
+}
+
+function pointsOf(report: CardReport): { points: number; maxPoints: number } {
+  const { points, maxPoints } = achievementSummary(achievements(report));
+  return { points, maxPoints };
 }
 
 export function devCard(report: CardReport): DevCard {
@@ -153,6 +162,7 @@ export function devCard(report: CardReport): DevCard {
       longestStreak: wrapped.longestStreak?.length ?? null,
       originalRepos: report.repoStats.original,
       practiceRepos: practiceRepos(report),
+      ...pointsOf(report),
     },
   };
 }

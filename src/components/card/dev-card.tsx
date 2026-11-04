@@ -175,6 +175,7 @@ export function DevCardStatsBack({ card }: { card: DevCard }) {
     ["Best streak", card.back.longestStreak ? `${card.back.longestStreak} days` : "—"],
     ["Original repos", String(card.back.originalRepos)],
     ["Repos with tests + CI", String(card.back.practiceRepos)],
+    ["Achievements", `${card.back.points} / ${card.back.maxPoints} pts`],
   ];
   return (
     <div className="dev-card-back" data-testid="dev-card-back">
