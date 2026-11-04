@@ -26,12 +26,14 @@ export type FeatureIcon =
   | "chat"
   | "skills"
   | "history"
-  | "badge";
+  | "badge"
+  | "card";
 
 /** What opening a report feature does when a report is on the page. */
 export type ReportAction =
   | { type: "tab"; tab: ReportTabId }
   | { type: "wrapped" }
+  | { type: "card" }
   | { type: "mock" }
   | { type: "three-way" }
   | { type: "scroll"; target: string; tab?: ReportTabId };
@@ -170,6 +172,16 @@ export const FEATURES: Feature[] = [
     action: { type: "wrapped" },
     description: "The year in code, as a story you can share.",
     keywords: "year recap story share",
+    requiresAuth: false,
+  },
+  {
+    kind: "report",
+    id: "card",
+    label: "Developer card",
+    icon: "card",
+    action: { type: "card" },
+    description: "A holographic trading card, earned from real code.",
+    keywords: "trading card holo collectible rarity share pack",
     requiresAuth: false,
   },
   {

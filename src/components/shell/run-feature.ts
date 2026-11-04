@@ -6,6 +6,7 @@ import type { ReportAction } from "@/lib/features";
 import { OPEN_LAUNCHER_EVENT } from "@/lib/features";
 import { OPEN_THREE_WAY_EVENT } from "@/lib/report-tabs";
 import { prefersReducedMotion } from "@/lib/use-in-view";
+import { openCard } from "@/lib/dev-card";
 import { openWrapped } from "@/lib/wrapped";
 
 /** Whether a report (the hub with its tabs) is on this page. */
@@ -29,6 +30,9 @@ export function runReportAction(action: ReportAction): void {
       break;
     case "wrapped":
       openWrapped();
+      break;
+    case "card":
+      openCard();
       break;
     case "mock":
       // The mock interview is mounted only for signed-in users; otherwise the tab explains why.

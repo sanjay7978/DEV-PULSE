@@ -19,6 +19,7 @@ import {
   ScanSearch,
   ShieldCheck,
   Sparkles,
+  WalletCards,
 } from "lucide-react";
 import type { FeatureIcon } from "@/lib/features";
 
@@ -42,6 +43,7 @@ export const FEATURE_ICONS: Record<FeatureIcon, LucideIcon> = {
   skills: Boxes,
   history: History,
   badge: BadgeCheck,
+  card: WalletCards,
 };
 
 /** One accent per feature, from the star palette, for icon tiles. */
@@ -65,6 +67,7 @@ export const FEATURE_TINTS: Record<FeatureIcon, string> = {
   skills: "var(--star-2)",
   history: "var(--star-other)",
   badge: "var(--star-1)",
+  card: "var(--star-3)",
 };
 
 export function FeatureGlyph({ icon, className = "size-9", iconClassName = "size-4" }: { icon: FeatureIcon; className?: string; iconClassName?: string }) {
