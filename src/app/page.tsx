@@ -10,6 +10,7 @@ import { BorderBeam } from "@/components/motion/border-beam";
 import { TiltCard } from "@/components/motion/tilt-card";
 import { StaticDevCard, TIER_COLORS } from "@/components/card/dev-card";
 import { Medallion } from "@/components/achievements/medallion";
+import { CitySvg } from "@/components/city/city-svg";
 import { WrappedButton } from "@/components/wrapped/wrapped-button";
 import { LandingSky } from "@/components/report/constellation/landing-sky";
 import { Report } from "@/components/report/report";
@@ -22,6 +23,7 @@ import { getSessionUser } from "@/lib/auth";
 import { buildConstellation } from "@/lib/constellation";
 import { devCard } from "@/lib/dev-card";
 import { achievements, achievementSummary } from "@/lib/achievements";
+import { buildCity } from "@/lib/code-city";
 import { FEATURES } from "@/lib/features";
 import { analysisResultSchema } from "@/lib/schemas";
 import { SCORING_VERSION } from "@/engine";
@@ -40,6 +42,7 @@ const DEMO_CARD_SKY = buildConstellation(demo, { width: 640, height: 360 });
 /** The sample's best badges first, for the feature grid. */
 const DEMO_BADGES = [...achievements(demo)].sort((a, b) => b.tier - a.tier || b.progress - a.progress);
 const DEMO_BADGE_SUMMARY = achievementSummary(DEMO_BADGES);
+const DEMO_CITY = buildCity(demo);
 
 /** Up to 3 code-backed facts from the sample report for the hero's proof card. */
 const PROOFS = demo.projects
@@ -236,6 +239,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
                   </span>
                 </span>
                 ),
+                city: <CitySvg city={DEMO_CITY} night id="city-bento" className="h-full w-full" title="The sample developer's Code City at night" />,
                 achievements: (
                   <span className="flex h-full flex-col items-center justify-center gap-4 px-2">
                     <span className="flex flex-wrap items-center justify-center gap-2">

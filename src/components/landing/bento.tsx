@@ -117,7 +117,7 @@ const PREVIEWS: Record<string, { node: () => React.ReactNode; span: string }> = 
 };
 
 /** Tiles without a preview that still get a wider slot, so the grid ends on a full row. */
-const WIDE = new Set<string>(["job-fit", "chat"]);
+const WIDE = new Set<string>();
 
 function Tile({ feature, signedIn, extra }: { feature: Feature; signedIn: boolean; extra?: React.ReactNode }) {
   const preview = extra ? { node: () => extra, span: "sm:col-span-2" } : PREVIEWS[feature.id];
@@ -159,7 +159,7 @@ function Tile({ feature, signedIn, extra }: { feature: Feature; signedIn: boolea
 export function Bento({ signedIn, extras = {} }: { signedIn: boolean; extras?: Partial<Record<string, React.ReactNode>> }) {
   const ref = useRef<HTMLDivElement>(null);
   usePauseOffscreen(ref);
-  const order = ["constellation", "proofs", "card", "achievements", "xray", "wrapped", "three-way", "mock-interview", "job-fit", "chat"];
+  const order = ["constellation", "proofs", "card", "achievements", "city", "xray", "wrapped", "three-way", "mock-interview", "job-fit", "chat"];
   const report = FEATURES.filter((feature) => feature.kind === "report").sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   const pages = FEATURES.filter((feature) => feature.kind === "page" && feature.group === "workspace");
   return (

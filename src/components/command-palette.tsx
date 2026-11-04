@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OPEN_TAB_EVENT } from "@/components/report/hub/report-tabs";
 import { OPEN_LAUNCHER_EVENT } from "@/lib/features";
+import { runReportAction } from "@/components/shell/run-feature";
 import { OPEN_THREE_WAY_EVENT } from "@/lib/report-tabs";
 import { type Command, paletteCommands } from "@/lib/command-palette";
 import { cn } from "@/lib/utils";
@@ -14,7 +15,7 @@ import { openMockInterview } from "@/components/interview/mock-interview";
 
 export const OPEN_PALETTE_EVENT = "devpulse:open-palette";
 
-const ICONS: Record<Command["kind"], typeof Search> = { go: FileText, tab: LayoutPanelTop, analyze: UserSearch, theme: Moon, wrapped: Sparkles, card: WalletCards, mock: Mic, "three-way": Blend, features: LayoutGrid };
+const ICONS: Record<Command["kind"], typeof Search> = { go: FileText, tab: LayoutPanelTop, analyze: UserSearch, theme: Moon, wrapped: Sparkles, card: WalletCards, mock: Mic, "three-way": Blend, features: LayoutGrid, feature: LayoutPanelTop };
 
 function toggleTheme() {
   const next = !document.documentElement.classList.contains("dark");
@@ -99,6 +100,9 @@ export function CommandPalette() {
         break;
       case "features":
         window.dispatchEvent(new Event(OPEN_LAUNCHER_EVENT));
+        break;
+      case "feature":
+        runReportAction(command.action);
         break;
     }
   }

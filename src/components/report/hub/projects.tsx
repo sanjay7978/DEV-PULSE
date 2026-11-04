@@ -3,6 +3,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Reveal } from "@/components/ui/reveal";
 import type { AnalysisResult } from "@/types";
+import { CodeCity } from "@/components/city/code-city";
+import { buildCity } from "@/lib/code-city";
 import { ProjectsGrid } from "./projects-grid";
 import { type HubSectionProps, SectionLabel } from "./shared";
 
@@ -24,6 +26,7 @@ export function ProjectsTab({ result, Section }: Omit<HubSectionProps, "Sub">) {
 
   return (
     <>
+      <CodeCity city={buildCity(result)} owner={result.profile.username} Heading={Section} />
       <Reveal>
         <Card className="p-6 sm:p-8" data-print-avoid-break>
           <SectionLabel as={Section} index="06">

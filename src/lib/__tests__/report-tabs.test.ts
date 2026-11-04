@@ -54,6 +54,12 @@ describe("command palette", () => {
     expect(paletteCommands("practice out loud", { onReport: true, mock: true }).map((command) => command.id)).toContain("mock");
   });
 
+  it("offers report sections like Code City only on a report", () => {
+    expect(ids("code city")).not.toContain("feature-city");
+    expect(ids("code city", true)).toContain("feature-city");
+    expect(ids("skyline", true)).toContain("feature-city");
+  });
+
   it("matches on keywords, every word", () => {
     expect(ids("cv")).toContain("go-/resume-check");
     expect(ids("dark mode")).toContain("theme");

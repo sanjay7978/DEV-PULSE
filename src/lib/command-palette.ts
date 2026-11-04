@@ -1,4 +1,4 @@
-import { pageFeatures } from "@/lib/features";
+import { pageFeatures, type ReportAction, reportFeatures } from "@/lib/features";
 import { REPORT_TABS, type ReportTabId } from "@/lib/report-tabs";
 import { githubUsernameSchema } from "@/lib/schemas";
 
@@ -16,7 +16,8 @@ export type Command =
   | { id: string; kind: "card"; label: string; hint: string }
   | { id: string; kind: "mock"; label: string; hint: string }
   | { id: string; kind: "three-way"; label: string; hint: string }
-  | { id: string; kind: "features"; label: string; hint: string };
+  | { id: string; kind: "features"; label: string; hint: string }
+  | { id: string; kind: "feature"; label: string; hint: string; action: ReportAction };
 
 // The pages come from the feature registry, so ⌘K and the sidebar can't drift.
 const PAGES = pageFeatures().map((feature) => ({ label: feature.paletteLabel ?? feature.label, href: feature.href, keywords: feature.keywords }));
@@ -38,6 +39,14 @@ export function paletteCommands(
     for (const tab of REPORT_TABS) {
       if (!query.trim() || matches(query, tab.label, "tab section", tab.id)) {
         commands.push({ id: `tab-${tab.id}`, kind: "tab", label: `Go to ${tab.label}`, hint: "Report tab", tab: tab.id });
+      }
+    }
+  }
+  // Report sections that aren't tabs of their own (Code City, the constellation, X-ray).
+  if (onReport) {
+    for (const feature of reportFeatures().filter((item) => item.action.type === "scroll")) {
+      if (!query.trim() || matches(query, feature.label, feature.keywords)) {
+        commands.push({ id: `feature-${feature.id}`, kind: "feature", label: `Go to ${feature.label}`, hint: "Report", action: feature.action });
       }
     }
   }

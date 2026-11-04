@@ -28,7 +28,8 @@ export type FeatureIcon =
   | "history"
   | "badge"
   | "card"
-  | "achievements";
+  | "achievements"
+  | "city";
 
 /** What opening a report feature does when a report is on the page. */
 export type ReportAction =
@@ -193,6 +194,16 @@ export const FEATURES: Feature[] = [
     action: { type: "tab", tab: "achievements" },
     description: "31 badges, Bronze to Platinum, each earned from real code.",
     keywords: "badges medals trophies unlock levels gold silver bronze",
+    requiresAuth: false,
+  },
+  {
+    kind: "report",
+    id: "city",
+    label: "Code City",
+    icon: "city",
+    action: { type: "scroll", target: "code-city", tab: "projects" },
+    description: "Your repos as a city: height is commits, lit windows are tests.",
+    keywords: "city buildings isometric 3d skyline map repos night",
     requiresAuth: false,
   },
   {
