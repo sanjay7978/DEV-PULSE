@@ -8,6 +8,7 @@ import { TechMarquee } from "@/components/landing/tech-marquee";
 import { LandingSearch } from "@/components/landing-search";
 import { BorderBeam } from "@/components/motion/border-beam";
 import { TiltCard } from "@/components/motion/tilt-card";
+import { StaticDevCard, TIER_COLORS } from "@/components/card/dev-card";
 import { WrappedButton } from "@/components/wrapped/wrapped-button";
 import { LandingSky } from "@/components/report/constellation/landing-sky";
 import { Report } from "@/components/report/report";
@@ -18,6 +19,7 @@ import { CountUp } from "@/components/ui/count-up";
 import demoReport from "@/demo/demo-report.json";
 import { getSessionUser } from "@/lib/auth";
 import { buildConstellation } from "@/lib/constellation";
+import { devCard } from "@/lib/dev-card";
 import { FEATURES } from "@/lib/features";
 import { analysisResultSchema } from "@/lib/schemas";
 import { SCORING_VERSION } from "@/engine";
@@ -28,6 +30,10 @@ const demo = analysisResultSchema.parse(demoReport);
 
 /** The sample developer's constellation, drawn in the hero card. */
 const DEMO_SKY = buildConstellation(demo, { width: 600, height: 450 });
+
+/** The sample developer's trading card, for the feature grid. */
+const DEMO_CARD = devCard(demo);
+const DEMO_CARD_SKY = buildConstellation(demo, { width: 640, height: 360 });
 
 /** Up to 3 code-backed facts from the sample report for the hero's proof card. */
 const PROOFS = demo.projects
@@ -205,7 +211,24 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
           <SectionIntro eyebrow="Everything in one place" id="features-heading" title={`One profile. ${FEATURE_COUNT} ways to read it.`} body="Every tool works on the same evidence. Try them on the sample report below, no sign-in needed for the public ones." />
           <div className="mt-10">
-            <Bento signedIn={signedIn} />
+            <Bento
+              signedIn={signedIn}
+              cardPreview={
+                <span className="flex h-full items-center justify-center gap-6 px-2">
+                  <StaticDevCard card={DEMO_CARD} sky={DEMO_CARD_SKY} id="bento-card" className="w-[160px] shrink-0 -rotate-6 transition-transform duration-500 group-hover:-rotate-2 group-hover:scale-[1.04]" />
+                  <span className="min-w-0 text-left text-sm text-night-muted">
+                    <span className="block text-lg font-semibold" style={{ color: TIER_COLORS[DEMO_CARD.rarity.tier] }}>
+                      {DEMO_CARD.rarity.label}
+                    </span>
+                    <span className="block text-night-foreground">
+                      {DEMO_CARD.score}/100 · {DEMO_CARD.role}
+                    </span>
+                    <span className="mt-1 block">{DEMO_CARD.archetype}</span>
+                    <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-night-border px-3 py-1 text-xs text-night-foreground">Open the pack →</span>
+                  </span>
+                </span>
+              }
+            />
           </div>
         </div>
       </section>

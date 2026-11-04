@@ -1,7 +1,9 @@
 import { AlertTriangle } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
 import type { RoleId } from "@/engine/roles";
+import { CardReveal } from "@/components/card/card-reveal";
 import { buildConstellation } from "@/lib/constellation";
+import { devCard } from "@/lib/dev-card";
 import type { AnalysisResult } from "@/types";
 import { CodeConstellation } from "../constellation/constellation";
 import { ProofProvider } from "../proof/proof-context";
@@ -112,6 +114,13 @@ export function Hub({
     </article>
       {proofs && <ProofDrawer signedIn={viewerSignedIn} syncHash={shareable} />}
       {proofs && <XrayView username={username} signedIn={viewerSignedIn} syncHash={shareable} />}
+      <CardReveal
+        card={devCard(result)}
+        sky={buildConstellation(result, { width: 640, height: 360 })}
+        id={`card-${username.toLowerCase()}`}
+        imageUrl={shareable ? `/api/card/${username.toLowerCase()}` : "/api/card/sample"}
+        shareUrl={shareable ? `/report/${username.toLowerCase()}/card` : "/#sample"}
+      />
       <WrappedPlayer
         report={{
           profile: result.profile,

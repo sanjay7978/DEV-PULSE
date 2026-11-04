@@ -117,14 +117,14 @@ const PREVIEWS: Record<string, { node: () => React.ReactNode; span: string }> = 
 };
 
 /** Tiles without a preview that still get a wider slot, so the grid ends on a full row. */
-const WIDE = new Set(["job-fit", "chat"]);
+const WIDE = new Set<string>();
 
-function Tile({ feature, signedIn }: { feature: Feature; signedIn: boolean }) {
-  const preview = PREVIEWS[feature.id];
+function Tile({ feature, signedIn, extra }: { feature: Feature; signedIn: boolean; extra?: React.ReactNode }) {
+  const preview = extra ? { node: () => extra, span: "sm:col-span-2" } : PREVIEWS[feature.id];
   const locked = feature.requiresAuth && !signedIn;
   const body = (
     <>
-      {preview && <div className="mb-4 h-36 overflow-hidden rounded-lg bg-[var(--night)]/70 p-2">{preview.node()}</div>}
+      {preview && <div className={cn("mb-4 min-h-36 flex-1 overflow-hidden rounded-lg bg-[var(--night)]/70 p-2", extra && "min-h-60")}>{preview.node()}</div>}
       <div className="flex items-start gap-3">
         <FeatureGlyph icon={feature.icon} />
         <div className="min-w-0 flex-1">
@@ -155,17 +155,18 @@ function Tile({ feature, signedIn }: { feature: Feature; signedIn: boolean }) {
 }
 
 /** Every feature, as a bento grid. Report features open on the sample report below. */
-export function Bento({ signedIn }: { signedIn: boolean }) {
+/** `cardPreview` is the sample developer's card, rendered on the server. */
+export function Bento({ signedIn, cardPreview }: { signedIn: boolean; cardPreview?: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   usePauseOffscreen(ref);
-  const order = ["constellation", "proofs", "xray", "wrapped", "three-way", "mock-interview", "job-fit", "chat"];
+  const order = ["constellation", "proofs", "card", "xray", "wrapped", "three-way", "mock-interview", "job-fit", "chat"];
   const report = FEATURES.filter((feature) => feature.kind === "report").sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   const pages = FEATURES.filter((feature) => feature.kind === "page" && feature.group === "workspace");
   return (
     <div ref={ref} className="space-y-3">
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="feature-bento">
         {report.map((feature) => (
-          <Tile key={feature.id} feature={feature} signedIn={signedIn} />
+          <Tile key={feature.id} feature={feature} signedIn={signedIn} extra={feature.id === "card" ? cardPreview : undefined} />
         ))}
       </ul>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
