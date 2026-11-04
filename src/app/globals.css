@@ -961,6 +961,51 @@ body {
   }
 }
 
+/* ---------- Code City ---------- */
+.city-rise {
+  transform-box: view-box;
+  animation: city-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes city-rise {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+}
+.city-unbuilt {
+  opacity: 0;
+  transform-box: view-box;
+  transform: scaleY(0);
+}
+[data-building] {
+  transition:
+    opacity 0.4s ease,
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-building]:focus-visible {
+  outline: none;
+}
+.city-antenna {
+  animation: city-blink 1.6s steps(2, jump-none) infinite;
+}
+@keyframes city-blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+.city-lit {
+  filter: drop-shadow(0 0 2px rgb(255 216 102 / 0.8));
+}
+.city-turn {
+  animation: city-turn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes city-turn {
+  from {
+    opacity: 0.2;
+    transform: scale(0.97) rotate(-1.5deg);
+  }
+}
+
 /* Thin scrollbars that match the theme. */
 .thin-scroll {
   scrollbar-width: thin;
