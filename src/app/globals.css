@@ -895,6 +895,72 @@ body {
   background: linear-gradient(90deg, #2a3342, #1c2330);
 }
 
+/* ---------- Achievements ---------- */
+.medallion {
+  isolation: isolate;
+}
+.medallion svg {
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.35));
+}
+/* A highlight sweeps across the metal on hover (a transform, clipped to the hexagon). */
+.medallion-shine {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  clip-path: polygon(50% 3%, 92% 27%, 92% 73%, 50% 97%, 8% 73%, 8% 27%);
+  pointer-events: none;
+}
+.medallion-shine::before {
+  content: "";
+  position: absolute;
+  inset: -10% auto -10% 0;
+  width: 40%;
+  transform: translateX(-180%) skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.medallion[data-tier="0"] .medallion-shine {
+  display: none;
+}
+.group:hover .medallion-shine::before,
+.group:focus-visible .medallion-shine::before,
+.medallion[data-popping] .medallion-shine::before {
+  transform: translateX(330%) skewX(-20deg);
+}
+.medallion[data-popping] {
+  animation: badge-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes badge-pop {
+  0% {
+    transform: scale(0.6) rotate(-12deg);
+  }
+  60% {
+    transform: scale(1.18) rotate(4deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+.medallion-burst {
+  position: absolute;
+  inset: -40%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--burst) 0%, transparent 65%);
+  animation: badge-burst 0.8s ease-out both;
+  pointer-events: none;
+}
+@keyframes badge-burst {
+  from {
+    transform: scale(0.3);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
 /* Thin scrollbars that match the theme. */
 .thin-scroll {
   scrollbar-width: thin;
