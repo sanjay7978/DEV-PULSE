@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
-import { SiteFooter, SiteHeader } from "@/components/site-header";
+import { AppShell } from "@/components/shell/app-shell";
 import { CardSummary } from "@/components/wrapped/slides";
 import { WrappedButton } from "@/components/wrapped/wrapped-button";
 import { WrappedPlayer } from "@/components/wrapped/wrapped-player";
@@ -40,14 +40,13 @@ export default async function WrappedPage({ params }: { params: Params }) {
   const { username, report } = await loadReport((await params).username);
   if (!username) notFound();
   if (!report) redirect(`/report/${encodeURIComponent(username.toLowerCase())}`);
-  const signedIn = Boolean(await getSessionUser());
+  const user = await getSessionUser();
   const stats = wrappedStats(report);
   const slug = report.profile.username.toLowerCase();
 
   return (
     <>
-      <SiteHeader signedIn={signedIn} />
-      <main id="main" className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+      <AppShell user={user}>
         <section className="relative mx-auto max-w-xl overflow-hidden rounded-3xl bg-night p-8 text-night-foreground shadow-2xl sm:p-10">
           <div
             aria-hidden="true"
@@ -74,8 +73,7 @@ export default async function WrappedPage({ params }: { params: Params }) {
             </div>
           </div>
         </section>
-      </main>
-      <SiteFooter />
+      </AppShell>
       <WrappedPlayer
         report={{
           profile: report.profile,

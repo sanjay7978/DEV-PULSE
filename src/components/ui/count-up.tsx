@@ -28,7 +28,7 @@ export function CountUp({ value, className, format = (n) => n.toLocaleString("en
     const start = performance.now();
     let frame = 0;
     const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / DURATION_MS);
+      const progress = Math.min(1, Math.max(0, (now - start) / DURATION_MS));
       setShown(Math.round(from + (value - from) * easeOut(progress)));
       if (progress < 1) frame = requestAnimationFrame(tick);
     };

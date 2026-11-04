@@ -1,3 +1,4 @@
+import { pageFeatures } from "@/lib/features";
 import { REPORT_TABS, type ReportTabId } from "@/lib/report-tabs";
 import { githubUsernameSchema } from "@/lib/schemas";
 
@@ -13,17 +14,11 @@ export type Command =
   | { id: string; kind: "theme"; label: string; hint: string }
   | { id: string; kind: "wrapped"; label: string; hint: string }
   | { id: string; kind: "mock"; label: string; hint: string }
-  | { id: string; kind: "three-way"; label: string; hint: string };
+  | { id: string; kind: "three-way"; label: string; hint: string }
+  | { id: string; kind: "features"; label: string; hint: string };
 
-const PAGES: Array<{ label: string; href: string; keywords: string }> = [
-  { label: "Home", href: "/", keywords: "landing sample start" },
-  { label: "Dashboard", href: "/dashboard", keywords: "analyze report search profile" },
-  { label: "Compare profiles", href: "/compare", keywords: "versus side by side two" },
-  { label: "Shortlist", href: "/shortlist", keywords: "rank many candidates csv" },
-  { label: "Resume check", href: "/resume-check", keywords: "cv claims pdf upload lines" },
-  { label: "My roadmaps", href: "/roadmap", keywords: "skill gap plan milestones learn progress" },
-  { label: "Trust: try to fool the engine", href: "/trust", keywords: "how score works methodology ai guardrails evals privacy data" },
-];
+// The pages come from the feature registry, so ⌘K and the sidebar can't drift.
+const PAGES = pageFeatures().map((feature) => ({ label: feature.paletteLabel ?? feature.label, href: feature.href, keywords: feature.keywords }));
 
 const matches = (query: string, ...texts: string[]) => {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -58,6 +53,9 @@ export function paletteCommands(
     if (!query.trim() || matches(query, page.label, page.keywords)) {
       commands.push({ id: `go-${page.href}`, kind: "go", label: page.label, hint: "Page", href: page.href });
     }
+  }
+  if (!query.trim() || matches(query, "all features launcher tools everything menu")) {
+    commands.push({ id: "features", kind: "features", label: "All features", hint: "Launcher" });
   }
   if (!query.trim() || matches(query, "toggle theme dark light mode")) {
     commands.push({ id: "theme", kind: "theme", label: "Toggle dark / light theme", hint: "Appearance" });

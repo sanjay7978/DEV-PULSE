@@ -52,7 +52,7 @@ function count(value: number, p: number) {
 
 function Title({ children, className, style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
   return (
-    <h2 className={cn("font-display leading-[0.95] tracking-tight text-night-foreground", className)} style={style}>
+    <h2 className={cn("font-editorial leading-[0.95] tracking-tight text-night-foreground", className)} style={style}>
       {children}
     </h2>
   );
@@ -237,7 +237,7 @@ function Peak({ stats, p }: SlideProps) {
         className="mt-8 flex items-center gap-4 rounded-2xl border border-night-border bg-night/70 p-4"
         style={{ opacity: Math.min(1, pop), transform: `scale(${0.85 + 0.15 * pop})`, transformOrigin: "left center" }}
       >
-        <span className="font-display text-5xl tabular-nums text-[color:var(--star-4)]">{stats.bestDay.count}</span>
+        <span className="font-editorial text-5xl tabular-nums text-[color:var(--star-4)]">{stats.bestDay.count}</span>
         <span className="text-sm text-night-muted">
           contributions on <span className="font-semibold text-night-foreground">{formatDay(stats.bestDay.date, true)}</span>, your biggest single day.
         </span>
@@ -415,7 +415,7 @@ export function CardSummary({ stats }: { stats: WrappedStats }) {
       {rows.map(([label, value]) => (
         <div key={label}>
           <dt className="font-mono text-[10px] uppercase tracking-[0.18em] text-night-muted">{label}</dt>
-          <dd className="mt-1 truncate font-display text-3xl leading-none text-night-foreground">{value}</dd>
+          <dd className="mt-1 truncate font-editorial text-3xl leading-none text-night-foreground">{value}</dd>
         </div>
       ))}
     </dl>
@@ -433,11 +433,11 @@ function Card({ stats, p, actions }: SlideProps & { actions?: React.ReactNode })
             <p className="font-mono text-xs text-night-muted">{stats.from && stats.to ? formatRange(stats.from, stats.to) : `@${stats.username}`}</p>
           </div>
           <div className="ml-auto text-right">
-            <p className="font-display text-4xl leading-none text-[color:var(--star-1)]">{stats.score}</p>
+            <p className="font-editorial text-4xl leading-none text-[color:var(--star-1)]">{stats.score}</p>
             <p className="font-mono text-[10px] text-night-muted">/ 100</p>
           </div>
         </div>
-        <p className="mt-6 font-display text-[2.4rem] italic leading-none text-[color:var(--star-3)]">{stats.archetype.title}</p>
+        <p className="mt-6 font-editorial text-[2.4rem] italic leading-none text-[color:var(--star-3)]">{stats.archetype.title}</p>
         {stats.from && <Heatmap days={stats.days} from={stats.from} className="mt-5 h-auto w-full" />}
         <div className="mt-6">
           <CardSummary stats={stats} />

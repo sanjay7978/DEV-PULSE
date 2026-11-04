@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Lab } from "@/components/trust/lab";
 import { DataLedger, Evals, Guardrails, ScoreAnatomy, SectionHeading } from "@/components/trust/sections";
-import { SiteFooter, SiteHeader } from "@/components/site-header";
+import { AppShell } from "@/components/shell/app-shell";
 import { CountUp } from "@/components/ui/count-up";
 import demoReport from "@/demo/demo-report.json";
 import { SCORING_VERSION } from "@/engine";
@@ -101,19 +101,23 @@ export default async function TrustPage() {
 
   return (
     <>
-      <SiteHeader signedIn={Boolean(user)} />
-      <main id="main" className="mx-auto w-full max-w-6xl space-y-20 px-4 py-10 sm:px-6 sm:py-14">
+      <AppShell user={user} mainClassName="space-y-20">
         <header>
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-subtle-foreground">Trust</p>
-          <h1 className="mt-2 max-w-4xl font-display text-5xl tracking-tight sm:text-6xl">Don&apos;t trust the score. Try to fool it.</h1>
+          <p className="rise-in inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1 font-mono text-xs text-muted-foreground">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-primary shadow-[0_0_8px_var(--primary)]" />
+            Trust · open methodology
+          </p>
+          <h1 className="rise-in mt-5 max-w-4xl text-balance text-5xl font-semibold tracking-[-0.035em] [animation-delay:80ms] sm:text-6xl">
+            Don&apos;t trust the score. <span className="text-gradient-green">Try to fool it.</span>
+          </h1>
           <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
             DevPulse only counts what code proves: dependencies, config files, workflows, commits. Below is the real scoring engine, running in your browser.
             Give it a fake repository and see what it believes.
           </p>
           <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-5" data-testid="trust-stats">
             {stats.map((stat) => (
-              <li key={stat.label} className="rounded-xl border border-border bg-card p-4">
-                <p className="font-display text-3xl tabular-nums">
+              <li key={stat.label} className="spotlight rounded-xl border border-border bg-card/90 p-4">
+                <p className="text-3xl font-semibold tracking-tight tabular-nums">
                   <CountUp value={stat.value} />
                   {"plus" in stat && stat.plus ? "+" : ""}
                 </p>
@@ -176,8 +180,7 @@ export default async function TrustPage() {
             with the repo you built, or <Link href="/" className="text-primary underline underline-offset-2">analyze a real profile</Link>.
           </p>
         </section>
-      </main>
-      <SiteFooter />
+      </AppShell>
     </>
   );
 }

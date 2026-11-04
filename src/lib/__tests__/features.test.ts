@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { paletteCommands } from "@/lib/command-palette";
+import { FEATURES, isActive, navItems, pageFeatures, reportFeatures } from "@/lib/features";
+import { REPORT_TABS, SIGNED_IN_TABS } from "@/lib/report-tabs";
+
+describe("feature registry", () => {
+  it("has unique ids, and every feature says where it goes", () => {
+    expect(new Set(FEATURES.map((feature) => feature.id)).size).toBe(FEATURES.length);
+    for (const feature of pageFeatures()) expect(feature.href).toMatch(/^\//);
+    for (const feature of reportFeatures()) expect(feature.action.type).toBeTruthy();
+  });
+
+  it("only points report actions at real tabs", () => {
+    const tabs = new Set<string>(REPORT_TABS.map((tab) => tab.id));
+    for (const { action } of reportFeatures()) {
+      if (action.type === "tab") expect(tabs.has(action.tab)).toBe(true);
+      if (action.type === "scroll" && action.tab) expect(tabs.has(action.tab)).toBe(true);
+    }
+  });
+
+  it("marks features on signed-in tabs as needing sign-in", () => {
+    for (const { action, requiresAuth } of reportFeatures()) {
+      if (action.type === "tab" && SIGNED_IN_TABS.includes(action.tab)) expect(requiresAuth).toBe(true);
+    }
+  });
+
+  it("feeds every page to the ⌘K palette", () => {
+    const go = paletteCommands("", { onReport: false }).filter((command) => command.kind === "go");
+    expect(go.map((command) => (command.kind === "go" ? command.href : ""))).toEqual(pageFeatures().map((feature) => feature.href));
+  });
+
+  it("hides signed-in pages from signed-out navigation", () => {
+    expect(navItems("workspace", false)).toEqual([]);
+    expect(navItems("workspace", true).map((item) => item.href)).toEqual(["/dashboard", "/compare", "/shortlist", "/resume-check", "/roadmap"]);
+    expect(navItems("explore", false).map((item) => item.href)).toContain("/trust");
+  });
+
+  it("matches the current page", () => {
+    expect(isActive("/", "/")).toBe(true);
+    expect(isActive("/", "/dashboard")).toBe(false);
+    expect(isActive("/roadmap", "/roadmap/abc")).toBe(true);
+    expect(isActive("/roadmap", "/roadmaps")).toBe(false);
+  });
+});

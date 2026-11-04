@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { RoadmapList } from "@/components/roadmap/roadmap-list";
-import { SiteFooter, SiteHeader } from "@/components/site-header";
+import { AppShell } from "@/components/shell/app-shell";
+import { PageHeader } from "@/components/shell/page-header";
 import { requireSessionUser } from "@/lib/auth";
 import { roadmapSummaries } from "@/services/roadmaps";
 
@@ -12,18 +13,14 @@ export default async function RoadmapsPage() {
 
   return (
     <>
-      <SiteHeader signedIn />
-      <main id="main" className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-subtle-foreground">Roadmaps</p>
-        <h1 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">Close the gap</h1>
-        <p className="mt-3 max-w-2xl text-muted-foreground">
+      <AppShell user={user}>
+        <PageHeader icon="roadmap" path="workspace / roadmaps" title="Close the gap">
           Your plans for the jobs you&apos;re aiming at. Progress comes from your code: push the work, re-check, and milestones turn green.
-        </p>
-        <div className="mt-8">
+        </PageHeader>
+        <div>
           <RoadmapList initial={roadmaps} />
         </div>
-      </main>
-      <SiteFooter />
+      </AppShell>
     </>
   );
 }

@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowRight, Blend, Command as CommandIcon, FileText, LayoutPanelTop, Mic, Moon, Search, Sparkles, UserSearch } from "lucide-react";
+import { ArrowRight, Blend, Command as CommandIcon, FileText, LayoutGrid, LayoutPanelTop, Mic, Moon, Search, Sparkles, UserSearch } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OPEN_TAB_EVENT } from "@/components/report/hub/report-tabs";
+import { OPEN_LAUNCHER_EVENT } from "@/lib/features";
 import { OPEN_THREE_WAY_EVENT } from "@/lib/report-tabs";
 import { type Command, paletteCommands } from "@/lib/command-palette";
 import { cn } from "@/lib/utils";
@@ -12,7 +13,7 @@ import { openMockInterview } from "@/components/interview/mock-interview";
 
 export const OPEN_PALETTE_EVENT = "devpulse:open-palette";
 
-const ICONS: Record<Command["kind"], typeof Search> = { go: FileText, tab: LayoutPanelTop, analyze: UserSearch, theme: Moon, wrapped: Sparkles, mock: Mic, "three-way": Blend };
+const ICONS: Record<Command["kind"], typeof Search> = { go: FileText, tab: LayoutPanelTop, analyze: UserSearch, theme: Moon, wrapped: Sparkles, mock: Mic, "three-way": Blend, features: LayoutGrid };
 
 function toggleTheme() {
   const next = !document.documentElement.classList.contains("dark");
@@ -90,6 +91,9 @@ export function CommandPalette() {
         window.dispatchEvent(new CustomEvent(OPEN_TAB_EVENT, { detail: "job-fit" }));
         window.dispatchEvent(new Event(OPEN_THREE_WAY_EVENT));
         break;
+      case "features":
+        window.dispatchEvent(new Event(OPEN_LAUNCHER_EVENT));
+        break;
     }
   }
 
@@ -105,7 +109,7 @@ export function CommandPalette() {
     <dialog
       ref={dialog}
       aria-label="Command palette"
-      className="m-0 mx-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] rounded-xl border border-border bg-card p-0 text-foreground shadow-2xl backdrop:bg-foreground/30 backdrop:backdrop-blur-sm open:animate-in open:fade-in-0 open:zoom-in-95"
+      className="glass-blur m-0 mx-auto mt-[12vh] w-[min(38rem,calc(100vw-2rem))] rounded-2xl border border-border p-0 text-foreground shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm open:animate-in open:fade-in-0 open:zoom-in-95 open:slide-in-from-top-2"
       onClick={(event) => {
         if (event.target === dialog.current) dialog.current.close();
       }}
@@ -145,7 +149,7 @@ export function CommandPalette() {
               aria-selected={position === index}
               onMouseEnter={() => setIndex(position)}
               onClick={() => run(command)}
-              className={cn("flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm", position === index && "bg-muted")}
+              className={cn("relative flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors", position === index && "bg-accent-soft text-foreground shadow-[inset_2px_0_0_var(--accent)]")}
             >
               <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
               <span className="flex-1">{command.label}</span>
@@ -162,18 +166,22 @@ export function CommandPalette() {
   );
 }
 
-/** The header's search button: opens the palette (and shows the shortcut). */
-export function CommandPaletteButton() {
+/** The search button: opens the palette (and shows the shortcut). `wide` fills the sidebar. */
+export function CommandPaletteButton({ wide = false, compact = false }: { wide?: boolean; compact?: boolean }) {
   return (
     <button
       type="button"
       onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))}
-      className="hidden h-9 items-center gap-2 rounded-md border border-border px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:inline-flex"
+      className={cn(
+        "group inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-background/40 text-sm text-muted-foreground transition-all hover:border-border-strong hover:bg-muted hover:text-foreground",
+        wide ? "w-full px-3" : compact ? "w-9 justify-center" : "px-2.5 sm:px-3",
+      )}
       aria-label="Open command palette"
+      title="Search (⌘K)"
     >
-      <Search aria-hidden="true" className="size-4" />
-      <span>Search</span>
-      <kbd className="rounded border border-border px-1 font-mono text-[10px]">⌘K</kbd>
+      <Search aria-hidden="true" className="size-4 shrink-0" />
+      {!compact && <span className={cn(wide ? "flex-1 text-left" : "hidden sm:inline")}>{wide ? "Search or jump to…" : "Search"}</span>}
+      {!compact && <kbd className="hidden rounded border border-border bg-card px-1.5 font-mono text-[10px] sm:inline">⌘K</kbd>}
     </button>
   );
 }
