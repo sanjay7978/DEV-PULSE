@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUpRight, Lock, X } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "@/components/ui/toast";
@@ -9,6 +9,7 @@ import { type Feature, FEATURES, OPEN_LAUNCHER_EVENT } from "@/lib/features";
 import { cn } from "@/lib/utils";
 import { FeatureGlyph } from "./feature-icons";
 import { reportOnPage, runReportAction } from "./run-feature";
+import { useReducedMotion } from "@/components/motion/use-reduced-motion";
 
 const SECTIONS: Array<{ title: string; hint: string; pick: (feature: Feature) => boolean }> = [
   { title: "Workspace", hint: "Pages", pick: (feature) => feature.kind === "page" && feature.group === "workspace" },

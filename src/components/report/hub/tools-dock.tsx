@@ -1,11 +1,12 @@
 "use client";
 
 import { Blend, GitCompareArrows, WalletCards, LayoutGrid, ListOrdered, type LucideIcon, MessagesSquare, Mic, ScanSearch, Sparkles } from "lucide-react";
-import { AnimatePresence, motion, type MotionValue, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { AnimatePresence, motion, type MotionValue, useMotionValue, useSpring, useTransform } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { openLauncher, runReportAction } from "@/components/shell/run-feature";
 import type { ReportAction } from "@/lib/features";
+import { useReducedMotion } from "@/components/motion/use-reduced-motion";
 
 type DockItem = { id: string; label: string; icon: LucideIcon; tint: string } & ({ action: ReportAction } | { href: string } | { run: () => void });
 
@@ -70,7 +71,7 @@ function DockButton({ item, mouseX, reduced }: { item: DockItem; mouseX: MotionV
  * is on screen.
  */
 export function ToolsDock({ username, signedIn }: { username: string; signedIn: boolean }) {
-  const reduced = useReducedMotion() ?? false;
+  const reduced = useReducedMotion();
   const mouseX = useMotionValue(Infinity);
   const [visible, setVisible] = useState(false);
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { LayoutGrid, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { LayoutGroup, motion, useReducedMotion } from "motion/react";
+import { LayoutGroup, motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { FEATURE_ICONS } from "./feature-icons";
 import { openLauncher } from "./run-feature";
 import type { ShellUser, RecentItem } from "./types";
+import { useReducedMotion } from "@/components/motion/use-reduced-motion";
 
 const SPRING = { type: "spring", stiffness: 500, damping: 38 } as const;
 

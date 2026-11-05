@@ -1,7 +1,8 @@
 "use client";
 
-import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import { cn } from "@/lib/utils";
+import { useReducedMotion } from "@/components/motion/use-reduced-motion";
 
 /** A card that tilts toward the cursor in 3D, with a moving sheen. Flat under reduced motion. */
 export function TiltCard({ className, children, max = 8 }: { className?: string; children: React.ReactNode; max?: number }) {
