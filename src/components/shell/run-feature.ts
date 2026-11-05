@@ -9,6 +9,7 @@ import { prefersReducedMotion } from "@/lib/use-in-view";
 import { openReadmeCards } from "@/components/report/readme-cards";
 import { toast } from "@/components/ui/toast";
 import { openCard } from "@/lib/dev-card";
+import { openSymphony } from "@/lib/symphony";
 import { openWrapped } from "@/lib/wrapped";
 
 /** Whether a report (the hub with its tabs) is on this page. */
@@ -35,6 +36,9 @@ export function runReportAction(action: ReportAction): void {
       break;
     case "card":
       openCard();
+      break;
+    case "symphony":
+      openSymphony();
       break;
     case "readme":
       // README cards need a stored report, so they live on real reports, not the static sample.
