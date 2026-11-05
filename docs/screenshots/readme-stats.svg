@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="495" height="195" viewBox="0 0 495 195" role="img" aria-label="R Sanjay&apos;s DevPulse stats: score 75 of 100, Epic, Builder">
+<title>R Sanjay&apos;s DevPulse stats: score 75 of 100, Epic, Builder</title>
+<style>
+.f{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}.m{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+@keyframes fade{from{opacity:0}}@keyframes rise{from{opacity:0;transform:translateY(6px)}}@keyframes grow{from{transform:scaleX(0)}}
+@keyframes pop{0%{opacity:0;transform:scale(.5)}70%{transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+@keyframes flicker{0%,100%{transform:scale(1,1)}25%{transform:scale(.96,1.05)}50%{transform:scale(1.03,.97)}75%{transform:scale(.98,1.03)}}
+.a-fade{animation:fade .6s ease-out both}.a-rise{animation:rise .6s cubic-bezier(.22,1,.36,1) both}
+.a-grow{transform-box:fill-box;transform-origin:left center;animation:grow .9s cubic-bezier(.22,1,.36,1) both}
+.a-pop{transform-box:fill-box;transform-origin:center;animation:pop .6s cubic-bezier(.34,1.56,.64,1) both}
+.a-flame{transform-box:fill-box;transform-origin:center bottom;animation:flicker 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<rect x="0.5" y="0.5" width="494" height="194" rx="10" fill="#0d1117" stroke="#30363d"/>
+<style>@keyframes ring{from{stroke-dashoffset:289.0}}.a-ring{animation:ring 1.2s cubic-bezier(.22,1,.36,1) both}</style>
+<g class="f">
+<circle cx="88" cy="92" r="46" fill="none" stroke="#21262d" stroke-width="9"/>
+<circle class="a-ring" cx="88" cy="92" r="46" fill="none" stroke="#bc8cff" stroke-width="9" stroke-linecap="round" stroke-dasharray="289.0" stroke-dashoffset="72.3" transform="rotate(-90 88 92)"/>
+<text x="88" y="98" text-anchor="middle" font-size="30" font-weight="700" fill="#e6edf3">75</text>
+<text x="88" y="114" text-anchor="middle" font-size="10" fill="#9198a1">of 100</text>
+<text x="88" y="164" text-anchor="middle" font-size="12" font-weight="700" fill="#bc8cff" letter-spacing="1">EPIC</text>
+<text x="168" y="40" font-size="16" font-weight="600" fill="#e6edf3">R Sanjay&apos;s DevPulse stats</text>
+<text x="168" y="60" font-size="12" fill="#9198a1"><tspan fill="#3fb950" font-weight="600">Builder</tspan> · 32 / 124 achievement points</text>
+<g class="a-rise" style="animation-delay:200ms"><text x="168" y="92" font-size="11" fill="#9198a1">Original repos</text><text x="168" y="112" font-size="18" font-weight="700" fill="#e6edf3">19</text></g>
+<g class="a-rise" style="animation-delay:320ms"><text x="318" y="92" font-size="11" fill="#9198a1">Technologies in code</text><text x="318" y="112" font-size="18" font-weight="700" fill="#e6edf3">11</text></g>
+<g class="a-rise" style="animation-delay:440ms"><text x="168" y="134" font-size="11" fill="#9198a1">Active weeks</text><text x="168" y="154" font-size="18" font-weight="700" fill="#e6edf3">15/52</text></g>
+<g class="a-rise" style="animation-delay:560ms"><text x="318" y="134" font-size="11" fill="#9198a1">Badges unlocked</text><text x="318" y="154" font-size="18" font-weight="700" fill="#e6edf3">19/31</text></g>
+</g>
+<rect x="307" y="174" width="3" height="3" rx="0.6" fill="#196c2e"/><rect x="311" y="174" width="3" height="3" rx="0.6" fill="#56d364"/><rect x="315" y="174" width="3" height="3" rx="0.6" fill="#033a16"/><rect x="307" y="178" width="3" height="3" rx="0.6" fill="#2ea043"/><rect x="311" y="178" width="3" height="3" rx="0.6" fill="#56d364"/><rect x="315" y="178" width="3" height="3" rx="0.6" fill="#196c2e"/><rect x="307" y="182" width="3" height="3" rx="0.6" fill="#033a16"/><rect x="311" y="182" width="3" height="3" rx="0.6" fill="#2ea043"/><rect x="315" y="182" width="3" height="3" rx="0.6" fill="#56d364"/><text x="479" y="183" text-anchor="end" class="f" font-size="10" fill="#9198a1">DevPulse · verified from code</text>
+</svg>

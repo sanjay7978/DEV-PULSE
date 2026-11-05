@@ -149,6 +149,21 @@ test.describe("public", () => {
     await page.screenshot({ path: `${DIR}/achievements.png` });
   });
 
+  test("readme cards", async ({ page, request }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.goto(`/report/${CACHED_USER}`);
+    await page.getByTestId("readme-cards-button").click();
+    const dialog = page.getByRole("dialog", { name: "Show it on your GitHub profile" });
+    await expect.poll(() => dialog.locator("[data-testid=readme-card] img").evaluateAll((items) => items.every((image) => (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
+    await settle(page);
+    await page.screenshot({ path: `${DIR}/readme-cards.png` });
+    // The cards themselves, for the README.
+    for (const kind of ["stats", "streak", "skills", "badges"]) {
+      const svg = await (await request.get(`/api/readme/${CACHED_USER}/${kind}.svg?theme=dark`)).text();
+      writeFileSync(`${DIR}/readme-${kind}.svg`, svg);
+    }
+  });
+
   test("repo x-ray", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await page.goto(`/report/${CACHED_USER}#xray=bakery-ai-agent`);

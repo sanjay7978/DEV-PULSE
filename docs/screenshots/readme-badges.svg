@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="495" height="195" viewBox="0 0 495 195" role="img" aria-label="R Sanjay: 19 of 31 DevPulse badges, Builder">
+<title>R Sanjay: 19 of 31 DevPulse badges, Builder</title>
+<style>
+.f{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}.m{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+@keyframes fade{from{opacity:0}}@keyframes rise{from{opacity:0;transform:translateY(6px)}}@keyframes grow{from{transform:scaleX(0)}}
+@keyframes pop{0%{opacity:0;transform:scale(.5)}70%{transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+@keyframes flicker{0%,100%{transform:scale(1,1)}25%{transform:scale(.96,1.05)}50%{transform:scale(1.03,.97)}75%{transform:scale(.98,1.03)}}
+.a-fade{animation:fade .6s ease-out both}.a-rise{animation:rise .6s cubic-bezier(.22,1,.36,1) both}
+.a-grow{transform-box:fill-box;transform-origin:left center;animation:grow .9s cubic-bezier(.22,1,.36,1) both}
+.a-pop{transform-box:fill-box;transform-origin:center;animation:pop .6s cubic-bezier(.34,1.56,.64,1) both}
+.a-flame{transform-box:fill-box;transform-origin:center bottom;animation:flicker 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<rect x="0.5" y="0.5" width="494" height="194" rx="10" fill="#0d1117" stroke="#30363d"/>
+<defs><linearGradient id="t1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f6c99a"/><stop offset="100%" stop-color="#8a4f1f"/></linearGradient><linearGradient id="t2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#7c8592"/></linearGradient><linearGradient id="t3" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff4b8"/><stop offset="100%" stop-color="#b8860b"/></linearGradient><linearGradient id="t4" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#6f8fb3"/></linearGradient></defs>
+<g class="f">
+<text x="20" y="30" font-size="14" font-weight="600" fill="#e6edf3">Achievements <tspan font-size="11" font-weight="400" fill="#9198a1">· Builder · 32 / 124 pts</tspan></text>
+<g class="a-pop" style="animation-delay:0ms">
+<polygon points="57.9,59.0 81.3,72.5 81.3,99.5 57.9,113.0 34.5,99.5 34.5,72.5" fill="url(#t3)"/>
+<polygon points="57.9,65.0 76.1,75.5 76.1,96.5 57.9,107.0 39.7,96.5 39.7,75.5" fill="none" stroke="#ffffff" stroke-opacity="0.35"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sprout" x="47.916666666666664" y="76" aria-hidden="true"><path d="M7 20h10"></path><path d="M10 20c5.5-2.5.8-6.4 3-10"></path><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"></path><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"></path></svg>
+</g>
+<text x="57.916666666666664" y="134" text-anchor="middle" font-size="10" font-weight="600" fill="#e6edf3">Fresh Builds</text>
+<text x="57.916666666666664" y="148" text-anchor="middle" font-size="9.5" fill="#d29922">Gold</text>
+<g class="a-pop" style="animation-delay:110ms">
+<polygon points="133.8,59.0 157.1,72.5 157.1,99.5 133.8,113.0 110.4,99.5 110.4,72.5" fill="url(#t3)"/>
+<polygon points="133.8,65.0 151.9,75.5 151.9,96.5 133.8,107.0 115.6,96.5 115.6,75.5" fill="none" stroke="#ffffff" stroke-opacity="0.35"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-book-open-text" x="123.75" y="76" aria-hidden="true"><path d="M12 7v14"></path><path d="M16 12h2"></path><path d="M16 8h2"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path><path d="M6 12h2"></path><path d="M6 8h2"></path></svg>
+</g>
+<text x="133.75" y="134" text-anchor="middle" font-size="10" font-weight="600" fill="#e6edf3" textLength="69.83333333333333" lengthAdjust="spacingAndGlyphs">Well Documented</text>
+<text x="133.75" y="148" text-anchor="middle" font-size="9.5" fill="#d29922">Gold</text>
+<g class="a-pop" style="animation-delay:220ms">
+<polygon points="209.6,59.0 233.0,72.5 233.0,99.5 209.6,113.0 186.2,99.5 186.2,72.5" fill="url(#t3)"/>
+<polygon points="209.6,65.0 227.8,75.5 227.8,96.5 209.6,107.0 191.4,96.5 191.4,75.5" fill="none" stroke="#ffffff" stroke-opacity="0.35"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layers" x="199.58333333333331" y="76" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></svg>
+</g>
+<text x="209.58333333333331" y="134" text-anchor="middle" font-size="10" font-weight="600" fill="#e6edf3">Full Stack</text>
+<text x="209.58333333333331" y="148" text-anchor="middle" font-size="9.5" fill="#d29922">Gold</text>
+<g class="a-pop" style="animation-delay:330ms">
+<polygon points="285.4,59.0 308.8,72.5 308.8,99.5 285.4,113.0 262.0,99.5 262.0,72.5" fill="url(#t2)"/>
+<polygon points="285.4,65.0 303.6,75.5 303.6,96.5 285.4,107.0 267.2,96.5 267.2,75.5" fill="none" stroke="#ffffff" stroke-opacity="0.35"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#24324a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-braces" x="275.4166666666667" y="76" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"></path><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"></path></svg>
+</g>
+<text x="285.4166666666667" y="134" text-anchor="middle" font-size="10" font-weight="600" fill="#e6edf3">Type Safe</text>
+<text x="285.4166666666667" y="148" text-anchor="middle" font-size="9.5" fill="#8b949e">Silver</text>
+<g class="a-pop" style="animation-delay:440ms">
+<polygon points="361.3,59.0 384.6,72.5 384.6,99.5 361.3,113.0 337.9,99.5 337.9,72.5" fill="url(#t2)"/>
+<polygon points="361.3,65.0 379.4,75.5 379.4,96.5 361.3,107.0 343.1,96.5 343.1,75.5" fill="none" stroke="#ffffff" stroke-opacity="0.35"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#24324a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-blocks" x="351.25" y="76" aria-hidden="true"><rect width="7" height="7" x="14" y="3" rx="1"></rect><path d="M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3"></path></svg>
+</g>
+<text x="361.25" y="134" text-anchor="middle" font-size="10" font-weight="600" fill="#e6edf3">Architect</text>
+<text x="361.25" y="148" text-anchor="middle" font-size="9.5" fill="#8b949e">Silver</text>
+<g class="a-pop" style="animation-delay:550ms">
+<polygon points="437.1,59.0 460.5,72.5 460.5,99.5 437.1,113.0 413.7,99.5 413.7,72.5" fill="url(#t2)"/>
+<polygon points="437.1,65.0 455.3,75.5 455.3,96.5 437.1,107.0 418.9,96.5 418.9,75.5" fill="none" stroke="#ffffff" stroke-opacity="0.35"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#24324a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-database" x="427.0833333333333" y="76" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5V19A9 3 0 0 0 21 19V5"></path><path d="M3 12A9 3 0 0 0 21 12"></path></svg>
+</g>
+<text x="437.0833333333333" y="134" text-anchor="middle" font-size="10" font-weight="600" fill="#e6edf3">Data Keeper</text>
+<text x="437.0833333333333" y="148" text-anchor="middle" font-size="9.5" fill="#8b949e">Silver</text>
+</g>
+<rect x="307" y="174" width="3" height="3" rx="0.6" fill="#196c2e"/><rect x="311" y="174" width="3" height="3" rx="0.6" fill="#56d364"/><rect x="315" y="174" width="3" height="3" rx="0.6" fill="#033a16"/><rect x="307" y="178" width="3" height="3" rx="0.6" fill="#2ea043"/><rect x="311" y="178" width="3" height="3" rx="0.6" fill="#56d364"/><rect x="315" y="178" width="3" height="3" rx="0.6" fill="#196c2e"/><rect x="307" y="182" width="3" height="3" rx="0.6" fill="#033a16"/><rect x="311" y="182" width="3" height="3" rx="0.6" fill="#2ea043"/><rect x="315" y="182" width="3" height="3" rx="0.6" fill="#56d364"/><text x="479" y="183" text-anchor="end" class="f" font-size="10" fill="#9198a1">DevPulse · verified from code</text>
+</svg>

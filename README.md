@@ -33,6 +33,7 @@ Enter a GitHub username and DevPulse produces a recruiter-ready report:
 - **A GitHub-native interface, every feature in one place.** Dark by default, styled like the place developers already live: contribution-graph greens, repo-style boxes, a terminal prompt for analyzing a username, and a live contribution grid behind the landing page. Signed in, a sidebar reaches every page (with recent analyses); **All features** (or ⌘K) lists every tool on one sheet; a report has a floating **tools dock** for Wrapped, the mock interview, the three-way match, Repo X-ray, chat, and compare / shortlist for that profile; phones get a bottom tab bar. Motion (sliding tab underline, dock magnification, tilting cards, staged reveals) all switches off under reduced motion.
 - **Developer trading card.** Every profile gets a holographic collectible card: score, the top language as its type, five stats from the score categories, two "abilities" proven in code, a signature project and the developer's own constellation as the art. Rarity is earned (Legendary needs a 90+ score *and* tests with CI in three original repos). Open it from a sealed pack, tilt it to catch the foil, download it as a PNG or share `/report/<username>/card`.
 - **Achievements.** 31 badges, each Bronze, Silver, Gold or a rare Platinum, every one earned from evidence in the code (tests, CI, documentation, technologies in manifests, streaks from the calendar, original repos). Forks, tutorials and README keywords never count. The first visit unlocks them one by one; locked badges say exactly what to push next, and each badge links to the repos and code behind it.
+- **README cards.** Animated SVG cards for your own GitHub profile README: Stats (score ring, rarity, level), Streak (flame, longest and current streak, the real calendar), Skills (technologies proven in code, languages) and Achievements (your best medallions). Dark, light or transparent, or "Auto" to follow the reader's GitHub theme; every card links back to your report and updates when it's re-analyzed.
 - **One home per developer.** The report opens on an animated hero (the score draws in and counts up, next to three headline numbers: original repos, top language, and active weeks this year) with a sticky tab bar: **Overview · Skills · Projects · Job fit · Resume · Interview · Chat**. Every tool is one click away instead of at the bottom of a long page, and the tab is in the URL (`/report/<username>#projects`), so links open straight to it. **Projects** shows every inspected repo as a card (commits, their share of them, tests, CI), filterable to "mostly their code", "with tests" or "with CI". Printing or "Download PDF" still includes every tab.
 - **Code Constellation.** Every developer's repos as their own living 3D sky, right under the hero, drawn on a canvas with no libraries and no AI.
   - **The stars:** size is commits, color is the main language, glow is how recently the repo was pushed. Tests are a ring, technologies orbit as moons (CI is the bright one), and the biggest repos get telescope diffraction spikes. Tutorials and repos mostly written by others are dashed ghosts, because the score discounts them too.
@@ -100,6 +101,17 @@ Anyone can open the landing page and read a full sample report without signing i
   The badge reads the stored report only, never starts an analysis, and is edge-cached for an hour.
 
 **UX details:** analysis progress is streamed from the server as real stages (fetching → detecting → scoring → insights), not a fake timer. Light and dark themes with no flash on load. Responsive down to 320 px. Specific states for user not found, organization accounts, rate limits, expired sessions, and profiles with no original repos. Axe (WCAG 2 A/AA + best practices) reports zero violations on the landing, dashboard, and report pages in both themes.
+
+## Show it on your profile
+
+Paste the cards into your `<username>/<username>` README (open **README cards** on your report for ready-made Markdown):
+
+<p>
+  <img src="docs/screenshots/readme-stats.svg" alt="DevPulse stats card" width="49%" />
+  <img src="docs/screenshots/readme-streak.svg" alt="DevPulse streak card" width="49%" />
+  <img src="docs/screenshots/readme-skills.svg" alt="DevPulse skills card" width="49%" />
+  <img src="docs/screenshots/readme-badges.svg" alt="DevPulse achievements card" width="49%" />
+</p>
 
 ## Screenshots
 
