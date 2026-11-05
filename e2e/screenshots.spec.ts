@@ -152,7 +152,8 @@ test.describe("public", () => {
   test("readme cards", async ({ page, request }) => {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await page.goto(`/report/${CACHED_USER}`);
-    await page.getByTestId("readme-cards-button").click();
+    await page.getByTestId("share-menu").click();
+    await page.getByRole("menuitem", { name: /README cards/ }).click();
     const dialog = page.getByRole("dialog", { name: "Show it on your GitHub profile" });
     await expect.poll(() => dialog.locator("[data-testid=readme-card] img").evaluateAll((items) => items.every((image) => (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
     await settle(page);

@@ -82,7 +82,9 @@ test("a profile without a calendar gets the quiet-year story", async ({ page }) 
 
 test("the landing page plays the sample Wrapped, and ⌘K plays it on a report", async ({ page, request }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Watch a sample Wrapped" }).click();
+  const showcase = page.getByTestId("feature-bento");
+  await showcase.getByRole("tab", { name: /Share/ }).click();
+  await showcase.getByRole("button", { name: /DevPulse Wrapped/ }).click();
   const story = page.getByTestId("wrapped");
   await expect(story).toBeVisible();
   for (let step = 0; step < 12; step += 1) {

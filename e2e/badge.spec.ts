@@ -26,7 +26,8 @@ test.describe("README badge", () => {
 
   test("the share page offers an embed snippet", async ({ page }) => {
     await page.goto(`/report/${CACHED_USER}`);
-    await page.getByRole("button", { name: "Embed badge" }).click();
+    await page.getByTestId("share-menu").click();
+    await page.getByRole("menuitem", { name: /Embed badge/ }).click();
     const dialog = page.getByRole("dialog", { name: "Add this score to a README" });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole("img", { name: /DevPulse score badge/ })).toBeVisible();
@@ -35,4 +36,30 @@ test.describe("README badge", () => {
     await dialog.getByRole("button", { name: "Close" }).click();
     await expect(dialog).toBeHidden();
   });
+});
+
+test("the hero's Share menu works from the keyboard", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto(`/report/${CACHED_USER}`);
+  const button = page.getByTestId("share-menu");
+  const menu = page.getByRole("menu", { name: "Share" });
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: /Copy share link/ })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(menu.getByRole("menuitem", { name: /Embed badge/ })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(button).toBeFocused();
+
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("End");
+  await expect(menu.getByRole("menuitem", { name: /README cards/ })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(menu.getByRole("menuitem", { name: /Copy share link/ })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(menu).toBeHidden();
+  await expect(page.getByText("Share link copied")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`/report/${CACHED_USER}$`));
 });

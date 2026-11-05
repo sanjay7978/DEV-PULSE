@@ -53,6 +53,9 @@ test.describe("signed in", () => {
     const errors = collectErrors(page);
     await page.goto(`/report/${CACHED_USER}`);
     const dock = page.getByRole("navigation", { name: "Report tools" });
+    // The dock waits for the tabs, so it never covers the hero.
+    await expect(dock).toBeHidden();
+    await page.getByTestId("report-tabs").scrollIntoViewIfNeeded();
     await expect(dock).toBeVisible();
 
     await dock.getByRole("button", { name: "Three-way match" }).click();
@@ -61,11 +64,10 @@ test.describe("signed in", () => {
     await dock.getByRole("button", { name: "Ask the profile" }).click();
     await expect(page.getByRole("tab", { name: "Chat" })).toHaveAttribute("aria-selected", "true");
 
-    await dock.getByRole("button", { name: "Wrapped" }).click();
-    const story = page.getByRole("dialog", { name: `DevPulse Wrapped for @${CACHED_USER}` });
-    await expect(story).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(story).toBeHidden();
+    // The playful extras live in the Experiences strip, not the dock: nothing appears twice.
+    await expect(dock.getByRole("button", { name: "Wrapped" })).toHaveCount(0);
+    await dock.getByRole("button", { name: "Repo X-ray" }).click();
+    await expect(page.getByRole("tab", { name: "Projects" })).toHaveAttribute("aria-selected", "true");
 
     await dock.getByRole("link", { name: `Compare @${CACHED_USER} with…` }).click();
     await expect(page).toHaveURL(`/compare?a=${CACHED_USER}`);

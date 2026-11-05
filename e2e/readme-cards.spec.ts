@@ -30,7 +30,8 @@ test("unknown users get a placeholder, unknown cards a 404", async ({ request })
 test("the dialog previews every card and copies ready-made Markdown", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(`/report/${CACHED_USER}`);
-  await page.getByTestId("readme-cards-button").click();
+  await page.getByTestId("share-menu").click();
+  await page.getByRole("menuitem", { name: /README cards/ }).click();
   const dialog = page.getByRole("dialog", { name: "Show it on your GitHub profile" });
   await expect(dialog).toBeVisible();
 

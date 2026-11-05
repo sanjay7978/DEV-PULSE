@@ -31,7 +31,7 @@ test("the hero button opens a roast with receipts; another one and flip change i
   await expect(dialog).toBeHidden();
 });
 
-test("⌘K and the tools dock open it", async ({ page }) => {
+test("⌘K and the Experiences strip open it", async ({ page }) => {
   await page.goto(`/report/${CACHED_USER}`);
   const palette = page.getByRole("dialog", { name: "Command palette" });
   await expect(async () => {
@@ -44,7 +44,7 @@ test("⌘K and the tools dock open it", async ({ page }) => {
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
 
-  await page.getByRole("navigation", { name: "Report tools" }).getByRole("button", { name: "Roast or toast" }).click();
+  await page.getByRole("region", { name: "Experiences" }).getByTestId("roast-button").click();
   await expect(dialog).toBeVisible();
 });
 
@@ -76,7 +76,9 @@ test("the share image renders for a stored report and 404s otherwise", async ({ 
 
 test("the landing sample roasts without a share link or proofs", async ({ page }) => {
   await page.goto("/");
-  await page.getByTestId("feature-bento").getByRole("button", { name: /Roast or toast/ }).click();
+  const showcase = page.getByTestId("feature-bento");
+  await showcase.getByRole("tab", { name: /Share/ }).click();
+  await showcase.getByRole("button", { name: /Roast or toast/ }).click();
   const dialog = page.getByRole("dialog", { name: /Roast or toast/ });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByTestId("roast-line")).not.toBeEmpty();
