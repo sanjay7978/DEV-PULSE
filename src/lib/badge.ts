@@ -28,9 +28,10 @@ export interface BadgeInput {
   theme: BadgeTheme;
 }
 
+/** GitHub's own palettes, so badges and README cards sit naturally on a profile. */
 const PALETTE = {
-  light: { background: "#fdfcf9", border: "#d9d5cb", text: "#17191d", muted: "#585c64", track: "#ebe8e1", accent: "#1d6b47", accentText: "#ffffff" },
-  dark: { background: "#15181d", border: "#272c33", text: "#ebeae6", muted: "#a3a7ae", track: "#1d2127", accent: "#79dca6", accentText: "#0e1013" },
+  light: { background: "#ffffff", border: "#d1d9e0", text: "#1f2328", muted: "#59636e", track: "#eff2f5", accent: "#1a7f37", accentText: "#ffffff" },
+  dark: { background: "#0d1117", border: "#30363d", text: "#e6edf3", muted: "#9198a1", track: "#21262d", accent: "#3fb950", accentText: "#0d1117" },
 } as const;
 
 const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
@@ -66,7 +67,7 @@ function flat({ username, score, roleLabel, theme }: BadgeInput): string {
 <title>${escapeXml(title)}</title>
 <clipPath id="r"><rect width="${width}" height="20" rx="3"/></clipPath>
 <g clip-path="url(#r)">
-<rect width="${left}" height="20" fill="#17191d"/>
+<rect width="${left}" height="20" fill="#24292f"/>
 <rect x="${left}" width="${right}" height="20" fill="${valueFill}"/>
 </g>
 <g font-family="${FLAT_FONT}" font-size="11" text-anchor="middle">
