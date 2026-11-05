@@ -1,6 +1,6 @@
 "use client";
 
-import { Blend, Flame, GitCompareArrows, WalletCards, LayoutGrid, ListOrdered, type LucideIcon, MessagesSquare, Mic, Milestone, Music, ScanSearch, Sparkles } from "lucide-react";
+import { Blend, GitCompareArrows, LayoutGrid, ListOrdered, type LucideIcon, MessagesSquare, Mic, ScanSearch } from "lucide-react";
 import { AnimatePresence, motion, type MotionValue, useMotionValue, useSpring, useTransform } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -28,17 +28,17 @@ function DockButton({ item, mouseX, reduced }: { item: DockItem; mouseX: MotionV
   const style = reduced ? { width: BASE, height: BASE } : { width: size, height: size };
   const inner = (
     <>
-      <Icon aria-hidden="true" className="size-[45%]" style={{ color: item.tint }} />
+      <Icon aria-hidden="true" className="size-[45%] text-muted-foreground transition-colors group-hover:text-[var(--tint)] group-focus-visible:text-[var(--tint)]" style={{ "--tint": item.tint } as React.CSSProperties} />
       <span
         role="presentation"
-        className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border border-border bg-card px-2 py-1 text-xs font-medium text-foreground opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+        className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border border-border bg-card px-2 py-1 text-xs font-medium text-foreground opacity-0 shadow-float transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
       >
         {item.label}
       </span>
     </>
   );
   const className =
-    "group relative grid aspect-square place-items-center rounded-xl border border-border bg-card/80 shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] transition-colors hover:border-border-strong hover:bg-card";
+    "group relative grid aspect-square place-items-center rounded-lg border border-transparent transition-colors hover:border-border hover:bg-muted";
 
   if ("href" in item) {
     return (
@@ -66,9 +66,11 @@ function DockButton({ item, mouseX, reduced }: { item: DockItem; mouseX: MotionV
 }
 
 /**
- * A floating dock at the bottom of a report: every report tool one click
- * away, plus compare / shortlist for this profile. It shows while the report
- * is on screen.
+ * A floating dock at the bottom of a report: the analysis tools (X-ray, mock
+ * interview, three-way match, chat, compare, shortlist) one click away. The
+ * playful extras live in the Experiences strip under the hero, not here, so
+ * nothing appears twice. Icons stay neutral until hovered. It shows while the
+ * report is on screen.
  */
 export function ToolsDock({ username, signedIn }: { username: string; signedIn: boolean }) {
   const reduced = useReducedMotion();
@@ -76,22 +78,18 @@ export function ToolsDock({ username, signedIn }: { username: string; signedIn: 
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const report = document.querySelector('[data-testid="report-tabs"]')?.closest("article");
+    // Show once the tabs are in view, so the dock never covers the hero or the Experiences strip.
+    const report = document.querySelector('[data-testid="report-tabs"]');
     if (!report || typeof IntersectionObserver === "undefined") {
       setVisible(true);
       return;
     }
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: "-30% 0px -10% 0px" });
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: "0px 0px -35% 0px" });
     observer.observe(report);
     return () => observer.disconnect();
   }, []);
 
   const items: DockItem[] = [
-    { id: "wrapped", label: "Wrapped", icon: Sparkles, tint: "var(--star-3)", action: { type: "wrapped" } },
-    { id: "symphony", label: "Code symphony", icon: Music, tint: "var(--star-1)", action: { type: "symphony" } },
-    { id: "story", label: "Origin story", icon: Milestone, tint: "var(--contrib-4)", action: { type: "story" } },
-    { id: "roast", label: "Roast or toast", icon: Flame, tint: "var(--star-4)", action: { type: "roast" } },
-    { id: "card", label: "Developer card", icon: WalletCards, tint: "var(--star-3)", action: { type: "card" } },
     { id: "mock", label: "Mock interview", icon: Mic, tint: "var(--star-4)", action: { type: "mock" } },
     { id: "three-way", label: "Three-way match", icon: Blend, tint: "var(--star-5)", action: { type: "three-way" } },
     { id: "xray", label: "Repo X-ray", icon: ScanSearch, tint: "var(--star-2)", action: { type: "scroll", target: "projects-grid", tab: "projects" } },
@@ -102,7 +100,7 @@ export function ToolsDock({ username, signedIn }: { username: string; signedIn: 
           { id: "shortlist", label: "Add to a shortlist", icon: ListOrdered, tint: "var(--star-3)", href: `/shortlist?u=${encodeURIComponent(username)}` },
         ] as DockItem[])
       : []),
-    { id: "all", label: "All features", icon: LayoutGrid, tint: "var(--foreground)", run: openLauncher },
+    { id: "all", label: "All features", icon: LayoutGrid, tint: "var(--primary)", run: openLauncher },
   ];
 
   return (
@@ -118,7 +116,7 @@ export function ToolsDock({ username, signedIn }: { username: string; signedIn: 
           transition={{ type: "spring", stiffness: 300, damping: 30 }}
           onMouseMove={(event) => mouseX.set(event.clientX)}
           onMouseLeave={() => mouseX.set(Infinity)}
-          className="glass fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-1/2 z-30 flex max-w-[calc(100vw-1.5rem)] items-end gap-2 overflow-x-auto rounded-2xl border border-border px-2.5 py-2 [scrollbar-width:none] lg:bottom-5 lg:left-[calc(50%+var(--sidebar-offset,0px))] lg:overflow-visible"
+          className="glass fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-1/2 z-30 flex max-w-[calc(100vw-1.5rem)] items-end gap-1 overflow-x-auto rounded-xl border border-border px-2 py-1.5 [scrollbar-width:none] lg:bottom-5 lg:left-[calc(50%+var(--sidebar-offset,0px))] lg:overflow-visible"
         >
           {items.map((item, index) => (
             <span key={item.id} className="contents">

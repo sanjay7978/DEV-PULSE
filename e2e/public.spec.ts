@@ -5,7 +5,7 @@ test.describe("signed out", () => {
   test("landing page shows the static sample report", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Read a GitHub profile");
-    await expect(page.getByRole("link", { name: /Sign in with Google/ })).toHaveAttribute("href", "/api/auth/login");
+    await expect(page.getByRole("link", { name: /Sign in with Google/ }).first()).toHaveAttribute("href", "/api/auth/login");
 
     const sample = page.locator("#sample");
     await expect(sample.getByRole("meter", { name: "Developer Intelligence Score" })).toBeVisible();

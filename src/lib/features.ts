@@ -315,3 +315,44 @@ export function isActive(href: string, pathname: string): boolean {
 /** Opens a report feature (or a page), as fired by the launcher, the tools dock and the landing bento. */
 export const OPEN_FEATURE_EVENT = "devpulse:open-feature";
 export const OPEN_LAUNCHER_EVENT = "devpulse:open-launcher";
+
+/**
+ * The three ways the landing showcase and the launcher group features, so a
+ * visitor learns one map: read the evidence, show it off, use it to get hired.
+ * Home and Trust are site pages, not tools, so they sit in no section.
+ */
+export type FeatureSection = "understand" | "share" | "hire";
+
+export const FEATURE_SECTIONS: ReadonlyArray<{ id: FeatureSection; label: string; description: string }> = [
+  { id: "understand", label: "Understand", description: "See what the code actually proves, down to the line." },
+  { id: "share", label: "Share", description: "Turn the evidence into something worth posting." },
+  { id: "hire", label: "Get hired", description: "Hold the profile up against a job, a resume or an interview." },
+];
+
+const SECTION_OF: Record<string, FeatureSection> = {
+  dashboard: "understand",
+  constellation: "understand",
+  proofs: "understand",
+  xray: "understand",
+  achievements: "understand",
+  chat: "understand",
+  compare: "understand",
+  wrapped: "share",
+  story: "share",
+  symphony: "share",
+  card: "share",
+  roast: "share",
+  readme: "share",
+  versus: "share",
+  "job-fit": "hire",
+  "three-way": "hire",
+  "mock-interview": "hire",
+  "resume-check": "hire",
+  roadmaps: "hire",
+  shortlist: "hire",
+};
+
+export const sectionOf = (feature: Feature): FeatureSection | null => SECTION_OF[feature.id] ?? null;
+
+/** The features in a section, in registry order. */
+export const featuresInSection = (section: FeatureSection): Feature[] => FEATURES.filter((feature) => sectionOf(feature) === section);

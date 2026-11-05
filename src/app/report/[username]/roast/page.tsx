@@ -53,7 +53,7 @@ export default async function RoastPage({ params, searchParams }: { params: Para
   return (
     <AppShell user={user}>
       <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:py-14">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-subtle-foreground">
+        <p className="text-sm text-subtle-foreground">
           Roast or toast · {n} of {total}
         </p>
         <QuoteCard line={line} username={report.profile.username} className="mt-3">

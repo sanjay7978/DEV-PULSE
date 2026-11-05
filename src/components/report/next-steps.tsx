@@ -21,12 +21,12 @@ export function NextSteps({ actions, owner, headingLevel: Sub }: { actions: Impr
             <div className="min-w-0">
               <Sub className="text-sm font-semibold">
                 {action.title}
-                <span className="ml-2 font-mono text-[10px] font-normal uppercase tracking-wider text-subtle-foreground">{action.category}</span>
+                <span className="ml-2 text-xs text-subtle-foreground">{action.category}</span>
               </Sub>
               <p className="mt-1 text-sm leading-6 text-muted-foreground">{action.detail}</p>
               {action.repos.length > 0 && (
                 <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-subtle-foreground">Start with</span>
+                  <span className="text-xs text-subtle-foreground">Start with</span>
                   {action.repos.map((repo) => (
                     <a
                       key={repo}

@@ -50,7 +50,7 @@ export function ScoreGauge({
       </svg>
       <div className="text-center" aria-hidden="true">
         <CountUp value={clamped} className="block font-display text-6xl leading-none tabular-nums" />
-        <div className="mt-1 font-mono text-[11px] uppercase tracking-widest text-subtle-foreground">of 100</div>
+        <div className="mt-1 text-xs text-subtle-foreground">of 100</div>
       </div>
     </div>
   );

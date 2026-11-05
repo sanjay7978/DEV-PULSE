@@ -43,6 +43,7 @@ test("the hero button and ⌘K lead to the story", async ({ page }) => {
 
 test("the landing bento opens the sample story", async ({ page }) => {
   await page.goto("/");
+  await page.getByTestId("feature-bento").getByRole("tab", { name: /Share/ }).click();
   await page.getByTestId("feature-bento").getByRole("button", { name: /Origin story/ }).click();
   await expect(page).toHaveURL(/\/story\/sample$/);
   await expect(page.getByTestId("story-chapter").first()).toHaveAttribute("data-kind", "origin");

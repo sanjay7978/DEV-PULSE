@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { paletteCommands } from "@/lib/command-palette";
-import { FEATURES, isActive, navItems, pageFeatures, reportFeatures } from "@/lib/features";
+import { FEATURE_SECTIONS, FEATURES, featuresInSection, isActive, navItems, pageFeatures, reportFeatures, sectionOf } from "@/lib/features";
 import { REPORT_TABS, SIGNED_IN_TABS } from "@/lib/report-tabs";
 
 describe("feature registry", () => {
@@ -8,6 +8,15 @@ describe("feature registry", () => {
     expect(new Set(FEATURES.map((feature) => feature.id)).size).toBe(FEATURES.length);
     for (const feature of pageFeatures()) expect(feature.href).toMatch(/^\//);
     for (const feature of reportFeatures()) expect(feature.action.type).toBeTruthy();
+  });
+
+  it("puts every tool in exactly one showcase section, and leaves the site pages out", () => {
+    for (const feature of reportFeatures()) expect(sectionOf(feature)).not.toBeNull();
+    for (const feature of navItems("workspace", true)) expect(sectionOf(feature)).not.toBeNull();
+    for (const feature of navItems("explore", true)) expect(sectionOf(feature)).toBeNull();
+    const all = FEATURE_SECTIONS.flatMap((section) => featuresInSection(section.id).map((feature) => feature.id));
+    expect(new Set(all).size).toBe(all.length);
+    expect(all.length).toBe(FEATURES.filter((feature) => sectionOf(feature)).length);
   });
 
   it("only points report actions at real tabs", () => {

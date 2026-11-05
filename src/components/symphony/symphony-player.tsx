@@ -263,7 +263,7 @@ export function SymphonyPlayer({ report, shareUrl, autoOpen = false }: { report:
       {score && (
         <div className="grid gap-6 bg-card p-5 sm:p-7 md:grid-cols-[1fr_auto]">
           <div>
-            <h3 className="font-mono text-[11px] uppercase tracking-[0.18em] text-subtle-foreground">How your year became music</h3>
+            <h3 className="text-sm font-semibold">How your year became music</h3>
             <dl className="mt-3 space-y-2 text-sm" data-testid="symphony-legend">
               {legend.map((line) => (
                 <div key={line.label} className="grid grid-cols-[5.5rem_1fr] gap-3">

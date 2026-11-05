@@ -6,8 +6,8 @@ import { GUARDRAILS, NEVER_STORED, NO_AI, type RetentionRow, REPO_URL, sourceUrl
 export function SectionHeading({ id, eyebrow, title, children }: { id: string; eyebrow: string; title: string; children?: React.ReactNode }) {
   return (
     <div className="max-w-3xl">
-      <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">{eyebrow}</p>
-      <h2 id={id} className="mt-3 font-display text-3xl sm:text-4xl">
+      <p className="text-sm font-medium text-primary">{eyebrow}</p>
+      <h2 id={id} className="mt-2 font-display text-3xl sm:text-4xl">
         {title}
       </h2>
       {children && <div className="mt-3 text-muted-foreground">{children}</div>}
@@ -56,19 +56,19 @@ export function Guardrails() {
             <h3 className="font-semibold">{guardrail.feature}</h3>
             <dl className="mt-3 space-y-2 text-sm">
               <div>
-                <dt className="font-mono text-[11px] uppercase tracking-wider text-subtle-foreground">The AI</dt>
+                <dt className="text-sm font-semibold">The AI</dt>
                 <dd>{guardrail.does}</dd>
               </div>
               <div>
-                <dt className="font-mono text-[11px] uppercase tracking-wider text-subtle-foreground">Never</dt>
+                <dt className="text-sm font-semibold">Never</dt>
                 <dd>{guardrail.never}</dd>
               </div>
               <div>
-                <dt className="font-mono text-[11px] uppercase tracking-wider text-subtle-foreground">Checked by code</dt>
+                <dt className="text-sm font-semibold">Checked by code</dt>
                 <dd>{guardrail.check}</dd>
               </div>
               <div>
-                <dt className="font-mono text-[11px] uppercase tracking-wider text-subtle-foreground">If the check fails</dt>
+                <dt className="text-sm font-semibold">If the check fails</dt>
                 <dd className="text-muted-foreground">{guardrail.onFail}</dd>
               </div>
             </dl>

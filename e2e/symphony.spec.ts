@@ -64,6 +64,7 @@ test("⌘K and the landing bento open it on the sample", async ({ page }) => {
   await expect(page.getByTestId("symphony-player")).toBeVisible();
 
   await page.goto("/");
+  await page.getByTestId("feature-bento").getByRole("tab", { name: /Share/ }).click();
   await page.getByTestId("feature-bento").getByRole("button", { name: /Code symphony/ }).click();
   await expect(page.getByTestId("symphony-player")).toBeVisible();
 });

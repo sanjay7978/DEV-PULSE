@@ -3,32 +3,18 @@
 import { BadgeCheck, Check, ClipboardCopy, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Segmented } from "@/components/ui/segmented";
 
 type Style = "flat" | "card";
 type Theme = "light" | "dark";
 
-function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (next: T) => void }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-md border border-border bg-card p-0.5 text-xs">
-      {options.map(([id, text]) => (
-        <button
-          key={id}
-          type="button"
-          role="radio"
-          aria-checked={value === id}
-          onClick={() => onChange(id)}
-          className={cn("flex-1 rounded px-3 py-1.5 font-medium", value === id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /** "Embed badge": a live preview and a Markdown snippet for the developer's own README. */
-export function EmbedBadge({ username }: { username: string }) {
+/** Opens the embed badge dialog mounted on this page. */
+export const OPEN_EMBED_BADGE_EVENT = "devpulse:open-embed-badge";
+export const openEmbedBadge = () => window.dispatchEvent(new Event(OPEN_EMBED_BADGE_EVENT));
+
+/** `trigger={false}` renders only the dialog, opened by `openEmbedBadge()` (the hero's Share menu). */
+export function EmbedBadge({ username, trigger = true }: { username: string; trigger?: boolean }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [style, setStyle] = useState<Style>("card");
   const [theme, setTheme] = useState<Theme>("light");
@@ -36,6 +22,11 @@ export function EmbedBadge({ username }: { username: string }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => setOrigin(window.location.origin), []);
+  useEffect(() => {
+    const show = () => dialogRef.current?.showModal();
+    window.addEventListener(OPEN_EMBED_BADGE_EVENT, show);
+    return () => window.removeEventListener(OPEN_EMBED_BADGE_EVENT, show);
+  }, []);
 
   const user = username.toLowerCase();
   const query = new URLSearchParams({ ...(style === "card" ? { style } : {}), ...(theme === "dark" ? { theme } : {}) }).toString();
@@ -54,14 +45,16 @@ export function EmbedBadge({ username }: { username: string }) {
 
   return (
     <>
-      <Button type="button" variant="outline" size="sm" onClick={() => dialogRef.current?.showModal()}>
-        <BadgeCheck aria-hidden="true" className="size-4" />
-        Embed badge
-      </Button>
+      {trigger && (
+        <Button type="button" variant="outline" size="sm" onClick={() => dialogRef.current?.showModal()}>
+          <BadgeCheck aria-hidden="true" className="size-4" />
+          Embed badge
+        </Button>
+      )}
       <dialog
         ref={dialogRef}
         aria-labelledby="embed-badge-title"
-        className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-xl border border-border bg-card p-0 text-foreground shadow-xl backdrop:bg-black/50"
+        className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-xl border border-border bg-card p-0 text-foreground shadow-float backdrop:bg-black/50"
         onClick={(event) => {
           if (event.target === dialogRef.current) dialogRef.current?.close();
         }}

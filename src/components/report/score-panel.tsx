@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { isRoleId, ROLE_IDS, ROLE_PRESETS, type RoleId, scoreForRole } from "@/engine/roles";
 import type { AnalysisResult } from "@/types";
-import { cn } from "@/lib/utils";
+import { Segmented } from "@/components/ui/segmented";
 import { ScoreGauge, scoreBand } from "./score-gauge";
 
 interface ScorePanelProps {
@@ -32,22 +32,8 @@ export function ScorePanel({ result, initialRole = "general", syncUrl = true }: 
 
   return (
     <div className="flex w-full flex-col items-center gap-3">
-      <div role="radiogroup" aria-label="Score for role" className="flex w-full max-w-xs rounded-md border border-border bg-card p-0.5 text-xs" data-print-hide>
-        {ROLE_IDS.map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="radio"
-            aria-checked={role === id}
-            onClick={() => select(id)}
-            className={cn(
-              "flex-1 rounded px-2 py-1.5 font-medium transition-colors",
-              role === id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {ROLE_PRESETS[id].label}
-          </button>
-        ))}
+      <div className="w-full max-w-xs" data-print-hide>
+        <Segmented label="Score for role" value={role} options={ROLE_IDS.map((id) => [id, ROLE_PRESETS[id].label] as const)} onChange={select} />
       </div>
 
       <ScoreGauge score={roleScore.score} />

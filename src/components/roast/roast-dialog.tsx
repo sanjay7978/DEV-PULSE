@@ -145,7 +145,7 @@ export function RoastDialog({ username, lines, shareable }: { username: string; 
 
       <div className="bg-card p-5 sm:px-8">
         <div className="rounded-xl border border-border bg-background/60 p-4" data-testid="roast-receipts">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-subtle-foreground">The receipts</p>
+          <p className="text-sm font-semibold">The receipts</p>
           <p className="mt-1.5 text-sm" data-testid="roast-receipt">
             {line.receipt}
           </p>

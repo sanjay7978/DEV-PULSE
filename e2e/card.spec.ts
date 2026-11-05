@@ -81,6 +81,7 @@ test("⌘K opens the card on a report", async ({ page }) => {
 
 test("the landing page's card tile opens the sample card", async ({ page }) => {
   await page.goto("/");
+  await page.getByTestId("feature-bento").getByRole("tab", { name: /Share/ }).click();
   await page.getByTestId("feature-bento").getByRole("button", { name: /Developer card/ }).click();
   await expect(page.getByRole("dialog", { name: /^Developer card for @/ })).toBeVisible();
   await expect(page.getByRole("dialog", { name: /^Developer card for @/ }).getByTestId("card-download")).toHaveAttribute("href", "/api/card/sample");

@@ -92,7 +92,7 @@ export function LandingSearch({ signedIn }: { signedIn: boolean }) {
           </span>
           <button
             type="submit"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-medium text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.25)] transition-all hover:shadow-[0_0_24px_-4px_var(--primary)] active:scale-95"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98]"
           >
             {signedIn ? "Analyze" : "Open report"} <ArrowRight aria-hidden="true" className="size-4" />
           </button>

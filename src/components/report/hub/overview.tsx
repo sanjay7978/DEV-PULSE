@@ -38,7 +38,7 @@ export function OverviewTab({ result, Section, Sub, history }: HubSectionProps &
                     <div>
                       <p className="text-sm leading-6">{strength.text}</p>
                       <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                        <span className="font-mono text-[10px] uppercase tracking-wider text-subtle-foreground">Evidence</span>
+                        <span className="text-xs text-subtle-foreground">Evidence</span>
                         {strength.repos.map((repo) => (
                           <span key={repo} className="inline-flex items-center gap-0.5">
                             <RepoLink owner={owner} repo={repo} />
@@ -81,7 +81,7 @@ export function OverviewTab({ result, Section, Sub, history }: HubSectionProps &
                 {insights.profileAssessment && <p className="text-sm">{insights.profileAssessment}</p>}
                 {insights.recommendedRoles.length > 0 && (
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-subtle-foreground">Suggested roles</span>
+                    <span className="text-xs text-subtle-foreground">Suggested roles</span>
                     {insights.recommendedRoles.map((role) => (
                       <Badge key={role} variant="outline">
                         {role}
@@ -122,7 +122,7 @@ export function OverviewTab({ result, Section, Sub, history }: HubSectionProps &
               </div>
             )}
             <div>
-              {history && <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.16em] text-subtle-foreground">Next steps to strengthen this profile</p>}
+              {history && <p className="mb-4 text-sm font-semibold">Next steps to strengthen this profile</p>}
               <NextSteps actions={improvementPlan(result)} owner={owner} headingLevel={Sub} />
             </div>
           </div>

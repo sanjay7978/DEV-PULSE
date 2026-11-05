@@ -52,6 +52,9 @@
   --star-other: #9198a1;
   --glass: color-mix(in oklab, var(--card) 72%, transparent);
   --shadow-glow: 0 0 0 1px color-mix(in oklab, var(--border) 60%, transparent), 0 16px 48px -24px rgb(31 35 40 / 0.25);
+  /* Elevation: cards sit on the page (1), popovers and dialogs float above it (2). */
+  --shadow-1: 0 1px 0 rgb(31 35 40 / 0.04), 0 1px 3px rgb(31 35 40 / 0.06);
+  --shadow-2: 0 8px 24px rgb(66 74 83 / 0.16), 0 1px 3px rgb(31 35 40 / 0.08);
 }
 
 .dark {
@@ -87,6 +90,8 @@
   --night-muted: #9198a1;
   --night-border: #262c36;
   --shadow-glow: 0 0 0 1px rgb(240 246 252 / 0.04), 0 24px 64px -32px rgb(0 0 0 / 0.8);
+  --shadow-1: 0 0 0 1px rgb(240 246 252 / 0.02), 0 1px 3px rgb(1 4 9 / 0.4);
+  --shadow-2: 0 0 0 1px rgb(240 246 252 / 0.04), 0 16px 40px rgb(1 4 9 / 0.6);
 }
 
 @theme inline {
@@ -121,6 +126,8 @@
   --color-night-foreground: var(--night-foreground);
   --color-night-muted: var(--night-muted);
   --color-night-border: var(--night-border);
+  --shadow-card: var(--shadow-1);
+  --shadow-float: var(--shadow-2);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -174,14 +181,6 @@ body {
   outline: none;
 }
 
-/* Subtle paper grain grid behind hero sections. */
-.bg-grid {
-  background-image:
-    linear-gradient(to right, color-mix(in oklab, var(--border) 55%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in oklab, var(--border) 55%, transparent) 1px, transparent 1px);
-  background-size: 32px 32px;
-}
-
 /* ---- Motion. Everything here is switched off by the reduced-motion rule below. ---- */
 
 /* The score arc draws in from empty to its value. */
@@ -231,12 +230,11 @@ body {
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(16px);
-    filter: blur(6px);
+    transform: translateY(10px);
   }
 }
 .rise-in {
-  animation: rise-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 [data-reveal="hidden"] {
   opacity: 0;
@@ -407,13 +405,6 @@ body {
   animation-duration: 1.6s;
 }
 
-/* A soft glow behind the landing hero. */
-.hero-glow {
-  background:
-    radial-gradient(60% 50% at 20% 0%, color-mix(in oklab, var(--primary) 18%, transparent), transparent 70%),
-    radial-gradient(40% 40% at 90% 20%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 70%);
-}
-
 /* ---------- GitHub-native surfaces ---------- */
 
 /* Contribution cells pop in, column by column. */
@@ -428,21 +419,6 @@ body {
 }
 
 
-/* Aurora: a faint blue-to-green glow behind the page. */
-.aurora {
-  background:
-    radial-gradient(50% 40% at 15% -5%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 70%),
-    radial-gradient(45% 35% at 85% 0%, color-mix(in oklab, var(--primary) 14%, transparent), transparent 70%),
-    radial-gradient(40% 30% at 50% 100%, color-mix(in oklab, var(--done) 8%, transparent), transparent 70%);
-}
-
-/* A fine dot grid, faded at the edges. */
-.dot-grid {
-  background-image: radial-gradient(color-mix(in oklab, var(--foreground) 14%, transparent) 1px, transparent 1px);
-  background-size: 22px 22px;
-  mask-image: radial-gradient(ellipse at 50% 30%, black 30%, transparent 75%);
-}
-
 /* Glass panels: blur over the canvas, a hairline border and an inner highlight. */
 /*
  * Glass look without the cost: an almost opaque surface and the same
@@ -450,8 +426,8 @@ body {
  * still; blurring over scrolling or animated content re-blurs every frame.
  */
 .glass {
-  background: color-mix(in oklab, var(--card) 92%, transparent);
-  box-shadow: inset 0 1px 0 0 color-mix(in oklab, white 6%, transparent), var(--shadow-glow);
+  background: color-mix(in oklab, var(--card) 94%, transparent);
+  box-shadow: inset 0 1px 0 0 color-mix(in oklab, white 5%, transparent), var(--shadow-2);
 }
 .glass-blur {
   background: var(--glass);
@@ -472,33 +448,7 @@ body {
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 }
 
-/* Cursor spotlight (Spotlight sets --mx/--my). */
-.spotlight {
-  position: relative;
-  isolation: isolate;
-}
-.spotlight::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  z-index: -1;
-  border-radius: inherit;
-  opacity: 0;
-  transition: opacity 0.3s;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--accent) 14%, transparent), transparent 45%);
-  pointer-events: none;
-}
-.spotlight:hover::before {
-  opacity: 1;
-}
-
-/* Gradient text for headlines. */
-.text-gradient {
-  background: linear-gradient(100deg, var(--foreground) 20%, color-mix(in oklab, var(--foreground) 55%, var(--accent)) 60%, var(--primary));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
+/* Gradient text: only the versus arena's "VS" uses it. */
 .text-gradient-green {
   background: linear-gradient(100deg, var(--contrib-4), var(--primary) 40%, var(--accent));
   -webkit-background-clip: text;
@@ -560,50 +510,7 @@ body {
   animation: caret-blink 1.1s steps(1) infinite;
 }
 
-/* Infinite marquee (content is duplicated once). */
-@keyframes marquee {
-  to { transform: translateX(-50%); }
-}
-.marquee {
-  animation: marquee 40s linear infinite;
-}
-.marquee-mask {
-  mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-}
-.marquee-mask:hover .marquee {
-  animation-play-state: paused;
-}
-
-/*
- * A light beam running around a card's border (BorderBeam). The ring is a
- * fixed mask; inside it a conic gradient spins with `rotate`, which the
- * compositor animates without repainting.
- */
-.border-beam {
-  position: relative;
-}
-.beam {
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  overflow: hidden;
-  pointer-events: none;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-}
-.beam-spin {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 300%;
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  background: conic-gradient(transparent 70%, var(--primary), var(--accent), transparent 95%);
-  animation: beam-spin 6s linear infinite;
-  will-change: rotate;
-}
+/* The dev card's Epic/Legendary edge spins with this. */
 @keyframes beam-spin {
   to {
     rotate: 360deg;
@@ -1171,5 +1078,38 @@ body {
 
   main {
     padding-top: 0 !important;
+  }
+}
+
+/* Menus open with a short drop; reduced motion shows them at once. */
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+.menu-in:not([hidden]) {
+  animation: menu-in 0.14s ease-out both;
+  transform-origin: top left;
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-in:not([hidden]) {
+    animation: none;
+  }
+}
+
+/* The showcase preview swaps with a short fade when another row is hovered. */
+@keyframes preview-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+.preview-in {
+  animation: preview-in 0.25s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .preview-in {
+    animation: none;
   }
 }

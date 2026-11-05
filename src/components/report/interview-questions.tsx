@@ -55,11 +55,7 @@ export function InterviewQuestions({ username, owner, headingLevel }: { username
   return (
     <section aria-labelledby="interview-heading">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Heading id="interview-heading" className="flex items-center gap-3 font-mono text-[11px] font-normal uppercase tracking-[0.18em] text-subtle-foreground">
-          <span className="text-primary" aria-hidden="true">
-            09
-          </span>
-          <span className="h-px w-6 bg-border-strong" aria-hidden="true" />
+        <Heading id="interview-heading" className="text-base font-semibold tracking-tight">
           Interview questions
         </Heading>
         {state.status === "done" && (
