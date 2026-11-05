@@ -17,7 +17,7 @@ const INK = "#e6edf3";
 const MUTED = "#9198a1";
 const STARS = ["#56d364", "#58a6ff", "#e3b341", "#ff7b72", "#bc8cff"];
 const OTHER = "#9198a1";
-const TIER: Record<RarityTier, string> = { common: "#9198a1", uncommon: "#56d364", rare: "#58a6ff", epic: "#bc8cff", legendary: "#e3b341" };
+export const TIER_HEX: Record<RarityTier, string> = { common: "#9198a1", uncommon: "#56d364", rare: "#58a6ff", epic: "#bc8cff", legendary: "#e3b341" };
 /** Metallic frame stops per tier (a, b, c), as in globals.css. */
 const FRAME: Record<RarityTier, [string, string, string]> = {
   common: ["#c9d1d9", "#6e7681", "#f0f6fc"],
@@ -76,7 +76,7 @@ export async function avatarDataUrl(url: string, timeoutMs = 3_000): Promise<str
 /** The card itself, drawn at `width` (height is 7/5 of it); sizes scale from 1080. */
 function Card({ card, sky, width, avatar }: { card: DevCard; sky: Constellation; width: number; avatar: string | null }) {
   const u = width / 100;
-  const tier = TIER[card.rarity.tier];
+  const tier = TIER_HEX[card.rarity.tier];
   const [frameA, frameB, frameC] = FRAME[card.rarity.tier];
   const artWidth = width - u * 11.2;
   const artHeight = artWidth / 2.6;
@@ -224,7 +224,7 @@ export function DevCardImage({ card, sky, avatar }: { card: DevCard; sky: Conste
 
 /** The link preview: the card on the left, a caption on the right. */
 export function DevCardPreview({ card, sky, avatar }: { card: DevCard; sky: Constellation; avatar: string | null }) {
-  const tier = TIER[card.rarity.tier];
+  const tier = TIER_HEX[card.rarity.tier];
   return (
     <div style={{ display: "flex", width: "100%", height: "100%", alignItems: "center", padding: 40, backgroundColor: NIGHT, color: INK, fontFamily: "sans-serif" }}>
       <Card card={card} sky={sky} width={390} avatar={avatar} />

@@ -1,14 +1,12 @@
 "use client";
 
 import { ArrowLeftRight, CircleAlert, LoaderCircle } from "lucide-react";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AnalyzeError, requestAnalysis } from "@/lib/analyze-client";
-import { ANALYSIS_STAGES, type AnalysisResult, type AnalysisStage, githubUsernameSchema } from "@/lib/schemas";
+import { ANALYSIS_STAGES, type AnalysisStage } from "@/lib/schemas";
 import { CompareView } from "./compare-view";
-
-type Side = { status: "idle" } | { status: "loading"; stage: AnalysisStage | null } | { status: "error"; message: string } | { status: "done"; result: AnalysisResult };
+import { type Side, useTwoAnalyses } from "./use-two-analyses";
 
 const STAGE_TEXT: Record<AnalysisStage, string> = {
   fetching: "Fetching repositories",
@@ -17,7 +15,7 @@ const STAGE_TEXT: Record<AnalysisStage, string> = {
   insights: "Generating insights",
 };
 
-function SideStatus({ username, side }: { username: string; side: Side }) {
+export function SideStatus({ username, side }: { username: string; side: Side }) {
   if (side.status === "loading") {
     const step = side.stage ? ANALYSIS_STAGES.indexOf(side.stage) + 1 : 0;
     return (
@@ -38,53 +36,20 @@ function SideStatus({ username, side }: { username: string; side: Side }) {
 
 export function Comparer({ initialA = "", initialB = "" }: { initialA?: string; initialB?: string }) {
   const [inputs, setInputs] = useState<[string, string]>([initialA, initialB]);
-  const [names, setNames] = useState<[string, string]>(["", ""]);
-  const [sides, setSides] = useState<[Side, Side]>([{ status: "idle" }, { status: "idle" }]);
-  const [validation, setValidation] = useState<string | null>(null);
+  const { names, sides, validation, run, loading } = useTwoAnalyses();
 
-  const compare = useCallback(async (rawA: string, rawB: string) => {
-    const parsed = [githubUsernameSchema.safeParse(rawA), githubUsernameSchema.safeParse(rawB)];
-    if (!parsed[0].success || !parsed[1].success) {
-      setValidation("Enter two valid GitHub usernames.");
-      return;
-    }
-    const [a, b] = [parsed[0].data, parsed[1].data];
-    if (a.toLowerCase() === b.toLowerCase()) {
-      setValidation("Pick two different developers.");
-      return;
-    }
-    setValidation(null);
-    setNames([a, b]);
-    setSides([{ status: "loading", stage: null }, { status: "loading", stage: null }]);
-    window.history.replaceState(null, "", `/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
-
-    const update = (index: 0 | 1, side: Side) =>
-      setSides((current) => (index === 0 ? [side, current[1]] : [current[0], side]));
-
-    // Both analyses run in parallel; cached profiles return instantly.
-    await Promise.all(
-      ([a, b] as const).map(async (username, index) => {
-        const position = index as 0 | 1;
-        try {
-          const result = await requestAnalysis(username, (stage) => update(position, { status: "loading", stage }));
-          update(position, { status: "done", result });
-        } catch (error) {
-          update(position, { status: "error", message: error instanceof AnalyzeError ? error.message : "Analysis failed." });
-        }
-      }),
-    );
-  }, []);
+  const compare = (a: string, b: string) =>
+    run(a, b, (validA, validB) => window.history.replaceState(null, "", `/compare?a=${encodeURIComponent(validA)}&b=${encodeURIComponent(validB)}`));
 
   useEffect(() => {
     if (initialA && initialB) void compare(initialA, initialB);
-  }, [compare, initialA, initialB]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for the URL's pair.
+  }, [initialA, initialB]);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void compare(inputs[0], inputs[1]);
   }
-
-  const loading = sides.some((side) => side.status === "loading");
 
   return (
     <div className="space-y-8">

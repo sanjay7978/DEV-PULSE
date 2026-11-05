@@ -2,14 +2,17 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { Swords } from "lucide-react";
 import { useState } from "react";
 import { ROLE_IDS, ROLE_PRESETS, type RoleId, scoreForRole } from "@/engine/roles";
 import type { AnalysisResult } from "@/types";
 import { ScoreGauge, scoreBand } from "@/components/report/score-gauge";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { topProgrammingLanguages } from "@/lib/languages";
 import { cn } from "@/lib/utils";
+import { versusPath } from "@/lib/versus";
 
 function strongTech(result: AnalysisResult): Set<string> {
   return new Set(result.technologies.filter((technology) => technology.strength === "strong" && technology.category !== "language").map((technology) => technology.name));
@@ -43,6 +46,7 @@ export function CompareView({ a, b }: { a: AnalysisResult; b: AnalysisResult }) 
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
       <div role="radiogroup" aria-label="Compare for role" className="flex w-full max-w-sm rounded-md border border-border bg-card p-0.5 text-xs">
         {ROLE_IDS.map((id) => (
           <button
@@ -56,6 +60,13 @@ export function CompareView({ a, b }: { a: AnalysisResult; b: AnalysisResult }) 
             {ROLE_PRESETS[id].label}
           </button>
         ))}
+      </div>
+        <Button asChild size="sm" data-testid="battle-button">
+          <Link href={versusPath(a.profile.username, b.profile.username)}>
+            <Swords aria-hidden="true" className="size-4" />
+            Watch them battle
+          </Link>
+        </Button>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
