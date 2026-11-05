@@ -1,27 +1,53 @@
 "use client";
 
-import { ArrowUpRight, Lock } from "lucide-react";
+import { ArrowRight, Lock } from "lucide-react";
 import Link from "next/link";
-import { useRef } from "react";
+import { useId, useRef, useState } from "react";
 import { usePauseOffscreen } from "@/components/motion/use-pause-offscreen";
-import { Spotlight } from "@/components/motion/spotlight";
 import { FeatureGlyph } from "@/components/shell/feature-icons";
 import { runReportAction } from "@/components/shell/run-feature";
-import { type Feature, FEATURES } from "@/lib/features";
+import { type Feature, FEATURE_SECTIONS, type FeatureSection, featuresInSection } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
 /* Tiny live previews: CSS and SVG only, so they show (still) without JS. */
 
 function SkyPreview() {
   const stars = [
-    [30, 40, 3], [80, 22, 2], [130, 60, 4], [190, 30, 2.5], [240, 70, 3.5], [60, 95, 2], [160, 105, 3], [215, 120, 2], [110, 130, 2.5], [270, 30, 2],
+    [30, 40, 3],
+    [80, 22, 2],
+    [130, 60, 4],
+    [190, 30, 2.5],
+    [240, 70, 3.5],
+    [60, 95, 2],
+    [160, 105, 3],
+    [215, 120, 2],
+    [110, 130, 2.5],
+    [270, 30, 2],
   ];
-  const links = [[0, 2], [2, 4], [2, 6], [6, 8], [4, 7], [1, 3]];
+  const links = [
+    [0, 2],
+    [2, 4],
+    [2, 6],
+    [6, 8],
+    [4, 7],
+    [1, 3],
+  ];
   const tints = ["var(--star-1)", "var(--star-2)", "var(--star-5)", "var(--star-3)"];
   return (
     <svg viewBox="0 0 300 150" className="h-full w-full">
       {links.map(([a, b], index) => (
-        <line key={index} x1={stars[a][0]} y1={stars[a][1]} x2={stars[b][0]} y2={stars[b][1]} stroke="var(--star-2)" strokeOpacity="0.35" strokeWidth="1" className="dash-flow" strokeDasharray="4 4" />
+        <line
+          key={index}
+          x1={stars[a][0]}
+          y1={stars[a][1]}
+          x2={stars[b][0]}
+          y2={stars[b][1]}
+          stroke="var(--star-2)"
+          strokeOpacity="0.35"
+          strokeWidth="1"
+          className="dash-flow"
+          strokeDasharray="4 4"
+        />
       ))}
       {stars.map(([x, y, r], index) => (
         <g key={index}>
@@ -66,7 +92,16 @@ function HeatPreview() {
     <div className="grid h-full grid-flow-col grid-rows-[repeat(7,12px)] content-center justify-center gap-[3px]">
       {Array.from({ length: 7 * 16 }, (_, index) => {
         const level = (index * 7919) % 11 < 4 ? 0 : ((index * 31) % 4) + 1;
-        return <span key={index} className="cell-pop size-3 rounded-[2px]" style={{ background: `var(--contrib-${level})`, animationDelay: `${(index % 16) * 40 + Math.floor(index / 16) * 15}ms` }} />;
+        return (
+          <span
+            key={index}
+            className="cell-pop size-3 rounded-[2px]"
+            style={{
+              background: `var(--contrib-${level})`,
+              animationDelay: `${(index % 16) * 40 + Math.floor(index / 16) * 15}ms`,
+            }}
+          />
+        );
       })}
     </div>
   );
@@ -92,8 +127,22 @@ function XrayPreview() {
   ];
   return (
     <svg viewBox="0 0 200 110" className="h-full w-full font-mono">
-      {[[0, 1], [1, 3], [1, 2]].map(([a, b], index) => (
-        <line key={index} x1={boxes[a].x + 40} y1={boxes[a].y + 15} x2={boxes[b].x + 40} y2={boxes[b].y + 15} stroke="var(--star-5)" strokeOpacity="0.6" strokeDasharray="3 3" className="dash-flow" />
+      {[
+        [0, 1],
+        [1, 3],
+        [1, 2],
+      ].map(([a, b], index) => (
+        <line
+          key={index}
+          x1={boxes[a].x + 40}
+          y1={boxes[a].y + 15}
+          x2={boxes[b].x + 40}
+          y2={boxes[b].y + 15}
+          stroke="var(--star-5)"
+          strokeOpacity="0.6"
+          strokeDasharray="3 3"
+          className="dash-flow"
+        />
       ))}
       {boxes.map((box) => (
         <g key={box.label}>
@@ -107,40 +156,43 @@ function XrayPreview() {
   );
 }
 
-const PREVIEWS: Record<string, { node: () => React.ReactNode; span: string }> = {
-  constellation: { node: SkyPreview, span: "sm:col-span-2" },
-  proofs: { node: CodePreview, span: "sm:col-span-2" },
-  "three-way": { node: VennPreview, span: "" },
-  wrapped: { node: HeatPreview, span: "" },
-  "mock-interview": { node: OrbPreview, span: "" },
-  xray: { node: XrayPreview, span: "" },
+const PREVIEWS: Record<string, () => React.ReactNode> = {
+  constellation: SkyPreview,
+  proofs: CodePreview,
+  "three-way": VennPreview,
+  wrapped: HeatPreview,
+  "mock-interview": OrbPreview,
+  xray: XrayPreview,
 };
 
-/** Tiles without a preview that still get a wider slot, so the grid ends on a full row. */
-const WIDE = new Set<string>();
+/** The feature each section opens on: the one with the strongest picture. */
+const LEAD: Record<FeatureSection, string> = {
+  understand: "proofs",
+  share: "card",
+  hire: "three-way",
+};
 
-function Tile({ feature, signedIn, extra }: { feature: Feature; signedIn: boolean; extra?: React.ReactNode }) {
-  const preview = extra ? { node: () => extra, span: "sm:col-span-2" } : PREVIEWS[feature.id];
+function Row({ feature, signedIn, active, onPreview }: { feature: Feature; signedIn: boolean; active: boolean; onPreview: () => void }) {
   const locked = feature.requiresAuth && !signedIn;
   const body = (
     <>
-      {preview && <div className={cn("mb-4 min-h-36 flex-1 overflow-hidden rounded-lg bg-[var(--night)]/70 p-2", extra && "min-h-60")}>{preview.node()}</div>}
-      <div className="flex items-start gap-3">
-        <FeatureGlyph icon={feature.icon} />
-        <div className="min-w-0 flex-1">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-            {feature.label}
-            {locked && <Lock aria-label="Sign in to use" className="size-3 text-subtle-foreground" />}
-          </h3>
-          <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">{feature.description}</p>
-        </div>
-        <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-subtle-foreground transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />
-      </div>
+      <FeatureGlyph icon={feature.icon} />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5 text-sm font-semibold">
+          {feature.label}
+          {locked && <Lock aria-label="Sign in to use" className="size-3 text-subtle-foreground" />}
+        </span>
+        <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{feature.description}</span>
+      </span>
+      <ArrowRight
+        aria-hidden="true"
+        className={cn("mt-1 size-4 shrink-0 text-subtle-foreground transition-[transform,color]", active && "translate-x-0.5 text-foreground")}
+      />
     </>
   );
-  const className = "group flex h-full w-full flex-col rounded-2xl border border-border bg-card/90 p-4 text-left transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-border-strong";
+  const className = cn("flex w-full items-start gap-3 rounded-lg px-3 py-3 text-left transition-colors", active ? "bg-muted" : "hover:bg-muted/60");
   return (
-    <Spotlight as="li" className={cn("rounded-2xl", preview?.span, WIDE.has(feature.id) && "sm:col-span-1 lg:col-span-2")}>
+    <li onPointerEnter={onPreview} onFocus={onPreview}>
       {feature.kind === "page" ? (
         <Link href={locked ? "/api/auth/login" : feature.href} className={className}>
           {body}
@@ -150,30 +202,123 @@ function Tile({ feature, signedIn, extra }: { feature: Feature; signedIn: boolea
           {body}
         </button>
       )}
-    </Spotlight>
+    </li>
   );
 }
 
-/** Every feature, as a bento grid. Report features open on the sample report below. */
-/** `extras` are wide previews rendered on the server (the sample's card and medallions), by feature id. */
-export function Bento({ signedIn, extras = {} }: { signedIn: boolean; extras?: Partial<Record<string, React.ReactNode>> }) {
+function Panel({
+  section,
+  signedIn,
+  extras,
+  hidden,
+  labelledBy,
+  id,
+}: {
+  section: FeatureSection;
+  signedIn: boolean;
+  extras: Partial<Record<string, React.ReactNode>>;
+  hidden: boolean;
+  labelledBy: string;
+  id: string;
+}) {
+  // Report tools first (they open on the sample below), then the pages.
+  const features = [...featuresInSection(section)].sort((a, b) => Number(a.kind === "page") - Number(b.kind === "page"));
+  const [preview, setPreview] = useState(LEAD[section]);
+  const node = extras[preview] ?? PREVIEWS[preview]?.() ?? extras[LEAD[section]] ?? PREVIEWS[LEAD[section]]?.();
+  const label = features.find((feature) => feature.id === preview)?.label;
+  return (
+    <div role="tabpanel" id={id} aria-labelledby={labelledBy} hidden={hidden} className="grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:gap-10">
+      <div
+        aria-hidden="true"
+        className="relative flex min-h-64 items-center justify-center overflow-hidden rounded-xl border border-night-border bg-night p-4 text-night-foreground sm:min-h-80 lg:sticky lg:top-24 lg:self-start"
+      >
+        <div key={preview} className="preview-in flex h-56 w-full items-center justify-center sm:h-72 [&>pre]:h-auto [&>pre]:w-full [&>pre]:max-w-md [&>pre]:text-[13px] [&>pre]:leading-6">
+          {node}
+        </div>
+        {label && <span className="absolute bottom-3 left-4 font-mono text-xs text-night-muted">{label}</span>}
+      </div>
+      <ul className="space-y-0.5">
+        {features.map((feature) => (
+          <Row key={feature.id} feature={feature} signedIn={signedIn} active={preview === feature.id} onPreview={() => setPreview(feature.id)} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Every tool, in three sections (Understand, Share, Get hired). Each tab is a
+ * list on the right and one large live preview on the left that follows the
+ * row under the pointer or focus. Report tools open on the sample report below.
+ * `extras` are previews rendered on the server (the sample's card, README card
+ * and medallions), by feature id. All panels stay mounted, so links work without JS.
+ */
+export function FeatureShowcase({ signedIn, extras = {} }: { signedIn: boolean; extras?: Partial<Record<string, React.ReactNode>> }) {
   const ref = useRef<HTMLDivElement>(null);
   usePauseOffscreen(ref);
-  const order = ["constellation", "proofs", "card", "achievements", "readme", "xray", "wrapped", "symphony", "story", "roast", "three-way", "mock-interview", "job-fit", "chat"];
-  const report = FEATURES.filter((feature) => feature.kind === "report").sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-  const pages = FEATURES.filter((feature) => feature.kind === "page" && feature.group === "workspace");
+  const [tab, setTab] = useState<FeatureSection>("understand");
+  const base = useId();
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const select = (index: number) => {
+    const next = FEATURE_SECTIONS[(index + FEATURE_SECTIONS.length) % FEATURE_SECTIONS.length];
+    setTab(next.id);
+    tabRefs.current[FEATURE_SECTIONS.indexOf(next)]?.focus();
+  };
+
   return (
-    <div ref={ref} className="space-y-3">
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="feature-bento">
-        {report.map((feature) => (
-          <Tile key={feature.id} feature={feature} signedIn={signedIn} extra={extras[feature.id]} />
+    <div ref={ref} data-testid="feature-bento">
+      <div role="tablist" aria-label="Features" className="flex gap-1 overflow-x-auto border-b border-border">
+        {FEATURE_SECTIONS.map((section, index) => {
+          const selected = section.id === tab;
+          return (
+            <button
+              key={section.id}
+              ref={(element) => {
+                tabRefs.current[index] = element;
+              }}
+              type="button"
+              role="tab"
+              id={`${base}-tab-${section.id}`}
+              aria-selected={selected}
+              aria-controls={`${base}-panel-${section.id}`}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => setTab(section.id)}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowRight") {
+                  event.preventDefault();
+                  select(index + 1);
+                }
+                if (event.key === "ArrowLeft") {
+                  event.preventDefault();
+                  select(index - 1);
+                }
+              }}
+              className={cn(
+                "relative -mb-px shrink-0 border-b-2 px-4 pb-3 pt-1 text-left transition-colors",
+                selected ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <span className="block text-base font-semibold">{section.label}</span>
+              <span className="hidden text-xs text-muted-foreground sm:block">{featuresInSection(section.id).length} tools</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-5 text-muted-foreground">{FEATURE_SECTIONS.find((section) => section.id === tab)?.description}</p>
+      <div className="mt-6">
+        {FEATURE_SECTIONS.map((section) => (
+          <Panel
+            key={section.id}
+            id={`${base}-panel-${section.id}`}
+            labelledBy={`${base}-tab-${section.id}`}
+            section={section.id}
+            signedIn={signedIn}
+            extras={extras}
+            hidden={section.id !== tab}
+          />
         ))}
-      </ul>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        {pages.map((feature) => (
-          <Tile key={feature.id} feature={feature} signedIn={signedIn} />
-        ))}
-      </ul>
+      </div>
     </div>
   );
 }
