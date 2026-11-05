@@ -31,7 +31,7 @@ describe("feature registry", () => {
 
   it("hides signed-in pages from signed-out navigation", () => {
     expect(navItems("workspace", false)).toEqual([]);
-    expect(navItems("workspace", true).map((item) => item.href)).toEqual(["/dashboard", "/compare", "/shortlist", "/resume-check", "/roadmap"]);
+    expect(navItems("workspace", true).map((item) => item.href)).toEqual(["/dashboard", "/compare", "/versus", "/shortlist", "/resume-check", "/roadmap"]);
     expect(navItems("explore", false).map((item) => item.href)).toContain("/trust");
   });
 

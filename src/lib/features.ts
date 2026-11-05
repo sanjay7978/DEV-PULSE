@@ -29,7 +29,8 @@ export type FeatureIcon =
   | "badge"
   | "card"
   | "achievements"
-  | "readme";
+  | "readme"
+  | "versus";
 
 /** What opening a report feature does when a report is on the page. */
 export type ReportAction =
@@ -88,7 +89,19 @@ export const FEATURES: Feature[] = [
     group: "workspace",
     icon: "compare",
     description: "Two profiles side by side, signal by signal.",
-    keywords: "versus side by side two",
+    keywords: "side by side two vs",
+    requiresAuth: true,
+  },
+  {
+    kind: "page",
+    id: "versus",
+    label: "Versus",
+    paletteLabel: "Versus: battle two developers",
+    href: "/versus",
+    group: "workspace",
+    icon: "versus",
+    description: "Two developers, six rounds, a winner. Every round won with proof.",
+    keywords: "battle fight vs challenge rounds winner duel",
     requiresAuth: true,
   },
   {
