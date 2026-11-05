@@ -1,0 +1,78 @@
+import { expect, test } from "@playwright/test";
+import { CACHED_USER, SECOND_USER, STORAGE_STATE } from "./config";
+
+/** Versus mode: two stored reports, six rounds, a winner, and a shareable poster. */
+
+const BATTLE = `/versus/${CACHED_USER}/${SECOND_USER}`;
+
+test.describe("reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("the battle shows every round and the winner at once", async ({ page }) => {
+    await page.goto(BATTLE);
+    const arena = page.getByTestId("arena");
+    await expect(arena).toHaveAttribute("data-finished", "true");
+    await expect(arena.getByTestId("round-row")).toHaveCount(6);
+    await expect(arena.locator('[data-testid=round-row][data-played="true"]')).toHaveCount(6);
+    await expect(page.getByTestId("versus-final")).toBeVisible();
+    await expect(page.getByTestId("versus-winner")).not.toBeEmpty();
+    // Nothing to skip or replay without motion.
+    await expect(page.getByTestId("versus-skip")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Swap sides" })).toHaveAttribute("href", `/versus/${SECOND_USER}/${CACHED_USER}`);
+  });
+});
+
+test("the battle plays out, and Skip jumps to the result", async ({ page }) => {
+  await page.goto(BATTLE);
+  const arena = page.getByTestId("arena");
+  await expect(arena).toHaveAttribute("data-finished", "false");
+  await page.getByTestId("versus-skip").click();
+  await expect(arena).toHaveAttribute("data-finished", "true");
+  await expect(page.getByTestId("versus-final")).toBeVisible();
+  await expect(page.getByTestId("versus-replay")).toBeVisible();
+});
+
+test("bad battles: the same developer twice is a 404, a missing report goes to the form, mixed case is canonicalised", async ({ page, request }) => {
+  expect((await request.get(`/versus/${CACHED_USER}/${CACHED_USER.toUpperCase()}`)).status()).toBe(404);
+  const missing = await request.get(`/versus/${CACHED_USER}/not-in-cache`, { maxRedirects: 0 });
+  expect(missing.status()).toBe(307);
+  expect(missing.headers().location).toContain(`/versus?a=${CACHED_USER}&b=not-in-cache`);
+  await page.goto(`/versus/${CACHED_USER.toUpperCase()}/${SECOND_USER}`);
+  await expect(page).toHaveURL(new RegExp(`${BATTLE}$`));
+});
+
+test("shared links get a poster", async ({ request }) => {
+  const image = await request.get(`${BATTLE}/opengraph-image`);
+  expect(image.status()).toBe(200);
+  expect(image.headers()["content-type"]).toContain("image/png");
+});
+
+test.describe("signed in", () => {
+  test.use({ storageState: STORAGE_STATE, reducedMotion: "reduce" });
+
+  test("the form analyses both developers and opens the battle", async ({ page }) => {
+    await page.goto("/versus");
+    await page.getByLabel("Challenger").fill(CACHED_USER);
+    await page.getByLabel("Opponent").fill(SECOND_USER);
+    await page.getByRole("button", { name: "Fight" }).click();
+    await expect(page).toHaveURL(new RegExp(`${BATTLE}$`));
+    await expect(page.getByTestId("versus-final")).toBeVisible();
+  });
+
+  test("Compare and the report hero lead to Versus, and so does ⌘K", async ({ page }) => {
+    await page.goto(`/compare?a=${CACHED_USER}&b=${SECOND_USER}`);
+    await expect(page.getByTestId("battle-button")).toHaveAttribute("href", BATTLE);
+
+    await page.goto(`/report/${CACHED_USER}`);
+    await expect(page.getByTestId("challenge-button")).toHaveAttribute("href", `/versus?a=${CACHED_USER}`);
+
+    const palette = page.getByRole("dialog", { name: "Command palette" });
+    await expect(async () => {
+      await page.keyboard.press("ControlOrMeta+k");
+      await expect(palette).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+    await palette.getByLabel("Search commands").fill("versus");
+    await palette.getByLabel("Search commands").press("Enter");
+    await expect(page).toHaveURL(/\/versus$/);
+  });
+});
