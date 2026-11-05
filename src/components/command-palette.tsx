@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Blend, WalletCards, Command as CommandIcon, FileText, LayoutGrid, LayoutPanelTop, Mic, Moon, Search, Sparkles, UserSearch } from "lucide-react";
+import { ArrowRight, Blend, WalletCards, Command as CommandIcon, FileText, LayoutGrid, LayoutPanelTop, Mic, Moon, Music, Search, Sparkles, UserSearch } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OPEN_TAB_EVENT } from "@/components/report/hub/report-tabs";
@@ -10,11 +10,12 @@ import { type Command, paletteCommands } from "@/lib/command-palette";
 import { cn } from "@/lib/utils";
 import { openCard } from "@/lib/dev-card";
 import { openWrapped } from "@/lib/wrapped";
+import { openSymphony } from "@/lib/symphony";
 import { openMockInterview } from "@/components/interview/mock-interview";
 
 export const OPEN_PALETTE_EVENT = "devpulse:open-palette";
 
-const ICONS: Record<Command["kind"], typeof Search> = { go: FileText, tab: LayoutPanelTop, analyze: UserSearch, theme: Moon, wrapped: Sparkles, card: WalletCards, mock: Mic, "three-way": Blend, features: LayoutGrid };
+const ICONS: Record<Command["kind"], typeof Search> = { go: FileText, tab: LayoutPanelTop, analyze: UserSearch, theme: Moon, wrapped: Sparkles, symphony: Music, card: WalletCards, mock: Mic, "three-way": Blend, features: LayoutGrid };
 
 function toggleTheme() {
   const next = !document.documentElement.classList.contains("dark");
@@ -35,15 +36,17 @@ export function CommandPalette() {
   const [index, setIndex] = useState(0);
   const [onReport, setOnReport] = useState(false);
   const [wrapped, setWrapped] = useState(false);
+  const [symphony, setSymphony] = useState(false);
   const [card, setCard] = useState(false);
   const [mock, setMock] = useState(false);
   const [threeWay, setThreeWay] = useState(false);
-  const commands = useMemo(() => paletteCommands(query, { onReport, wrapped, card, mock, threeWay }), [query, onReport, wrapped, card, mock, threeWay]);
+  const commands = useMemo(() => paletteCommands(query, { onReport, wrapped, symphony, card, mock, threeWay }), [query, onReport, wrapped, symphony, card, mock, threeWay]);
 
   useEffect(() => {
     const open = () => {
       setOnReport(Boolean(document.querySelector('[data-testid="report-tabs"]')));
       setWrapped(Boolean(document.querySelector('[data-testid="wrapped"]')));
+      setSymphony(Boolean(document.querySelector('[data-testid="symphony-player"]')));
       setCard(Boolean(document.querySelector('[data-testid="card-reveal"]')));
       setMock(Boolean(document.querySelector('[data-testid="mock-interview"]')));
       setThreeWay(Boolean(document.querySelector("[data-three-way]")));
@@ -86,6 +89,9 @@ export function CommandPalette() {
         break;
       case "wrapped":
         openWrapped();
+        break;
+      case "symphony":
+        openSymphony();
         break;
       case "card":
         openCard();

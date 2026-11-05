@@ -30,7 +30,8 @@ export type FeatureIcon =
   | "card"
   | "achievements"
   | "readme"
-  | "versus";
+  | "versus"
+  | "symphony";
 
 /** What opening a report feature does when a report is on the page. */
 export type ReportAction =
@@ -38,6 +39,7 @@ export type ReportAction =
   | { type: "wrapped" }
   | { type: "card" }
   | { type: "readme" }
+  | { type: "symphony" }
   | { type: "mock" }
   | { type: "three-way" }
   | { type: "scroll"; target: string; tab?: ReportTabId };
@@ -188,6 +190,16 @@ export const FEATURES: Feature[] = [
     action: { type: "wrapped" },
     description: "The year in code, as a story you can share.",
     keywords: "year recap story share",
+    requiresAuth: false,
+  },
+  {
+    kind: "report",
+    id: "symphony",
+    label: "Code symphony",
+    icon: "symphony",
+    action: { type: "symphony" },
+    description: "Your contribution calendar, played as music. Every note is a real day.",
+    keywords: "music sound audio song play listen calendar wav",
     requiresAuth: false,
   },
   {

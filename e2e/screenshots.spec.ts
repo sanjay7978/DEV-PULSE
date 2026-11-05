@@ -172,6 +172,14 @@ test.describe("public", () => {
     await page.screenshot({ path: `${DIR}/versus.png` });
   });
 
+  test("code symphony", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.goto(`/report/${CACHED_USER}/symphony`);
+    await expect(page.getByTestId("symphony-player")).toBeVisible();
+    await settle(page);
+    await page.screenshot({ path: `${DIR}/symphony.png` });
+  });
+
   test("repo x-ray", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await page.goto(`/report/${CACHED_USER}#xray=bakery-ai-agent`);
