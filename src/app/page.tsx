@@ -22,6 +22,7 @@ import { getSessionUser } from "@/lib/auth";
 import { buildConstellation } from "@/lib/constellation";
 import { devCard } from "@/lib/dev-card";
 import { achievements, achievementSummary } from "@/lib/achievements";
+import { readmeCardData, renderReadmeCard } from "@/lib/readme-cards";
 import { FEATURES } from "@/lib/features";
 import { analysisResultSchema } from "@/lib/schemas";
 import { SCORING_VERSION } from "@/engine";
@@ -40,6 +41,8 @@ const DEMO_CARD_SKY = buildConstellation(demo, { width: 640, height: 360 });
 /** The sample's best badges first, for the feature grid. */
 const DEMO_BADGES = [...achievements(demo)].sort((a, b) => b.tier - a.tier || b.progress - a.progress);
 const DEMO_BADGE_SUMMARY = achievementSummary(DEMO_BADGES);
+/** The sample's Stats README card (generated and escaped by our own renderer), sized to the tile. */
+const DEMO_README_CARD = renderReadmeCard("stats", readmeCardData(demo), "dark").replace(/width="495" height="195"/, 'style="width:100%;max-width:440px;height:auto"');
 
 /** Up to 3 code-backed facts from the sample report for the hero's proof card. */
 const PROOFS = demo.projects
@@ -236,6 +239,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
                   </span>
                 </span>
                 ),
+                readme: <span className="flex h-full items-center justify-center" dangerouslySetInnerHTML={{ __html: DEMO_README_CARD }} />,
                 achievements: (
                   <span className="flex h-full flex-col items-center justify-center gap-4 px-2">
                     <span className="flex flex-wrap items-center justify-center gap-2">
