@@ -967,6 +967,37 @@ body {
   scrollbar-color: var(--border-strong) transparent;
 }
 
+/* Origin story: the commit line draws as the timeline scrolls past (static where scroll timelines aren't supported). */
+.story-track {
+  view-timeline: --story block;
+}
+.story-line {
+  background: linear-gradient(180deg, var(--contrib-2), var(--contrib-4) 45%, var(--accent));
+  box-shadow: 0 0 12px var(--contrib-3);
+  transform-origin: top;
+}
+@supports (animation-timeline: view()) {
+  .story-line {
+    animation: story-draw linear both;
+    animation-timeline: --story;
+    animation-range: entry 20% exit 60%;
+  }
+}
+@keyframes story-draw {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-line {
+    animation: none !important;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -984,6 +1015,10 @@ body {
  * kept whole where they fit on a page.
  */
 @media print {
+  .story-line {
+    animation: none !important;
+    transform: none !important;
+  }
   .holo-foil,
   .holo-sparkle,
   .holo-glare {
