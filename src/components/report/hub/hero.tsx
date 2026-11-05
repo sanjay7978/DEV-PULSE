@@ -15,6 +15,7 @@ import { ShareButton } from "../share-button";
 import { WrappedButton } from "../../wrapped/wrapped-button";
 import { SymphonyButton } from "../../symphony/symphony-button";
 import { CardButton } from "../../card/card-button";
+import { RoastButton } from "../../roast/roast-button";
 import type { AchievementSummary } from "@/lib/achievements";
 import { Milestone, Swords, Trophy } from "lucide-react";
 import Link from "next/link";
@@ -111,6 +112,7 @@ export function Hero({
                   Origin story
                 </Link>
                 <CardButton />
+                <RoastButton />
                 <a
                   href="#achievements"
                   className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold transition-colors hover:border-[var(--star-3)]"

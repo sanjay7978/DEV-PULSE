@@ -14,6 +14,7 @@ import {
   type LucideIcon,
   MessagesSquare,
   Milestone,
+  Flame,
   Music,
   Mic,
   Orbit,
@@ -54,6 +55,7 @@ export const FEATURE_ICONS: Record<FeatureIcon, LucideIcon> = {
   versus: Swords,
   symphony: Music,
   story: Milestone,
+  roast: Flame,
 };
 
 /** One accent per feature, from the star palette, for icon tiles. */
@@ -83,6 +85,7 @@ export const FEATURE_TINTS: Record<FeatureIcon, string> = {
   versus: "var(--star-4)",
   symphony: "var(--star-1)",
   story: "var(--contrib-4)",
+  roast: "var(--star-4)",
 };
 
 export function FeatureGlyph({ icon, className = "size-9", iconClassName = "size-4" }: { icon: FeatureIcon; className?: string; iconClassName?: string }) {

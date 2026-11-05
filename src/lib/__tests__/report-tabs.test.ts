@@ -54,6 +54,12 @@ describe("command palette", () => {
     expect(paletteCommands("practice out loud", { onReport: true, mock: true }).map((command) => command.id)).toContain("mock");
   });
 
+  it("offers Roast or toast only where the dialog is on the page", () => {
+    expect(ids("roast")).not.toContain("roast");
+    expect(paletteCommands("roast", { onReport: true, roast: true }).map((command) => command.id)).toContain("roast");
+    expect(paletteCommands("compliment", { onReport: true, roast: true }).map((command) => command.id)).toContain("roast");
+  });
+
   it("matches on keywords, every word", () => {
     expect(ids("cv")).toContain("go-/resume-check");
     expect(ids("dark mode")).toContain("theme");

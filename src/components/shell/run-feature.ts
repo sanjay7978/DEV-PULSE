@@ -9,6 +9,7 @@ import { prefersReducedMotion } from "@/lib/use-in-view";
 import { openReadmeCards } from "@/components/report/readme-cards";
 import { toast } from "@/components/ui/toast";
 import { openCard } from "@/lib/dev-card";
+import { openRoast } from "@/lib/roast";
 import { openSymphony } from "@/lib/symphony";
 import { openWrapped } from "@/lib/wrapped";
 
@@ -39,6 +40,9 @@ export function runReportAction(action: ReportAction): void {
       break;
     case "symphony":
       openSymphony();
+      break;
+    case "roast":
+      openRoast();
       break;
     case "story": {
       // The story is its own page: the real report's, or the landing sample's.

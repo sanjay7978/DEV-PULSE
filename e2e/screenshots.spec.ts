@@ -188,6 +188,16 @@ test.describe("public", () => {
     await page.screenshot({ path: `${DIR}/story.png` });
   });
 
+  test("roast or toast", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.goto(`/report/${CACHED_USER}`);
+    await page.getByTestId("roast-button").click();
+    const dialog = page.getByTestId("roast-dialog");
+    await expect(dialog.getByTestId("roast-receipt")).toBeVisible();
+    await settle(page);
+    await page.screenshot({ path: `${DIR}/roast.png` });
+  });
+
   test("repo x-ray", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await page.goto(`/report/${CACHED_USER}#xray=bakery-ai-agent`);
