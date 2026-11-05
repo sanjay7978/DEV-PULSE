@@ -3,29 +3,10 @@
 import { BadgeCheck, Check, ClipboardCopy, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Segmented } from "@/components/ui/segmented";
 
 type Style = "flat" | "card";
 type Theme = "light" | "dark";
-
-function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (next: T) => void }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-md border border-border bg-card p-0.5 text-xs">
-      {options.map(([id, text]) => (
-        <button
-          key={id}
-          type="button"
-          role="radio"
-          aria-checked={value === id}
-          onClick={() => onChange(id)}
-          className={cn("flex-1 rounded px-3 py-1.5 font-medium", value === id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /** "Embed badge": a live preview and a Markdown snippet for the developer's own README. */
 export function EmbedBadge({ username }: { username: string }) {

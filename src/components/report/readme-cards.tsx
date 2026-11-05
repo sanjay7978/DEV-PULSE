@@ -3,6 +3,7 @@
 import { Check, ClipboardCopy, LayoutTemplate, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Segmented } from "@/components/ui/segmented";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +12,11 @@ export const OPEN_README_CARDS_EVENT = "devpulse:open-readme-cards";
 export const openReadmeCards = () => window.dispatchEvent(new Event(OPEN_README_CARDS_EVENT));
 
 type Theme = "auto" | "dark" | "light";
+const THEME_OPTIONS: Array<[Theme, string]> = [
+  ["auto", "Auto"],
+  ["dark", "Dark"],
+  ["light", "Light"],
+];
 
 interface Item {
   id: string;
@@ -20,30 +26,6 @@ interface Item {
   src: (theme: "dark" | "light") => string;
   themed: boolean;
   width?: number;
-}
-
-function Segmented({ value, onChange }: { value: Theme; onChange: (next: Theme) => void }) {
-  const options: Array<[Theme, string]> = [
-    ["auto", "Auto"],
-    ["dark", "Dark"],
-    ["light", "Light"],
-  ];
-  return (
-    <div role="radiogroup" aria-label="Card theme" className="flex rounded-md border border-border bg-card p-0.5 text-xs">
-      {options.map(([id, text]) => (
-        <button
-          key={id}
-          type="button"
-          role="radio"
-          aria-checked={value === id}
-          onClick={() => onChange(id)}
-          className={cn("flex-1 rounded px-3 py-1.5 font-medium", value === id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
-  );
 }
 
 /**
@@ -137,7 +119,7 @@ export function ReadmeCards({ username }: { username: string }) {
           </div>
           <div className="flex items-center gap-2">
             <div className="w-52">
-              <Segmented value={theme} onChange={setTheme} />
+              <Segmented label="Card theme" value={theme} options={THEME_OPTIONS} onChange={setTheme} />
             </div>
             <Button type="button" size="sm" onClick={() => void copy("all", all)} data-testid="readme-copy-all">
               {copied === "all" ? <Check aria-hidden="true" className="size-4" /> : <ClipboardCopy aria-hidden="true" className="size-4" />}
