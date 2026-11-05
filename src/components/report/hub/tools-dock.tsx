@@ -78,12 +78,13 @@ export function ToolsDock({ username, signedIn }: { username: string; signedIn: 
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const report = document.querySelector('[data-testid="report-tabs"]')?.closest("article");
+    // Show once the tabs are in view, so the dock never covers the hero or the Experiences strip.
+    const report = document.querySelector('[data-testid="report-tabs"]');
     if (!report || typeof IntersectionObserver === "undefined") {
       setVisible(true);
       return;
     }
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: "-30% 0px -10% 0px" });
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: "0px 0px -35% 0px" });
     observer.observe(report);
     return () => observer.disconnect();
   }, []);
