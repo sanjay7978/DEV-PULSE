@@ -35,7 +35,7 @@ export function ChapterCard({ chapter, side, reportPath, repoUrl }: { chapter: C
       </span>
       <article className="gh-box relative overflow-hidden p-4 sm:p-5">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0.5" style={{ background: `linear-gradient(90deg, transparent, ${style.color}, transparent)` }} />
-        <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-subtle-foreground">
+        <p className="flex items-center gap-2 text-sm font-semibold">
           <time dateTime={chapter.date}>{formatDay(chapter.date, true)}</time>
           <span aria-hidden="true">·</span>
           <span style={{ color: style.color }}>{style.label}</span>

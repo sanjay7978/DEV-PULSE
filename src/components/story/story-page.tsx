@@ -55,7 +55,7 @@ export function StoryPage({
       <section className="gh-box flex flex-col items-center gap-5 p-8 text-center sm:flex-row sm:text-left" data-testid="story-ending">
         <ScoreGauge score={story.today.score} size={128} />
         <div className="flex-1">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-subtle-foreground">To be continued</p>
+          <p className="text-sm font-semibold">To be continued</p>
           <h2 className="mt-1 text-2xl font-semibold tracking-tight">
             {story.today.rarity} · {story.today.level}
           </h2>

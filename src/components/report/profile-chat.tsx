@@ -108,11 +108,7 @@ export function ProfileChat({ username, owner, headingLevel }: { username: strin
   return (
     <section aria-labelledby="profile-chat-heading" data-print-hide>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Heading id="profile-chat-heading" className="flex items-center gap-3 font-mono text-[11px] font-normal uppercase tracking-[0.18em] text-subtle-foreground">
-          <span className="text-primary" aria-hidden="true">
-            08
-          </span>
-          <span className="h-px w-6 bg-border-strong" aria-hidden="true" />
+        <Heading id="profile-chat-heading" className="text-base font-semibold tracking-tight">
           Ask about this profile
         </Heading>
         {turns.length > 0 && (

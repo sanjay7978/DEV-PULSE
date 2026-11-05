@@ -29,7 +29,7 @@ const REGIONS: Array<{ id: ThreeWayRegion; title: string; blurb: string }> = [
 function Score({ label, value, hint, color }: { label: string; value: number | null; hint: string; color: string }) {
   return (
     <div className="rounded-xl border border-border bg-card p-4" data-testid="three-way-score">
-      <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-subtle-foreground">
+      <p className="flex items-center gap-2 text-sm font-semibold">
         <span aria-hidden="true" className="size-2 rounded-full" style={{ background: color }} />
         {label}
       </p>
@@ -195,7 +195,7 @@ export function ThreeWayResult({ result, form, jobDescription, onReset }: { resu
 
       {unassessable.length > 0 && (
         <section aria-labelledby="tw-unassessable" data-testid="three-way-unassessable">
-          <h4 id="tw-unassessable" className="font-mono text-[11px] font-normal uppercase tracking-[0.16em] text-subtle-foreground">
+          <h4 id="tw-unassessable" className="text-sm font-semibold">
             {REGION_LABELS.unassessable} on GitHub · {unassessable.length}
           </h4>
           <ul className="mt-2 space-y-1 text-sm">

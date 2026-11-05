@@ -89,7 +89,7 @@ export function CompareView({ a, b }: { a: AnalysisResult; b: AnalysisResult }) 
       </div>
 
       <Card className="p-6">
-        <h2 className="mb-4 font-mono text-[11px] uppercase tracking-[0.18em] text-subtle-foreground">Category by category · {ROLE_PRESETS[role].label}</h2>
+        <h2 className="mb-4 text-sm font-semibold">Category by category · {ROLE_PRESETS[role].label}</h2>
         <table className="w-full text-sm">
           <caption className="sr-only">Score components for both developers under the {ROLE_PRESETS[role].label} weighting</caption>
           <thead>
@@ -124,7 +124,7 @@ export function CompareView({ a, b }: { a: AnalysisResult; b: AnalysisResult }) 
       </Card>
 
       <Card className="p-6">
-        <h2 className="mb-4 font-mono text-[11px] uppercase tracking-[0.18em] text-subtle-foreground">Code-backed technologies</h2>
+        <h2 className="mb-4 text-sm font-semibold">Code-backed technologies</h2>
         <div className="grid gap-6 md:grid-cols-3">
           {[
             [`Only @${a.profile.username}`, onlyA],
@@ -144,7 +144,7 @@ export function CompareView({ a, b }: { a: AnalysisResult; b: AnalysisResult }) 
       <div className="grid gap-6 md:grid-cols-2">
         {people.map((person) => (
           <Card key={person.profile.username} className="p-6">
-            <h2 className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-subtle-foreground">Strengths · @{person.profile.username}</h2>
+            <h2 className="mb-3 text-sm font-semibold">Strengths · @{person.profile.username}</h2>
             <ul className="space-y-3 text-sm">
               {person.insights.strengths.map((strength) => (
                 <li key={strength.text}>

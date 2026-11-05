@@ -9,7 +9,12 @@ type Style = "flat" | "card";
 type Theme = "light" | "dark";
 
 /** "Embed badge": a live preview and a Markdown snippet for the developer's own README. */
-export function EmbedBadge({ username }: { username: string }) {
+/** Opens the embed badge dialog mounted on this page. */
+export const OPEN_EMBED_BADGE_EVENT = "devpulse:open-embed-badge";
+export const openEmbedBadge = () => window.dispatchEvent(new Event(OPEN_EMBED_BADGE_EVENT));
+
+/** `trigger={false}` renders only the dialog, opened by `openEmbedBadge()` (the hero's Share menu). */
+export function EmbedBadge({ username, trigger = true }: { username: string; trigger?: boolean }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [style, setStyle] = useState<Style>("card");
   const [theme, setTheme] = useState<Theme>("light");
@@ -17,6 +22,11 @@ export function EmbedBadge({ username }: { username: string }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => setOrigin(window.location.origin), []);
+  useEffect(() => {
+    const show = () => dialogRef.current?.showModal();
+    window.addEventListener(OPEN_EMBED_BADGE_EVENT, show);
+    return () => window.removeEventListener(OPEN_EMBED_BADGE_EVENT, show);
+  }, []);
 
   const user = username.toLowerCase();
   const query = new URLSearchParams({ ...(style === "card" ? { style } : {}), ...(theme === "dark" ? { theme } : {}) }).toString();
@@ -35,14 +45,16 @@ export function EmbedBadge({ username }: { username: string }) {
 
   return (
     <>
-      <Button type="button" variant="outline" size="sm" onClick={() => dialogRef.current?.showModal()}>
-        <BadgeCheck aria-hidden="true" className="size-4" />
-        Embed badge
-      </Button>
+      {trigger && (
+        <Button type="button" variant="outline" size="sm" onClick={() => dialogRef.current?.showModal()}>
+          <BadgeCheck aria-hidden="true" className="size-4" />
+          Embed badge
+        </Button>
+      )}
       <dialog
         ref={dialogRef}
         aria-labelledby="embed-badge-title"
-        className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-xl border border-border bg-card p-0 text-foreground shadow-xl backdrop:bg-black/50"
+        className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-xl border border-border bg-card p-0 text-foreground shadow-float backdrop:bg-black/50"
         onClick={(event) => {
           if (event.target === dialogRef.current) dialogRef.current?.close();
         }}

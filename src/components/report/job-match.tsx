@@ -84,7 +84,7 @@ function RequirementList({ title, matches, owner, Sub }: { title: string; matche
   if (matches.length === 0) return null;
   return (
     <div>
-      <Sub className="font-mono text-[11px] font-normal uppercase tracking-[0.16em] text-subtle-foreground">
+      <Sub className="text-sm font-semibold">
         {title} · {matches.length}
       </Sub>
       <ul className="mt-3 divide-y divide-border">
@@ -175,11 +175,7 @@ export function JobMatch({ username, owner, headingLevel }: { username: string; 
 
   return (
     <section aria-labelledby="job-match-heading" data-three-way>
-      <Heading id="job-match-heading" className="mb-4 flex items-center gap-3 font-mono text-[11px] font-normal uppercase tracking-[0.18em] text-subtle-foreground">
-        <span className="text-primary" aria-hidden="true">
-          07
-        </span>
-        <span className="h-px w-6 bg-border-strong" aria-hidden="true" />
+      <Heading id="job-match-heading" className="mb-4 text-base font-semibold tracking-tight">
         Match against a job
       </Heading>
 

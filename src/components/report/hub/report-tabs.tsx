@@ -129,7 +129,7 @@ export function ReportTabs({ panels, syncHash }: { panels: TabPanel[]; syncHash:
                     aria-hidden="true"
                     layoutId="report-tab-underline"
                     transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 40 }}
-                    className="absolute inset-x-1 -bottom-px h-0.5 rounded-full bg-[var(--star-4)] shadow-[0_0_10px_var(--star-4)]"
+                    className="absolute inset-x-1 -bottom-px h-0.5 rounded-full bg-primary"
                   />
                 )}
               </button>

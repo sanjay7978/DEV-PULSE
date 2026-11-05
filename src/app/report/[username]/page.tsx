@@ -53,7 +53,7 @@ export default async function ReportPage({ params, searchParams }: { params: Par
           <Report result={report} headingLevel="h1" initialRole={isRoleId(role) ? role : "general"} interviewQuestions={signedIn} />
         ) : (
           <div className="mx-auto max-w-lg rounded-xl border border-border bg-card p-8 text-center">
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-subtle-foreground">No report yet</p>
+            <p className="text-sm font-semibold">No report yet</p>
             <h1 className="mt-2 font-display text-4xl">@{username}</h1>
             <p className="mt-3 text-sm text-muted-foreground">
               Nobody has analyzed this profile with the current scoring version. Sign in to generate the report. It takes about 15 seconds.

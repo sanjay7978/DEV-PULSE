@@ -124,7 +124,7 @@ export function ResumeCheckReport({ result, form }: { result: ResumeCheckResult;
       <Card className="p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-subtle-foreground">Resume vs @{result.username}</p>
+            <p className="text-sm font-semibold">Resume vs @{result.username}</p>
             <h2 id="resume-check-title" className="mt-2 text-2xl font-semibold tracking-tight" data-testid="resume-summary">
               {summary.backed} of {summary.checkable} checkable claims are backed by public code
             </h2>

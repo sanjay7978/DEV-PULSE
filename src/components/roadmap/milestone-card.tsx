@@ -96,7 +96,7 @@ export function MilestoneCard({ milestone, index, username }: { milestone: Miles
 
       <div className="mt-5 grid gap-6 lg:grid-cols-2">
         <div>
-          <h4 className="font-mono text-[11px] font-normal uppercase tracking-[0.16em] text-subtle-foreground">Steps</h4>
+          <h4 className="text-sm font-semibold">Steps</h4>
           <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm">
             {milestone.steps.map((step) => (
               <li key={step}>
@@ -106,7 +106,7 @@ export function MilestoneCard({ milestone, index, username }: { milestone: Miles
           </ol>
         </div>
         <div>
-          <h4 className="font-mono text-[11px] font-normal uppercase tracking-[0.16em] text-subtle-foreground">How DevPulse checks it</h4>
+          <h4 className="text-sm font-semibold">How DevPulse checks it</h4>
           <ul className="mt-2 space-y-3">
             {milestone.items.map((item) => (
               <Check key={item.key} item={item} username={username} />

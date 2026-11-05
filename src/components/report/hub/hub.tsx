@@ -24,6 +24,7 @@ import { ProjectsTab } from "./projects";
 import { ReportTabs, type TabPanel } from "./report-tabs";
 import { ResumeTab } from "./resume-tab";
 import { SkillsTab } from "./skills";
+import { Experiences } from "./experiences";
 import { ToolsDock } from "./tools-dock";
 
 export interface HubProps {
@@ -87,6 +88,7 @@ export function Hub({
     <ProofProvider report={proofs ? { projects: result.projects, scoring: result.scoring, profile: result.profile } : null}>
     <article aria-labelledby="report-name" className="space-y-6" data-story-url={shareable ? `/report/${username.toLowerCase()}/story` : "/story/sample"}>
       <Hero result={result} Name={headingLevel} shareable={shareable} initialRole={initialRole} tools={interviewQuestions} badges={badgeSummary} />
+      <Experiences storyUrl={shareable ? `/report/${username.toLowerCase()}/story` : "/story/sample"} />
 
       {constellation.stars.length > 0 && (
         <Reveal>
@@ -105,8 +107,8 @@ export function Hub({
       )}
 
       {!result.aiInsightsAvailable && (
-        <div role="status" className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning-soft p-4 text-sm text-warning">
-          <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+        <div role="status" className="flex items-start gap-3 rounded-lg border border-border bg-muted p-4 text-sm">
+          <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
           <p>
             AI insights weren&apos;t available for this analysis, so the written insights below come from DevPulse&apos;s scoring rules. The score and evidence are complete.
           </p>

@@ -26,7 +26,7 @@ const percent = (value: number | null) => (value === null ? "–" : `${value}%`)
 function Stat({ label, now, done, testId }: { label: string; now: string; done: string; testId: string }) {
   return (
     <div className="rounded-xl border border-border bg-card p-4" data-testid={testId}>
-      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-subtle-foreground">{label}</p>
+      <p className="text-sm font-semibold">{label}</p>
       <p className="mt-2 flex items-baseline gap-2 tabular-nums">
         <span className="font-display text-3xl leading-none">{now}</span>
         <span aria-hidden="true" className="text-subtle-foreground">
@@ -131,7 +131,7 @@ export function RoadmapView({
   return (
     <div className="space-y-8">
       <header>
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-subtle-foreground">Skill-gap roadmap · @{username}</p>
+        <p className="text-sm font-semibold">Skill-gap roadmap · @{username}</p>
         {editing ? (
           <form onSubmit={rename} className="mt-2 flex max-w-2xl flex-wrap gap-2" data-print-hide>
             <label htmlFor="roadmap-title" className="sr-only">

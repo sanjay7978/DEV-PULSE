@@ -97,7 +97,7 @@ export function Lab() {
       <div className="grid items-start gap-5 lg:grid-cols-2">
         {/* The fake repo. */}
         <form className="space-y-4 rounded-2xl border border-border bg-card p-5" onSubmit={(event) => event.preventDefault()} aria-label="Fake repository">
-          <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-subtle-foreground">
+          <p className="flex items-center gap-2 text-sm font-semibold">
             <FlaskConical aria-hidden="true" className="size-3.5" />
             Your fake repo{preset ? ` · ${preset.idea}` : ""}
           </p>

@@ -324,7 +324,7 @@ export function Shortlister({ initialUsernames = "", initialRole = "general" }: 
       {candidates.length > 0 && (
         <section aria-labelledby="shortlist-results" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="shortlist-results" className="font-mono text-[11px] uppercase tracking-[0.18em] text-subtle-foreground">
+            <h2 id="shortlist-results" className="text-sm font-semibold">
               Ranking · {finished} of {candidates.length} analyzed{hasJob ? " · by job fit" : role === "general" ? "" : ` · ${ROLE_PRESETS[role].label}`}
             </h2>
             <div className="flex flex-wrap items-center gap-2">
@@ -356,7 +356,7 @@ export function Shortlister({ initialUsernames = "", initialRole = "general" }: 
           <div className="overflow-x-auto rounded-xl border border-border bg-card">
             <table className="w-full min-w-[720px] text-left">
               <thead className="border-b border-border">
-                <tr className="font-mono text-[11px] uppercase tracking-wider text-subtle-foreground">
+                <tr className="text-sm font-semibold">
                   <th scope="col" className="px-4 py-3 font-normal">#</th>
                   <th scope="col" className="px-4 py-3 font-normal">Developer</th>
                   <th scope="col" className="px-4 py-3 font-normal">{role === "general" ? "Score" : `${ROLE_PRESETS[role].label} score`}</th>

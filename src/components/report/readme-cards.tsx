@@ -33,7 +33,8 @@ interface Item {
  * README, with live previews and copy-ready Markdown. "Auto" uses GitHub's
  * <picture> + prefers-color-scheme, so the card follows the reader's theme.
  */
-export function ReadmeCards({ username }: { username: string }) {
+/** `trigger={false}` renders only the dialog, opened by `openReadmeCards()` (the hero's Share menu). */
+export function ReadmeCards({ username, trigger = true }: { username: string; trigger?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [theme, setTheme] = useState<Theme>("auto");
   const [origin, setOrigin] = useState("");
@@ -92,10 +93,12 @@ export function ReadmeCards({ username }: { username: string }) {
 
   return (
     <>
-      <Button type="button" variant="outline" size="sm" onClick={openReadmeCards} data-testid="readme-cards-button">
-        <LayoutTemplate aria-hidden="true" className="size-4" />
-        README cards
-      </Button>
+      {trigger && (
+        <Button type="button" variant="outline" size="sm" onClick={openReadmeCards} data-testid="readme-cards-button">
+          <LayoutTemplate aria-hidden="true" className="size-4" />
+          README cards
+        </Button>
+      )}
       <dialog
         ref={dialog}
         aria-labelledby="readme-cards-title"

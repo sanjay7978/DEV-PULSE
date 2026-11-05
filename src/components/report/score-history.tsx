@@ -100,7 +100,7 @@ export function ScoreHistory({ username, analyzedAt, categoryLabels }: { usernam
 
   return (
     <div data-testid="score-history">
-      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-subtle-foreground">Score over time</p>
+      <p className="text-sm font-semibold">Score over time</p>
       <p className="mt-2 text-lg font-medium" data-testid="score-history-headline">
         {sinceFirst
           ? sinceFirst.scoreDelta === 0

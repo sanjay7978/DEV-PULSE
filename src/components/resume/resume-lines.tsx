@@ -44,7 +44,7 @@ function LineCard({ item, username }: { item: ResumeLine; username: string }) {
       </div>
       {item.original && (
         <p className="mt-3 text-sm text-muted-foreground">
-          <span className="mr-1.5 font-mono text-[11px] uppercase tracking-wider text-subtle-foreground">Now</span>
+          <span className="mr-1.5 text-sm font-semibold">Now</span>
           {item.original}
         </p>
       )}
