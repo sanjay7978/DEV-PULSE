@@ -15,6 +15,7 @@ export type Command =
   | { id: string; kind: "wrapped"; label: string; hint: string }
   | { id: string; kind: "card"; label: string; hint: string }
   | { id: string; kind: "symphony"; label: string; hint: string }
+  | { id: string; kind: "story"; label: string; hint: string; href: string }
   | { id: string; kind: "mock"; label: string; hint: string }
   | { id: string; kind: "three-way"; label: string; hint: string }
   | { id: string; kind: "features"; label: string; hint: string };
@@ -30,7 +31,7 @@ const matches = (query: string, ...texts: string[]) => {
 
 export function paletteCommands(
   query: string,
-  { onReport, wrapped = false, symphony = false, card = false, mock = false, threeWay = false }: { onReport: boolean; wrapped?: boolean; symphony?: boolean; card?: boolean; mock?: boolean; threeWay?: boolean },
+  { onReport, wrapped = false, symphony = false, story = null, card = false, mock = false, threeWay = false }: { onReport: boolean; wrapped?: boolean; symphony?: boolean; story?: string | null; card?: boolean; mock?: boolean; threeWay?: boolean },
 ): Command[] {
   const trimmed = query.trim().replace(/^@/, "");
   const commands: Command[] = [];
@@ -47,6 +48,9 @@ export function paletteCommands(
   }
   if (symphony && (!query.trim() || matches(query, "code symphony music sound audio song play listen calendar"))) {
     commands.push({ id: "symphony", kind: "symphony", label: "Play the code symphony", hint: "Music" });
+  }
+  if (story && (!query.trim() || matches(query, "origin story timeline journey history milestones first"))) {
+    commands.push({ id: "story", kind: "story", label: "Read the origin story", hint: "Timeline", href: story });
   }
   if (card && (!query.trim() || matches(query, "dev card developer trading holo collectible rarity pack"))) {
     commands.push({ id: "card", kind: "card", label: "Open the dev card", hint: "Collectible" });

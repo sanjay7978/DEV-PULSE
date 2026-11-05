@@ -1,0 +1,79 @@
+import { Boxes, CalendarDays, FileCode2, Flag, Flame, FlaskConical, Hammer, Sprout, Workflow } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import type { Chapter, ChapterKind } from "@/lib/origin-story";
+import { cn } from "@/lib/utils";
+import { formatDay } from "@/lib/wrapped";
+
+export const KIND_STYLE: Record<ChapterKind, { icon: typeof Sprout; color: string; label: string }> = {
+  origin: { icon: Sprout, color: "var(--contrib-4)", label: "Origin" },
+  "first-tech": { icon: Boxes, color: "var(--star-2)", label: "New skill" },
+  "first-tests": { icon: FlaskConical, color: "var(--star-5)", label: "Testing" },
+  "first-ci": { icon: Workflow, color: "var(--star-4)", label: "Automation" },
+  biggest: { icon: Hammer, color: "var(--star-3)", label: "Biggest build" },
+  streak: { icon: Flame, color: "var(--star-4)", label: "Streak" },
+  "peak-month": { icon: CalendarDays, color: "var(--star-1)", label: "Peak" },
+  today: { icon: Flag, color: "var(--accent)", label: "Today" },
+  empty: { icon: Sprout, color: "var(--star-other)", label: "Prologue" },
+};
+
+/**
+ * One chapter: a node on the commit line and a card beside it. Hook-free, so
+ * the whole story renders on the server and reads without JavaScript.
+ * `reportPath` turns proofs into "show me the code" links (null on the sample).
+ */
+export function ChapterCard({ chapter, side, reportPath, repoUrl }: { chapter: Chapter; side: "left" | "right"; reportPath: string | null; repoUrl: (repo: string) => string | null }) {
+  const style = KIND_STYLE[chapter.kind];
+  const Icon = style.icon;
+  return (
+    <div className={cn("relative pl-12 md:w-1/2 md:pl-0", side === "left" ? "md:pr-12" : "md:ml-auto md:pl-12")} data-testid="story-chapter" data-kind={chapter.kind}>
+      <span
+        aria-hidden="true"
+        className={cn("story-node absolute top-5 grid size-8 place-items-center rounded-full border-2 bg-background", "left-0 md:left-auto", side === "left" ? "md:-right-4" : "md:-left-4")}
+        style={{ borderColor: style.color, color: style.color, boxShadow: `0 0 18px -2px ${style.color}` }}
+      >
+        <Icon className="size-4" />
+      </span>
+      <article className="gh-box relative overflow-hidden p-4 sm:p-5">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0.5" style={{ background: `linear-gradient(90deg, transparent, ${style.color}, transparent)` }} />
+        <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-subtle-foreground">
+          <time dateTime={chapter.date}>{formatDay(chapter.date, true)}</time>
+          <span aria-hidden="true">·</span>
+          <span style={{ color: style.color }}>{style.label}</span>
+        </p>
+        <h3 className="mt-1.5 text-lg font-semibold tracking-tight">{chapter.title}</h3>
+        <p className="mt-1 text-sm text-muted-foreground">{chapter.body}</p>
+        {(chapter.technologies.length > 0 || chapter.repos.length > 0 || chapter.proof) && (
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            {chapter.technologies.map((technology) => (
+              <Badge key={technology} variant="accent">
+                {technology}
+              </Badge>
+            ))}
+            {chapter.repos.map((repo) => {
+              const url = repoUrl(repo);
+              return url ? (
+                <a key={repo} href={url} target="_blank" rel="noreferrer" className="font-mono text-xs text-muted-foreground underline-offset-4 hover:text-primary hover:underline">
+                  {repo}
+                </a>
+              ) : (
+                <span key={repo} className="font-mono text-xs text-muted-foreground">
+                  {repo}
+                </span>
+              );
+            })}
+            {chapter.proof && reportPath && (
+              <a
+                href={`${reportPath}#proof=${encodeURIComponent(chapter.proof.repo)}:${encodeURIComponent(chapter.proof.claim)}`}
+                className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+                data-testid="story-proof"
+              >
+                <FileCode2 aria-hidden="true" className="size-3.5" />
+                Show me the code
+              </a>
+            )}
+          </div>
+        )}
+      </article>
+    </div>
+  );
+}

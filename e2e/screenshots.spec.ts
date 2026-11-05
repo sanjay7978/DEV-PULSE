@@ -180,6 +180,14 @@ test.describe("public", () => {
     await page.screenshot({ path: `${DIR}/symphony.png` });
   });
 
+  test("origin story", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.goto(`/report/${CACHED_USER}/story`);
+    await page.evaluate(() => window.scrollTo(0, 420));
+    await settle(page);
+    await page.screenshot({ path: `${DIR}/story.png` });
+  });
+
   test("repo x-ray", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await page.goto(`/report/${CACHED_USER}#xray=bakery-ai-agent`);

@@ -31,7 +31,8 @@ export type FeatureIcon =
   | "achievements"
   | "readme"
   | "versus"
-  | "symphony";
+  | "symphony"
+  | "story";
 
 /** What opening a report feature does when a report is on the page. */
 export type ReportAction =
@@ -40,6 +41,7 @@ export type ReportAction =
   | { type: "card" }
   | { type: "readme" }
   | { type: "symphony" }
+  | { type: "story" }
   | { type: "mock" }
   | { type: "three-way" }
   | { type: "scroll"; target: string; tab?: ReportTabId };
@@ -190,6 +192,16 @@ export const FEATURES: Feature[] = [
     action: { type: "wrapped" },
     description: "The year in code, as a story you can share.",
     keywords: "year recap story share",
+    requiresAuth: false,
+  },
+  {
+    kind: "report",
+    id: "story",
+    label: "Origin story",
+    icon: "story",
+    action: { type: "story" },
+    description: "The whole journey as a timeline: first project, first of every skill, first tests.",
+    keywords: "timeline journey history milestones beginning first journey chapters",
     requiresAuth: false,
   },
   {

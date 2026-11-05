@@ -16,7 +16,7 @@ import { WrappedButton } from "../../wrapped/wrapped-button";
 import { SymphonyButton } from "../../symphony/symphony-button";
 import { CardButton } from "../../card/card-button";
 import type { AchievementSummary } from "@/lib/achievements";
-import { Swords, Trophy } from "lucide-react";
+import { Milestone, Swords, Trophy } from "lucide-react";
 import Link from "next/link";
 import { ActivityBanner } from "./activity-banner";
 
@@ -102,6 +102,14 @@ export function Hero({
               <span className="ml-auto flex flex-wrap items-center gap-2" data-print-hide>
                 <WrappedButton />
                 <SymphonyButton />
+                <Link
+                  href={shareable ? `/report/${profile.username.toLowerCase()}/story` : "/story/sample"}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold transition-colors hover:border-[var(--contrib-4)]"
+                  data-testid="story-button"
+                >
+                  <Milestone aria-hidden="true" className="size-3.5 text-primary" />
+                  Origin story
+                </Link>
                 <CardButton />
                 <a
                   href="#achievements"

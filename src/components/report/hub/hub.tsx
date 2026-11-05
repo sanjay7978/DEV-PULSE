@@ -83,7 +83,7 @@ export function Hub({
 
   return (
     <ProofProvider report={proofs ? { projects: result.projects, scoring: result.scoring, profile: result.profile } : null}>
-    <article aria-labelledby="report-name" className="space-y-6">
+    <article aria-labelledby="report-name" className="space-y-6" data-story-url={shareable ? `/report/${username.toLowerCase()}/story` : "/story/sample"}>
       <Hero result={result} Name={headingLevel} shareable={shareable} initialRole={initialRole} tools={interviewQuestions} badges={badgeSummary} />
 
       {constellation.stars.length > 0 && (
