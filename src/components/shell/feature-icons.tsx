@@ -19,6 +19,7 @@ import {
   ScanSearch,
   ShieldCheck,
   Sparkles,
+  Swords,
   LayoutTemplate,
   Trophy,
   WalletCards,
@@ -48,6 +49,7 @@ export const FEATURE_ICONS: Record<FeatureIcon, LucideIcon> = {
   card: WalletCards,
   achievements: Trophy,
   readme: LayoutTemplate,
+  versus: Swords,
 };
 
 /** One accent per feature, from the star palette, for icon tiles. */
@@ -74,6 +76,7 @@ export const FEATURE_TINTS: Record<FeatureIcon, string> = {
   card: "var(--star-3)",
   achievements: "var(--star-3)",
   readme: "var(--star-1)",
+  versus: "var(--star-4)",
 };
 
 export function FeatureGlyph({ icon, className = "size-9", iconClassName = "size-4" }: { icon: FeatureIcon; className?: string; iconClassName?: string }) {

@@ -164,6 +164,14 @@ test.describe("public", () => {
     }
   });
 
+  test("versus", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.goto(`/versus/${CACHED_USER}/${SECOND_USER}`);
+    await expect(page.getByTestId("versus-final")).toBeVisible();
+    await settle(page);
+    await page.screenshot({ path: `${DIR}/versus.png` });
+  });
+
   test("repo x-ray", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await page.goto(`/report/${CACHED_USER}#xray=bakery-ai-agent`);
