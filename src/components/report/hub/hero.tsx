@@ -8,6 +8,7 @@ import type { RoleId } from "@/engine/roles";
 import { headlineFacts } from "@/lib/headline-facts";
 import type { AnalysisResult } from "@/types";
 import { EmbedBadge } from "../embed-badge";
+import { ReadmeCards } from "../readme-cards";
 import { PrintButton } from "../print-button";
 import { ScorePanel } from "../score-panel";
 import { ShareButton } from "../share-button";
@@ -108,6 +109,7 @@ export function Hero({
                   {badges.unlocked} / {badges.total} badges
                 </a>
                 <PrintButton fileName={`DevPulse report - ${profile.name ?? profile.username}`} />
+                {shareable && <ReadmeCards username={profile.username} />}
                 {shareable && <EmbedBadge username={profile.username} />}
                 {shareable && <ShareButton path={`/report/${profile.username.toLowerCase()}`} />}
                 {tools && (

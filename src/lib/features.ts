@@ -28,13 +28,15 @@ export type FeatureIcon =
   | "history"
   | "badge"
   | "card"
-  | "achievements";
+  | "achievements"
+  | "readme";
 
 /** What opening a report feature does when a report is on the page. */
 export type ReportAction =
   | { type: "tab"; tab: ReportTabId }
   | { type: "wrapped" }
   | { type: "card" }
+  | { type: "readme" }
   | { type: "mock" }
   | { type: "three-way" }
   | { type: "scroll"; target: string; tab?: ReportTabId };
@@ -193,6 +195,16 @@ export const FEATURES: Feature[] = [
     action: { type: "tab", tab: "achievements" },
     description: "31 badges, Bronze to Platinum, each earned from real code.",
     keywords: "badges medals trophies unlock levels gold silver bronze",
+    requiresAuth: false,
+  },
+  {
+    kind: "report",
+    id: "readme",
+    label: "README cards",
+    icon: "readme",
+    action: { type: "readme" },
+    description: "Animated cards for your GitHub profile README, from your report.",
+    keywords: "github profile readme embed svg stats streak skills badge share",
     requiresAuth: false,
   },
   {

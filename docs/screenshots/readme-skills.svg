@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="495" height="195" viewBox="0 0 495 195" role="img" aria-label="R Sanjay: skills proven in code: React, Express.js, Tailwind CSS, Auth.js, PostgreSQL, Gemini, Next.js, pandas / NumPy">
+<title>R Sanjay: skills proven in code: React, Express.js, Tailwind CSS, Auth.js, PostgreSQL, Gemini, Next.js, pandas / NumPy</title>
+<style>
+.f{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}.m{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+@keyframes fade{from{opacity:0}}@keyframes rise{from{opacity:0;transform:translateY(6px)}}@keyframes grow{from{transform:scaleX(0)}}
+@keyframes pop{0%{opacity:0;transform:scale(.5)}70%{transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+@keyframes flicker{0%,100%{transform:scale(1,1)}25%{transform:scale(.96,1.05)}50%{transform:scale(1.03,.97)}75%{transform:scale(.98,1.03)}}
+.a-fade{animation:fade .6s ease-out both}.a-rise{animation:rise .6s cubic-bezier(.22,1,.36,1) both}
+.a-grow{transform-box:fill-box;transform-origin:left center;animation:grow .9s cubic-bezier(.22,1,.36,1) both}
+.a-pop{transform-box:fill-box;transform-origin:center;animation:pop .6s cubic-bezier(.34,1.56,.64,1) both}
+.a-flame{transform-box:fill-box;transform-origin:center bottom;animation:flicker 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<rect x="0.5" y="0.5" width="494" height="194" rx="10" fill="#0d1117" stroke="#30363d"/>
+<g class="f">
+<text x="20" y="28" font-size="14" font-weight="600" fill="#e6edf3">Skills proven in code <tspan font-size="11" font-weight="400" fill="#9198a1">· repos using each</tspan></text>
+<g class="a-pop" style="animation-delay:0ms"><rect x="20" y="37" width="65" height="22" rx="11" fill="#21262d" stroke="#30363d"/><text x="30" y="52" font-size="11" font-weight="600" fill="#e6edf3">React</text><text x="75" y="52" text-anchor="end" font-size="10" fill="#9198a1" class="m">9</text></g>
+<g class="a-pop" style="animation-delay:70ms"><rect x="93" y="37" width="94" height="22" rx="11" fill="#21262d" stroke="#30363d"/><text x="103" y="52" font-size="11" font-weight="600" fill="#e6edf3">Express.js</text><text x="177" y="52" text-anchor="end" font-size="10" fill="#9198a1" class="m">8</text></g>
+<g class="a-pop" style="animation-delay:140ms"><rect x="195" y="37" width="110" height="22" rx="11" fill="#21262d" stroke="#30363d"/><text x="205" y="52" font-size="11" font-weight="600" fill="#e6edf3">Tailwind CSS</text><text x="295" y="52" text-anchor="end" font-size="10" fill="#9198a1" class="m">6</text></g>
+<g class="a-pop" style="animation-delay:210ms"><rect x="313" y="37" width="73" height="22" rx="11" fill="#21262d" stroke="#30363d"/><text x="323" y="52" font-size="11" font-weight="600" fill="#e6edf3">Auth.js</text><text x="376" y="52" text-anchor="end" font-size="10" fill="#9198a1" class="m">5</text></g>
+<g class="a-pop" style="animation-delay:280ms"><rect x="20" y="67" width="99" height="22" rx="11" fill="#21262d" stroke="#30363d"/><text x="30" y="82" font-size="11" font-weight="600" fill="#e6edf3">PostgreSQL</text><text x="109" y="82" text-anchor="end" font-size="10" fill="#9198a1" class="m">5</text></g>
+<g class="a-pop" style="animation-delay:350ms"><rect x="127" y="67" width="73" height="22" rx="11" fill="#21262d" stroke="#30363d"/><text x="137" y="82" font-size="11" font-weight="600" fill="#e6edf3">Gemini</text><text x="190" y="82" text-anchor="end" font-size="10" fill="#9198a1" class="m">3</text></g>
+<g class="a-pop" style="animation-delay:420ms"><rect x="208" y="67" width="73" height="22" rx="11" fill="#21262d" stroke="#30363d"/><text x="218" y="82" font-size="11" font-weight="600" fill="#e6edf3">Next.js</text><text x="271" y="82" text-anchor="end" font-size="10" fill="#9198a1" class="m">3</text></g>
+<g class="a-pop" style="animation-delay:490ms"><rect x="289" y="67" width="128" height="22" rx="11" fill="#21262d" stroke="#30363d"/><text x="299" y="82" font-size="11" font-weight="600" fill="#e6edf3">pandas / NumPy</text><text x="407" y="82" text-anchor="end" font-size="10" fill="#9198a1" class="m">2</text></g>
+<rect class="a-grow" style="animation-delay:300ms" x="20.0" y="128" width="305.4" height="8" rx="3" fill="#58a6ff"/><rect class="a-grow" style="animation-delay:420ms" x="327.4" y="128" width="84.1" height="8" rx="3" fill="#56d364"/><rect class="a-grow" style="animation-delay:540ms" x="413.5" y="128" width="59.5" height="8" rx="3" fill="#e3b341"/>
+<circle cx="24" cy="152" r="4" fill="#58a6ff"/><text x="32" y="156" font-size="10.5" fill="#9198a1">TypeScript 50%</text><circle cx="137" cy="152" r="4" fill="#56d364"/><text x="145" y="156" font-size="10.5" fill="#9198a1">JavaScript 14%</text><circle cx="250" cy="152" r="4" fill="#e3b341"/><text x="258" y="156" font-size="10.5" fill="#9198a1">Python 10%</text>
+</g>
+<rect x="307" y="174" width="3" height="3" rx="0.6" fill="#196c2e"/><rect x="311" y="174" width="3" height="3" rx="0.6" fill="#56d364"/><rect x="315" y="174" width="3" height="3" rx="0.6" fill="#033a16"/><rect x="307" y="178" width="3" height="3" rx="0.6" fill="#2ea043"/><rect x="311" y="178" width="3" height="3" rx="0.6" fill="#56d364"/><rect x="315" y="178" width="3" height="3" rx="0.6" fill="#196c2e"/><rect x="307" y="182" width="3" height="3" rx="0.6" fill="#033a16"/><rect x="311" y="182" width="3" height="3" rx="0.6" fill="#2ea043"/><rect x="315" y="182" width="3" height="3" rx="0.6" fill="#56d364"/><text x="479" y="183" text-anchor="end" class="f" font-size="10" fill="#9198a1">DevPulse · verified from code</text>
+</svg>

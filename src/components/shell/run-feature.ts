@@ -6,6 +6,8 @@ import type { ReportAction } from "@/lib/features";
 import { OPEN_LAUNCHER_EVENT } from "@/lib/features";
 import { OPEN_THREE_WAY_EVENT } from "@/lib/report-tabs";
 import { prefersReducedMotion } from "@/lib/use-in-view";
+import { openReadmeCards } from "@/components/report/readme-cards";
+import { toast } from "@/components/ui/toast";
 import { openCard } from "@/lib/dev-card";
 import { openWrapped } from "@/lib/wrapped";
 
@@ -33,6 +35,11 @@ export function runReportAction(action: ReportAction): void {
       break;
     case "card":
       openCard();
+      break;
+    case "readme":
+      // README cards need a stored report, so they live on real reports, not the static sample.
+      if (document.querySelector('[data-testid="readme-cards"]')) openReadmeCards();
+      else toast("Analyze your own profile, then open README cards from your report");
       break;
     case "mock":
       // The mock interview is mounted only for signed-in users; otherwise the tab explains why.
