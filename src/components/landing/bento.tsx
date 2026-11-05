@@ -159,7 +159,7 @@ function Tile({ feature, signedIn, extra }: { feature: Feature; signedIn: boolea
 export function Bento({ signedIn, extras = {} }: { signedIn: boolean; extras?: Partial<Record<string, React.ReactNode>> }) {
   const ref = useRef<HTMLDivElement>(null);
   usePauseOffscreen(ref);
-  const order = ["constellation", "proofs", "card", "achievements", "readme", "xray", "wrapped", "symphony", "three-way", "mock-interview", "job-fit", "chat"];
+  const order = ["constellation", "proofs", "card", "achievements", "readme", "xray", "wrapped", "symphony", "story", "three-way", "mock-interview", "job-fit", "chat"];
   const report = FEATURES.filter((feature) => feature.kind === "report").sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   const pages = FEATURES.filter((feature) => feature.kind === "page" && feature.group === "workspace");
   return (

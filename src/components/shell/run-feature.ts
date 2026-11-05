@@ -40,6 +40,12 @@ export function runReportAction(action: ReportAction): void {
     case "symphony":
       openSymphony();
       break;
+    case "story": {
+      // The story is its own page: the real report's, or the landing sample's.
+      const url = document.querySelector<HTMLElement>("[data-story-url]")?.dataset.storyUrl;
+      if (url) window.location.assign(url);
+      break;
+    }
     case "readme":
       // README cards need a stored report, so they live on real reports, not the static sample.
       if (document.querySelector('[data-testid="readme-cards"]')) openReadmeCards();
