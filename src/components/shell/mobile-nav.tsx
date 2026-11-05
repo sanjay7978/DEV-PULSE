@@ -36,7 +36,7 @@ export function MobileNav({ signedIn }: { signedIn: boolean }) {
                 <motion.span
                   layoutId="mobile-active"
                   transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 36 }}
-                  className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-primary shadow-[0_0_12px_var(--primary)]"
+                  className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-primary"
                 />
               )}
               <Icon aria-hidden="true" className={cn("size-5", active && "text-primary")} />

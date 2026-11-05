@@ -198,7 +198,7 @@ export function Analyzer({ initialHistory = [] }: { initialHistory?: HistoryEntr
 
       <section aria-labelledby="history-heading" data-print-hide>
         <h2 id="history-heading" className="mb-3 flex items-center gap-2 text-sm font-semibold">
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-primary shadow-[0_0_8px_var(--primary)]" />
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
           Recent analyses
         </h2>
         <HistoryPanel entries={history} disabled={loading} onOpen={(username) => void run(username)} onRemove={(username) => void removeFromHistory(username)} />

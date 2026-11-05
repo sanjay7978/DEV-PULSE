@@ -57,7 +57,7 @@ function NavLink({ item, active, collapsed }: { item: PageFeature; active: boole
             <motion.span
               layoutId="nav-commit"
               transition={reduced ? { duration: 0 } : SPRING}
-              className="absolute inset-0 rounded-full bg-primary shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_25%,transparent),0_0_12px_var(--primary)]"
+              className="absolute inset-0 rounded-full bg-primary shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_25%,transparent)]"
             />
           )}
         </span>
@@ -71,7 +71,7 @@ function NavLink({ item, active, collapsed }: { item: PageFeature; active: boole
 function Group({ title, items, pathname, collapsed }: { title: string; items: PageFeature[]; pathname: string; collapsed: boolean }) {
   return (
     <div>
-      <p className={cn("mb-1.5 px-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-subtle-foreground", collapsed && "sr-only")}>{title}</p>
+      <p className={cn("mb-1.5 px-2.5 text-xs font-medium text-subtle-foreground", collapsed && "sr-only")}>{title}</p>
       <ul className="relative space-y-0.5">
         {/* The branch rail behind the commits. */}
         <span aria-hidden="true" className="absolute bottom-3 left-[18px] top-3 w-px bg-gradient-to-b from-border-strong via-border to-transparent" />
@@ -125,7 +125,7 @@ export function Sidebar({ user, recent }: { user: ShellUser; recent: RecentItem[
 
         {recent.length > 0 && !collapsed && (
           <div>
-            <p className="mb-1.5 px-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-subtle-foreground">Recent</p>
+            <p className="mb-1.5 px-2.5 text-xs font-medium text-subtle-foreground">Recent</p>
             <ul className="space-y-0.5">
               {recent.map((item) => (
                 <li key={item.username}>

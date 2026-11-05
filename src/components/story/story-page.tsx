@@ -27,7 +27,7 @@ export function StoryPage({
         <div className="relative">
           <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-night-muted">DevPulse origin story</p>
           <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-6xl">
-            {story.name}&apos;s <span className="text-gradient-green">origin story</span>
+            {story.name}&apos;s origin story
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-night-muted">
             {story.span ? `${story.span.label} of building, from ${formatDay(story.span.from, true)} to today, told by the code.` : "Every story starts with a first project."}
