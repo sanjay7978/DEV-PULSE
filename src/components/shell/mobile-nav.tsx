@@ -1,13 +1,14 @@
 "use client";
 
 import { FileText, House, LayoutDashboard, LayoutGrid, Search, ShieldCheck } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { OPEN_PALETTE_EVENT } from "@/components/command-palette";
 import { isActive } from "@/lib/features";
 import { cn } from "@/lib/utils";
 import { openLauncher } from "./run-feature";
+import { useReducedMotion } from "@/components/motion/use-reduced-motion";
 
 type Item = { label: string; icon: typeof House } & ({ href: string } | { onClick: () => void });
 
