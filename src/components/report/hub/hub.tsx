@@ -12,6 +12,7 @@ import { ProofProvider } from "../proof/proof-context";
 import { ProofDrawer } from "../proof/proof-drawer";
 import { XrayView } from "../xray/xray-view";
 import { WrappedPlayer } from "../../wrapped/wrapped-player";
+import { SymphonyPlayer } from "../../symphony/symphony-player";
 import { ChatTab } from "./chat";
 import { Hero } from "./hero";
 import { InterviewTab } from "./interview";
@@ -138,6 +139,10 @@ export function Hub({
         }}
         cardUrl={shareable ? `/api/wrapped/${username.toLowerCase()}/card` : "/api/wrapped/sample-card"}
         shareUrl={shareable ? `/report/${username.toLowerCase()}/wrapped` : "/#sample"}
+      />
+      <SymphonyPlayer
+        report={{ profile: result.profile, score: result.score, activity: result.activity, languageShare: result.languageShare, technologies: result.technologies }}
+        shareUrl={shareable ? `/report/${username.toLowerCase()}/symphony` : "/#sample"}
       />
     </ProofProvider>
   );

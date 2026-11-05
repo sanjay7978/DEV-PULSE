@@ -13,6 +13,7 @@ import { PrintButton } from "../print-button";
 import { ScorePanel } from "../score-panel";
 import { ShareButton } from "../share-button";
 import { WrappedButton } from "../../wrapped/wrapped-button";
+import { SymphonyButton } from "../../symphony/symphony-button";
 import { CardButton } from "../../card/card-button";
 import type { AchievementSummary } from "@/lib/achievements";
 import { Swords, Trophy } from "lucide-react";
@@ -100,6 +101,7 @@ export function Hero({
               </span>
               <span className="ml-auto flex flex-wrap items-center gap-2" data-print-hide>
                 <WrappedButton />
+                <SymphonyButton />
                 <CardButton />
                 <a
                   href="#achievements"
