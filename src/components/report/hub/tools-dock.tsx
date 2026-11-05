@@ -1,6 +1,6 @@
 "use client";
 
-import { Blend, GitCompareArrows, WalletCards, LayoutGrid, ListOrdered, type LucideIcon, MessagesSquare, Mic, Milestone, Music, ScanSearch, Sparkles } from "lucide-react";
+import { Blend, Flame, GitCompareArrows, WalletCards, LayoutGrid, ListOrdered, type LucideIcon, MessagesSquare, Mic, Milestone, Music, ScanSearch, Sparkles } from "lucide-react";
 import { AnimatePresence, motion, type MotionValue, useMotionValue, useSpring, useTransform } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -90,6 +90,7 @@ export function ToolsDock({ username, signedIn }: { username: string; signedIn: 
     { id: "wrapped", label: "Wrapped", icon: Sparkles, tint: "var(--star-3)", action: { type: "wrapped" } },
     { id: "symphony", label: "Code symphony", icon: Music, tint: "var(--star-1)", action: { type: "symphony" } },
     { id: "story", label: "Origin story", icon: Milestone, tint: "var(--contrib-4)", action: { type: "story" } },
+    { id: "roast", label: "Roast or toast", icon: Flame, tint: "var(--star-4)", action: { type: "roast" } },
     { id: "card", label: "Developer card", icon: WalletCards, tint: "var(--star-3)", action: { type: "card" } },
     { id: "mock", label: "Mock interview", icon: Mic, tint: "var(--star-4)", action: { type: "mock" } },
     { id: "three-way", label: "Three-way match", icon: Blend, tint: "var(--star-5)", action: { type: "three-way" } },

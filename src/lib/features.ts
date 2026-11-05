@@ -32,7 +32,8 @@ export type FeatureIcon =
   | "readme"
   | "versus"
   | "symphony"
-  | "story";
+  | "story"
+  | "roast";
 
 /** What opening a report feature does when a report is on the page. */
 export type ReportAction =
@@ -42,6 +43,7 @@ export type ReportAction =
   | { type: "readme" }
   | { type: "symphony" }
   | { type: "story" }
+  | { type: "roast" }
   | { type: "mock" }
   | { type: "three-way" }
   | { type: "scroll"; target: string; tab?: ReportTabId };
@@ -202,6 +204,16 @@ export const FEATURES: Feature[] = [
     action: { type: "story" },
     description: "The whole journey as a timeline: first project, first of every skill, first tests.",
     keywords: "timeline journey history milestones beginning first journey chapters",
+    requiresAuth: false,
+  },
+  {
+    kind: "report",
+    id: "roast",
+    label: "Roast or toast",
+    icon: "roast",
+    action: { type: "roast" },
+    description: "A cheeky roast or a proud toast about the profile, with the receipts.",
+    keywords: "roast toast funny joke burn compliment praise one-liner",
     requiresAuth: false,
   },
   {
