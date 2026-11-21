@@ -161,7 +161,7 @@ const CATEGORY_TITLES: Record<string, { title: (names: string) => string; steps:
   },
   database: {
     title: (names) => `Store real data with ${names}`,
-    steps: (names) => [`Add ${names} to a project that keeps data, with a schema or migrations in the repo.`, "Seed a little sample data so others can run it.", "Document the data model in the README."],
+    steps: (names) => [`Use ${names} for real data in one of your projects, with its setup (client, connection, config) committed.`, "Add a seed script or sample data so others can run it.", "Document what is stored and how in the README."],
   },
   frontend: {
     title: (names) => `Build a small interface with ${names}`,
@@ -169,7 +169,7 @@ const CATEGORY_TITLES: Record<string, { title: (names: string) => string; steps:
   },
   backend: {
     title: (names) => `Build an API with ${names}`,
-    steps: (names) => [`Build a small REST API with ${names}: two or three endpoints with input validation.`, "Add tests for the endpoints.", "Document the endpoints in the README."],
+    steps: (names) => [`Build a small API with ${names}: two or three operations with input validation.`, "Add tests for them.", "Document how to call the API in the README."],
   },
   testing: {
     title: (names) => `Test a project with ${names}`,

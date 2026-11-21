@@ -26,7 +26,7 @@ test.describe("signed in", () => {
 
     const result = section.getByTestId("three-way-result");
     await expect(result).toBeVisible();
-    await expect(result.getByTestId("venn-dot")).toHaveCount(16);
+    await expect(result.getByTestId("venn-dot")).toHaveCount(15);
     await expect(result.locator('[data-testid="venn-dot"][data-region="proven"]')).toHaveCount(6);
 
     // React is on the resume (FinTrack → Fin-Track) and in the code.

@@ -23,7 +23,8 @@ test.describe.serial("signed in", () => {
     await expect(page).toHaveURL(/\/roadmap\/[a-z0-9]+$/);
     await expect(page.getByTestId("roadmap-title")).toHaveText("AI Engineer (Full-stack) at Example Labs");
     await expect(page.getByTestId("route-station")).toHaveCount(4);
-    await expect(page.getByTestId("stat-fit")).toContainText("70%");
+    // "OpenAI or Anthropic" counts as one requirement that OpenAI in code already meets.
+    await expect(page.getByTestId("stat-fit")).toContainText("74%");
     await expect(page.getByTestId("stat-fit")).toContainText("100%");
 
     const first = page.getByTestId("milestone").first();
@@ -40,9 +41,9 @@ test.describe.serial("signed in", () => {
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/#milestone-2$/);
 
-    // Re-check: the seeded report is minutes old, so nothing new yet.
+    // Re-check: the seeded report is minutes old, so GitHub isn't read again, and the page says so.
     await page.getByRole("button", { name: "Re-check my GitHub" }).click();
-    await expect(page.getByText("Checked GitHub: no new milestones yet")).toBeVisible();
+    await expect(page.getByText("This report is only a few minutes old")).toBeVisible();
 
     // Rename.
     await page.getByRole("button", { name: "Rename roadmap" }).click();

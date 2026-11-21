@@ -310,7 +310,7 @@ test.describe("signed in", () => {
     await section.getByLabel("Resume text").fill(readFileSync(RESUME_TEXT_FIXTURE, "utf8"));
     await section.getByRole("button", { name: "Match job, resume and GitHub" }).click();
     const result = section.getByTestId("three-way-result");
-    await expect(result.getByTestId("venn-dot")).toHaveCount(16);
+    await expect(result.getByTestId("venn-dot")).toHaveCount(15);
     // The dots fly in over 2.6 s.
     await page.waitForTimeout(3_000);
     await settle(page);

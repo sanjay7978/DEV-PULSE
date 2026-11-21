@@ -39,7 +39,9 @@ describe("threeWayMatch", () => {
     // On the resume, not in public code.
     expect(region(result, "Kubernetes")).toBe("unbacked");
     expect(region(result, "Rust")).toBe("gap");
-    expect(result.counts).toEqual({ proven: 6, hidden: 3, unbacked: 2, gap: 5, unassessable: 0 });
+    expect(result.counts).toEqual({ proven: 6, hidden: 3, unbacked: 2, gap: 4, unassessable: 0 });
+    // "OpenAI or Anthropic" is one requirement: OpenAI in code is enough.
+    expect(region(result, "OpenAI or Anthropic")).toBe("hidden");
     expect(result.requirements.map((item) => item.region)).toEqual([...result.requirements.map((item) => item.region)].sort((a, b) => ["proven", "hidden", "unbacked", "gap", "unassessable"].indexOf(a) - ["proven", "hidden", "unbacked", "gap", "unassessable"].indexOf(b)));
   });
 
@@ -106,7 +108,7 @@ describe("dotLayout", () => {
   const dots = dotLayout(result.requirements);
 
   it("puts every dot inside its own region and nowhere else", () => {
-    expect(dots).toHaveLength(16);
+    expect(dots).toHaveLength(15);
     for (const dot of dots) {
       expect(inRegion(dot, dot.region, 0)).toBe(true);
       for (const other of ["proven", "hidden", "unbacked", "gap"] as const) if (other !== dot.region) expect(inRegion(dot, other, 0)).toBe(false);
