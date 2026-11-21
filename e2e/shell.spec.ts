@@ -37,6 +37,26 @@ test.describe("signed in", () => {
     expect(errors).toEqual([]);
   });
 
+  test("the collapsed sidebar is a centred icon rail with labels, and stays collapsed", async ({ page }) => {
+    await page.goto("/roadmap");
+    const sidebar = page.getByRole("complementary", { name: "Sidebar" });
+    await sidebar.getByRole("button", { name: "Collapse sidebar" }).click();
+    await expect(sidebar.getByRole("button", { name: "Expand sidebar" })).toBeVisible();
+    const nav = sidebar.getByRole("navigation", { name: "Main" });
+    // Every rail item is centred on the same line.
+    const centres = await nav.getByRole("link").evaluateAll((links) => links.map((link) => Math.round(link.getBoundingClientRect().left + link.getBoundingClientRect().width / 2)));
+    expect(new Set(centres).size).toBe(1);
+    // The label shows on hover; the link keeps its accessible name.
+    await nav.getByRole("link", { name: "Compare" }).hover();
+    await expect(nav.getByText("Compare", { exact: true })).toBeVisible();
+    await expect(sidebar.getByRole("button", { name: "Log out" })).toBeVisible();
+
+    await page.reload();
+    await expect(sidebar.getByRole("button", { name: "Expand sidebar" })).toBeVisible();
+    await sidebar.getByRole("button", { name: "Expand sidebar" }).click();
+    await expect(nav.getByRole("link", { name: "Compare" })).toContainText("Compare");
+  });
+
   test("the launcher lists every feature and opens pages", async ({ page }) => {
     await page.goto("/dashboard");
     await page.getByRole("button", { name: "All features" }).click();

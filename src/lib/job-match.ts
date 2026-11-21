@@ -85,8 +85,37 @@ export function canonicalizeRequirement(requirement: Pick<JobRequirement, "name"
 export const LANGUAGE_DEMONSTRATED_SHARE = 5;
 const MAX_REPOS = 4;
 
+/**
+ * "Jest or Playwright", "AWS, or GCP": alternatives, any one of which meets the
+ * requirement. Null unless there are at least two and each maps onto something
+ * DevPulse knows, so "Bachelor's or Master's" stays free text.
+ */
+export function alternativesOf(requirement: Pick<JobRequirement, "name" | "kind">): Array<Pick<JobRequirement, "name" | "kind">> | null {
+  if (requirement.kind === "other" || !/\bor\b/i.test(requirement.name)) return null;
+  const names = requirement.name
+    .split(/\s*,?\s+or\s+|\s*,\s*/i)
+    .map((name) => name.trim())
+    .filter(Boolean);
+  if (names.length < 2) return null;
+  const alternatives = names.map((name) => ({ name, kind: requirement.kind }));
+  const keys = alternatives.map((alternative) => canonicalizeRequirement(alternative));
+  if (keys.some((canonical) => canonical.type === "other" || canonical.type === "undetectable")) return null;
+  return new Set(keys.map((canonical) => ("name" in canonical ? canonical.name : ""))).size === keys.length ? alternatives : null;
+}
+
+const STATUS_RANK = { demonstrated: 0, mentioned: 1, "no-evidence": 2, "not-assessable": 3 } as const;
+
 /** How a single requirement or skill is evidenced in a report. Shared with the resume check. */
 export function matchOne(requirement: JobRequirement, report: AnalysisResult): RequirementMatch {
+  const alternatives = alternativesOf(requirement);
+  if (alternatives) {
+    // The best of the alternatives counts; the requirement keeps its own name.
+    const best = alternatives
+      .map((alternative) => matchOne({ ...requirement, ...alternative }, report))
+      .sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status])[0];
+    const note = best.status === "demonstrated" ? best.note : `${best.note}; any one of ${alternatives.map((alternative) => alternative.name).join(", ")} counts`;
+    return { ...best, ...requirement, note };
+  }
   const canonical = canonicalizeRequirement(requirement);
   const base = { ...requirement };
   const technologies = new Map(report.technologies.map((technology) => [technology.name.toLowerCase(), technology]));
@@ -143,6 +172,8 @@ const CREDIT = { demonstrated: 1, mentioned: 0.25, "no-evidence": 0, "not-assess
 
 /** Identity of a requirement after canonicalization ("ReactJS" and "React" share one). */
 export function requirementKey(requirement: Pick<JobRequirement, "name" | "kind">): string {
+  const alternatives = alternativesOf(requirement);
+  if (alternatives) return `any:${alternatives.map((alternative) => requirementKey(alternative)).sort().join("|")}`;
   const canonical = canonicalizeRequirement(requirement);
   return canonical.type === "other" ? `other:${normalizeTerm(requirement.name)}` : `${canonical.type}:${canonical.name}`;
 }
@@ -166,8 +197,7 @@ export function matchJob(requirements: JobRequirement[], report: AnalysisResult)
   const earned = assessable.reduce((sum, match) => sum + WEIGHT[match.importance] * CREDIT[match.status], 0);
   const required = assessable.filter((match) => match.importance === "required");
 
-  const order = { demonstrated: 0, mentioned: 1, "no-evidence": 2, "not-assessable": 3 } as const;
-  matches.sort((a, b) => (a.importance === b.importance ? 0 : a.importance === "required" ? -1 : 1) || order[a.status] - order[b.status]);
+  matches.sort((a, b) => (a.importance === b.importance ? 0 : a.importance === "required" ? -1 : 1) || STATUS_RANK[a.status] - STATUS_RANK[b.status]);
 
   return {
     fitScore: total > 0 ? Math.round((earned / total) * 100) : null,
@@ -250,13 +280,29 @@ export function extractRequirementsByRules(jobDescription: string): JobRequireme
     else if (isHeading && REQUIRED_HEADING.test(trimmed)) section = "required";
 
     const importance = section === "preferred" || INLINE_PREFERRED.test(trimmed) ? "preferred" : "required";
+    const hits: Array<{ start: number; end: number; requirement: JobRequirement }> = [];
     for (const phrase of PHRASES) {
       const hit = phrase.pattern.exec(trimmed);
       if (!hit) continue;
       if (phrase.ambiguous && /[.!?]["')\]]?\s+$/.test(trimmed.slice(0, hit.index))) continue;
       // Name keyword matches by what they map to ("ci/cd" → "Continuous integration").
       const canonical = canonicalizeRequirement({ name: phrase.text, kind: phrase.kind });
-      found.push({ name: "name" in canonical ? canonical.name : phrase.text, importance, kind: phrase.kind });
+      hits.push({ start: hit.index, end: hit.index + hit[0].length, requirement: { name: "name" in canonical ? canonical.name : phrase.text, importance, kind: phrase.kind } });
+    }
+    // A name and its alias can hit the same words: keep one hit per span.
+    const spans = new Map<string, (typeof hits)[number]>();
+    for (const hit of hits) if (!spans.has(`${hit.start}:${hit.end}`)) spans.set(`${hit.start}:${hit.end}`, hit);
+    const ordered = [...spans.values()].sort((a, b) => a.start - b.start);
+    // "Jest or Playwright" on one line is one requirement with alternatives, not two.
+    for (let index = 0; index < ordered.length; index++) {
+      const hit = ordered[index];
+      const previous = found.at(-1);
+      const gap = index > 0 ? trimmed.slice(ordered[index - 1].end, hit.start) : "";
+      if (previous && index > 0 && /^\s*,?\s*or\s+$/i.test(gap) && previous.kind === hit.requirement.kind) {
+        found[found.length - 1] = { ...previous, name: `${previous.name} or ${hit.requirement.name}` };
+      } else {
+        found.push(hit.requirement);
+      }
     }
   }
   return dedupeRequirements(found);

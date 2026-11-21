@@ -8,6 +8,7 @@ import {
   extractRequirementsByRules,
   groundRequirements,
   matchJob,
+  requirementKey,
   termPattern,
 } from "@/lib/job-match";
 import { type JobRequirement, analysisResultSchema } from "@/lib/schemas";
@@ -99,6 +100,34 @@ describe("matchJob", () => {
 
   it("merges duplicates and keeps the stronger importance", () => {
     expect(dedupeRequirements([req("React", "technology", "preferred"), req("ReactJS")])).toEqual([req("React", "technology", "required")]);
+  });
+});
+
+describe("alternatives (\"X or Y\")", () => {
+  it("counts the best alternative, keeps the requirement's name and says either one counts", () => {
+    const [either] = matchJob([req("Kubernetes or PostgreSQL")], demo).requirements;
+    expect(either).toMatchObject({ name: "Kubernetes or PostgreSQL", status: "demonstrated", matchedAs: "PostgreSQL" });
+    const [neither] = matchJob([req("Kubernetes or Redis")], demo).requirements;
+    expect(neither.status).toBe("no-evidence");
+    expect(neither.note).toContain("any one of Kubernetes, Redis counts");
+  });
+
+  it("is one requirement, not merged with a separate mention of one alternative", () => {
+    expect(requirementKey(req("Jest or Playwright"))).not.toBe(requirementKey(req("Jest")));
+    expect(dedupeRequirements([req("Jest or Playwright"), req("Jest")])).toHaveLength(2);
+    expect(dedupeRequirements([req("Jest or Playwright"), req("Playwright, or Jest")])).toHaveLength(1);
+  });
+
+  it("keeps free text with \"or\" as free text", () => {
+    expect(matchJob([req("Bachelor's or Master's degree", "other")], demo).requirements[0].status).toBe("not-assessable");
+    expect(matchJob([req("Kubernetes or something similar")], demo).requirements[0].matchedAs).toBe("Kubernetes");
+  });
+
+  it("the keyword fallback keeps \"Jest or Playwright\" together and still splits \"and\"", () => {
+    const names = extractRequirementsByRules("- Automated testing with Jest or Playwright\n- React and PostgreSQL").map((requirement) => requirement.name);
+    expect(names).toContain("Jest or Playwright");
+    expect(names).not.toContain("Jest");
+    expect(names).toEqual(expect.arrayContaining(["React", "PostgreSQL"]));
   });
 });
 

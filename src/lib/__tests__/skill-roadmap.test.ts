@@ -25,13 +25,22 @@ describe("buildRoadmap", () => {
     const { milestones } = roadmap();
     expect(milestones.map((milestone) => [milestone.kind, milestone.items.map((item) => item.name)])).toEqual([
       ["upgrade", ["Continuous integration", "Containerization"]],
-      ["build", ["Anthropic", "LangChain"]],
       ["prove", ["Kubernetes"]],
       ["build", ["AWS"]],
+      ["build", ["LangChain"]],
       ["language", ["Rust"]],
     ]);
     expect(milestones[0].title).toBe("Make kernel-log-root-cause-analyzer production-ready");
-    expect(milestones[2].title).toBe("Back up your resume: Kubernetes");
+    expect(milestones[1].title).toBe("Back up your resume: Kubernetes");
+    // "OpenAI or Anthropic": OpenAI is already in code, so Anthropic isn't a milestone.
+    expect(milestones.flatMap((milestone) => milestone.items.map((item) => item.name))).not.toContain("Anthropic");
+  });
+
+  it("plans one item for \"X or Y\", and counts it done when either shows up", () => {
+    const marked = markTargets([{ ...req("Jest or Playwright"), onResume: false }], report);
+    const items = buildRoadmap(marked, report).milestones.flatMap((milestone) => milestone.items.map((item) => item.name));
+    expect(items).toHaveLength(1);
+    expect(matchJob([req("Jest or Playwright")], withTechnology("Playwright")).requirements[0].status).toBe("demonstrated");
   });
 
   it("only plans for what's missing and detectable", () => {
@@ -110,5 +119,5 @@ it("writes a Markdown checklist", () => {
   const text = roadmapMarkdown("AI Engineer", "sanjay7978", roadmap());
   expect(text).toMatch(/^# AI Engineer/);
   expect(text).toContain("## [ ] 1. Make kernel-log-root-cause-analyzer production-ready (M)");
-  expect(text).toContain("## [~] 2. Build a small AI tool with Anthropic and LangChain (M)");
+  expect(text).toContain("## [~] 4. Build a small AI tool with LangChain (M)");
 });

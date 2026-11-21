@@ -7,7 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CommandPaletteButton } from "@/components/command-palette";
-import { Logo } from "@/components/logo";
+import { Logo, LogoMark } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { isActive, navItems, type PageFeature } from "@/lib/features";
 import { cn } from "@/lib/utils";
@@ -35,21 +35,54 @@ function useCollapsed(): [boolean, () => void] {
   return [collapsed, toggle];
 }
 
+/** The label that shows next to an icon in the collapsed rail, on hover and on keyboard focus. */
+function RailTip({ label }: { label: string }) {
+  return (
+    <span
+      role="presentation"
+      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-md border border-border bg-card px-2 py-1 text-xs font-medium text-foreground opacity-0 shadow-float transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+    >
+      {label}
+    </span>
+  );
+}
+
+/** Collapsed rail items: one centred 40px square each, so every icon lines up. */
+const RAIL_ITEM = "group relative mx-auto grid size-10 place-items-center rounded-lg";
+
 function NavLink({ item, active, collapsed }: { item: PageFeature; active: boolean; collapsed: boolean }) {
   const Icon = FEATURE_ICONS[item.icon];
   const reduced = useReducedMotion();
+  const highlight = active && (
+    <motion.span layoutId="nav-active" transition={reduced ? { duration: 0 } : SPRING} className="absolute inset-0 -z-10 rounded-lg border border-border bg-muted" />
+  );
+  if (collapsed) {
+    return (
+      <li className="relative">
+        <Link
+          href={item.href}
+          aria-current={active ? "page" : undefined}
+          aria-label={item.label}
+          className={cn(RAIL_ITEM, "transition-colors", active ? "text-primary" : "text-muted-foreground hover:bg-muted/70 hover:text-foreground")}
+        >
+          {highlight}
+          <Icon aria-hidden="true" className="size-[18px]" />
+          <RailTip label={item.label} />
+        </Link>
+      </li>
+    );
+  }
   return (
     <li className="relative">
       <Link
         href={item.href}
         aria-current={active ? "page" : undefined}
-        title={collapsed ? item.label : undefined}
         className={cn(
           "relative flex h-9 items-center gap-3 rounded-lg pl-9 pr-2.5 text-sm transition-colors",
           active ? "font-medium text-foreground" : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
         )}
       >
-        {active && <motion.span layoutId="nav-active" transition={reduced ? { duration: 0 } : SPRING} className="absolute inset-0 -z-10 rounded-lg border border-border bg-muted" />}
+        {highlight}
         {/* The commit on the branch rail. */}
         <span aria-hidden="true" className="absolute left-[13px] top-1/2 grid size-[11px] -translate-y-1/2 place-items-center">
           <span className={cn("size-[9px] rounded-full border-2 bg-background transition-colors", active ? "border-transparent" : "border-border-strong")} />
@@ -62,7 +95,7 @@ function NavLink({ item, active, collapsed }: { item: PageFeature; active: boole
           )}
         </span>
         <Icon aria-hidden="true" className={cn("size-4 shrink-0", active && "text-primary")} />
-        <span className={cn("truncate", collapsed && "sr-only")}>{item.label}</span>
+        <span className="truncate">{item.label}</span>
       </Link>
     </li>
   );
@@ -71,10 +104,17 @@ function NavLink({ item, active, collapsed }: { item: PageFeature; active: boole
 function Group({ title, items, pathname, collapsed }: { title: string; items: PageFeature[]; pathname: string; collapsed: boolean }) {
   return (
     <div>
-      <p className={cn("mb-1.5 px-2.5 text-xs font-medium text-subtle-foreground", collapsed && "sr-only")}>{title}</p>
-      <ul className="relative space-y-0.5">
+      {collapsed ? (
+        // A thin divider stands in for the group title; the title stays for screen readers.
+        <p className="mx-auto mb-2 h-px w-6 bg-border">
+          <span className="sr-only">{title}</span>
+        </p>
+      ) : (
+        <p className="mb-1.5 px-2.5 text-xs font-medium text-subtle-foreground">{title}</p>
+      )}
+      <ul className={cn("relative", collapsed ? "space-y-1" : "space-y-0.5")}>
         {/* The branch rail behind the commits. */}
-        <span aria-hidden="true" className="absolute bottom-3 left-[18px] top-3 w-px bg-gradient-to-b from-border-strong via-border to-transparent" />
+        {!collapsed && <span aria-hidden="true" className="absolute bottom-3 left-[18px] top-3 w-px bg-gradient-to-b from-border-strong via-border to-transparent" />}
         {items.map((item) => (
           <NavLink key={item.id} item={item} active={isActive(item.href, pathname)} collapsed={collapsed} />
         ))}
@@ -83,11 +123,20 @@ function Group({ title, items, pathname, collapsed }: { title: string; items: Pa
   );
 }
 
-/** The signed-in app's left sidebar: every page, recent analyses, the launcher and the account. */
+function Avatar({ user }: { user: ShellUser }) {
+  return user.avatar ? (
+    <Image src={user.avatar} alt="" width={32} height={32} className="size-8 rounded-full border border-border" />
+  ) : (
+    <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-muted font-mono text-xs">
+      {user.name.slice(0, 1)}
+    </span>
+  );
+}
+
+/** The signed-in app's left sidebar: every page, recent analyses, the launcher and the account. Collapsed, it's an icon rail with tooltips. */
 export function Sidebar({ user, recent }: { user: ShellUser; recent: RecentItem[] }) {
   const pathname = usePathname() ?? "/";
   const [collapsed, toggle] = useCollapsed();
-  const CollapseIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
 
   return (
     <aside
@@ -96,16 +145,33 @@ export function Sidebar({ user, recent }: { user: ShellUser; recent: RecentItem[
       className="fixed inset-y-0 left-0 z-40 hidden w-[var(--sidebar-w)] flex-col border-r border-border bg-background/95 transition-[width] duration-300 ease-[cubic-bezier(.22,1,.36,1)] lg:flex"
     >
       <div className={cn("flex h-16 shrink-0 items-center gap-2 border-b border-border", collapsed ? "justify-center px-2" : "justify-between px-4")}>
-        <Logo compact={collapsed} />
-        {!collapsed && (
-          <button type="button" onClick={toggle} aria-label="Collapse sidebar" className="grid size-8 place-items-center rounded-md text-subtle-foreground hover:bg-muted hover:text-foreground">
-            <CollapseIcon aria-hidden="true" className="size-4" />
+        {collapsed ? (
+          // The logo turns into the expand control on hover and focus, like the collapse button it replaces.
+          <button type="button" onClick={toggle} aria-label="Expand sidebar" className={cn(RAIL_ITEM, "hover:bg-muted")}>
+            <LogoMark className="transition-opacity group-hover:opacity-0 group-focus-visible:opacity-0" />
+            <PanelLeftOpen aria-hidden="true" className="absolute size-[18px] text-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+            <RailTip label="Expand sidebar" />
           </button>
+        ) : (
+          <>
+            <Logo />
+            <button type="button" onClick={toggle} aria-label="Collapse sidebar" title="Collapse sidebar" className="grid size-8 place-items-center rounded-md text-subtle-foreground hover:bg-muted hover:text-foreground">
+              <PanelLeftClose aria-hidden="true" className="size-4" />
+            </button>
+          </>
         )}
       </div>
 
-      <div className="thin-scroll flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-3 py-4">
-        <CommandPaletteButton wide={!collapsed} compact={collapsed} />
+      {/* Collapsed, the rail fits without scrolling, and tooltips must be able to spill out to the right. */}
+      <div className={cn("flex-1 space-y-5 py-4", collapsed ? "overflow-visible px-2" : "thin-scroll overflow-y-auto overflow-x-hidden px-3")}>
+        {collapsed ? (
+          <div className="group relative grid place-items-center">
+            <CommandPaletteButton compact />
+            <RailTip label="Search (⌘K)" />
+          </div>
+        ) : (
+          <CommandPaletteButton wide />
+        )}
         <LayoutGroup id="sidebar">
           <nav aria-label="Main" className="space-y-6">
             <Group title="Workspace" items={navItems("workspace", true)} pathname={pathname} collapsed={collapsed} />
@@ -113,15 +179,21 @@ export function Sidebar({ user, recent }: { user: ShellUser; recent: RecentItem[
           </nav>
         </LayoutGroup>
 
-        <button
-          type="button"
-          onClick={openLauncher}
-          title={collapsed ? "All features" : undefined}
-          className="group flex h-9 w-full items-center gap-3 rounded-lg border border-dashed border-border-strong px-2.5 text-sm text-muted-foreground transition-colors hover:border-accent hover:bg-accent-soft hover:text-foreground"
-        >
-          <LayoutGrid aria-hidden="true" className="size-4 shrink-0 transition-transform group-hover:rotate-90" />
-          <span className={cn(collapsed && "sr-only")}>All features</span>
-        </button>
+        {collapsed ? (
+          <button type="button" onClick={openLauncher} aria-label="All features" className={cn(RAIL_ITEM, "border border-dashed border-border-strong text-muted-foreground transition-colors hover:border-primary hover:text-foreground")}>
+            <LayoutGrid aria-hidden="true" className="size-[18px]" />
+            <RailTip label="All features" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={openLauncher}
+            className="group flex h-9 w-full items-center gap-3 rounded-lg border border-dashed border-border-strong px-2.5 text-sm text-muted-foreground transition-colors hover:border-primary hover:bg-muted hover:text-foreground"
+          >
+            <LayoutGrid aria-hidden="true" className="size-4 shrink-0" />
+            All features
+          </button>
+        )}
 
         {recent.length > 0 && !collapsed && (
           <div>
@@ -144,23 +216,27 @@ export function Sidebar({ user, recent }: { user: ShellUser; recent: RecentItem[
         )}
       </div>
 
-      <div className={cn("shrink-0 border-t border-border p-3", collapsed ? "space-y-2" : "")}>
+      <div className={cn("shrink-0 border-t border-border", collapsed ? "px-2 py-3" : "p-3")}>
         {collapsed ? (
-          <div className="flex flex-col items-center gap-2">
-            <button type="button" onClick={toggle} aria-label="Expand sidebar" className="grid size-9 place-items-center rounded-md text-subtle-foreground hover:bg-muted hover:text-foreground">
-              <CollapseIcon aria-hidden="true" className="size-4" />
-            </button>
-            <ThemeToggle />
+          <div className="flex flex-col items-center gap-1.5">
+            <div className="group relative grid place-items-center">
+              <ThemeToggle />
+              <RailTip label="Switch theme" />
+            </div>
+            <form action="/api/auth/logout" method="post">
+              <button type="submit" aria-label="Log out" className={cn(RAIL_ITEM, "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+                <LogOut aria-hidden="true" className="size-4" />
+                <RailTip label="Log out" />
+              </button>
+            </form>
+            <span className="group relative mt-1 grid place-items-center" tabIndex={0} aria-label={`Signed in as ${user.name}`}>
+              <Avatar user={user} />
+              <RailTip label={user.name} />
+            </span>
           </div>
         ) : (
           <div className="flex items-center gap-2.5">
-            {user.avatar ? (
-              <Image src={user.avatar} alt="" width={32} height={32} className="size-8 rounded-full border border-border" />
-            ) : (
-              <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-muted font-mono text-xs">
-                {user.name.slice(0, 1)}
-              </span>
-            )}
+            <Avatar user={user} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{user.name}</span>
               <span className="block font-mono text-[11px] text-subtle-foreground">signed in</span>

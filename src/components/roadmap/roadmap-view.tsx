@@ -82,7 +82,12 @@ export function RoadmapView({
     setError(null);
     setStage("Reading GitHub…");
     try {
-      await requestAnalysis(username, (next) => setStage(STAGE_LABELS[next]), { refresh: true });
+      const result = await requestAnalysis(username, (next) => setStage(STAGE_LABELS[next]), { refresh: true });
+      if (result.meta.cached) {
+        // The server reuses a report that's only minutes old, so GitHub wasn't read again.
+        toast("This report is only a few minutes old, so there's nothing new to read yet. Push your work, then re-check in a few minutes.");
+        return;
+      }
       doneBefore.current = new Set(roadmap.milestones.filter((milestone) => milestone.status === "done").map((milestone) => milestone.id));
       router.refresh();
     } catch (caught) {

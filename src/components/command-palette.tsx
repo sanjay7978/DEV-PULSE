@@ -198,7 +198,7 @@ export function CommandPaletteButton({ wide = false, compact = false }: { wide?:
       onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))}
       className={cn(
         "group inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-background/40 text-sm text-muted-foreground transition-all hover:border-border-strong hover:bg-muted hover:text-foreground",
-        wide ? "w-full px-3" : compact ? "w-9 justify-center" : "px-2.5 sm:px-3",
+        wide ? "w-full px-3" : compact ? "size-10 justify-center" : "px-2.5 sm:px-3",
       )}
       aria-label="Open command palette"
       title="Search (⌘K)"
