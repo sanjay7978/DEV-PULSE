@@ -53,7 +53,7 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   auth_cancelled: "Sign-in was cancelled.",
   auth_state_mismatch: "Your sign-in session expired or was tampered with. Please try again.",
   auth_unverified_email: "Your Google account email must be verified to sign in.",
-  auth_unavailable: "Sign-in is temporarily unavailable.",
+  auth_unavailable: "Sign-in is temporarily unavailable: we couldn't reach our database. Please try again in a minute.",
   auth_failed: "Sign-in failed. Please try again.",
 };
 

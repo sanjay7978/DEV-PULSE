@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { Prisma } from "@prisma/client";
 import { NextResponse, type NextRequest } from "next/server";
 import { createSession, sessionCookieOptions } from "@/lib/auth";
 import { getAuthEnv } from "@/lib/env";
@@ -76,6 +77,12 @@ export async function GET(request: NextRequest) {
     response.cookies.set({ ...sessionCookieOptions(expiresAt), value: token });
     return response;
   } catch (error) {
+    // Google signed the user in, but the database couldn't be reached to save the account:
+    // say sign-in is unavailable rather than that it failed, so nobody retries Google.
+    if (error instanceof Prisma.PrismaClientInitializationError) {
+      logger.error("oauth_callback_db_unavailable", { route: "auth/callback", error });
+      return redirectWithError(request, "auth_unavailable");
+    }
     logger.error("oauth_callback_failed", { route: "auth/callback", error });
     return redirectWithError(request, "auth_failed");
   }

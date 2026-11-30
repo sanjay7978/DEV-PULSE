@@ -80,7 +80,7 @@ Run typecheck, lint, test, and build before every commit.
 Migrations live in `prisma/migrations`. Change `schema.prisma`, then `npm run db:migrate -- --name <change>`. For a destructive change, hand-edit the generated SQL, as `20261015120000_hashed_sessions_rate_limits` does to clear plaintext sessions. Migrations use `DIRECT_URL` when set (`prisma.config.ts`).
 
 ## Local testing tips
-- A throwaway Postgres: `docker run -d --rm --name devpulse-pg -e POSTGRES_PASSWORD=devpulse -e POSTGRES_DB=devpulse -p 55432:5432 pgvector/pgvector:pg16` (pgvector is required since Phase 8), then point `DATABASE_URL`/`DIRECT_URL` at it and run `npx prisma migrate deploy`.
+- A local Postgres that survives restarts: `docker run -d --name devpulse-pg --restart unless-stopped -v devpulse-pg:/var/lib/postgresql/data -e POSTGRES_PASSWORD=devpulse -e POSTGRES_DB=devpulse -p 55432:5432 pgvector/pgvector:pg16` (pgvector is required since Phase 8), then point `DATABASE_URL`/`DIRECT_URL` at it and run `npx prisma migrate deploy`. Docker Desktop must be running (set it to start at login): with the database down, Google sign-in gets as far as the callback and then fails, which the callback now reports as `auth_unavailable`.
 - `GITHUB_TOKEN` is required (GraphQL). Locally, `GITHUB_TOKEN=$(gh auth token) npm run dev` works if the GitHub CLI is logged in.
 - Without any LLM key, insights come from `rules.ts` (`insightsSource: "rules"`).
 
