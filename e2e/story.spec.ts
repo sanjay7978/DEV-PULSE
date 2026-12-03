@@ -28,8 +28,8 @@ test("an unknown user goes to the report page, and the poster renders", async ({
   expect(image.headers()["content-type"]).toContain("image/png");
 });
 
-test("the hero button and ⌘K lead to the story", async ({ page }) => {
-  await page.goto(`/report/${CACHED_USER}`);
+test("the showcase link and ⌘K lead to the story", async ({ page }) => {
+  await page.goto(`/report/${CACHED_USER}#showcase`);
   await expect(page.getByTestId("story-button")).toHaveAttribute("href", `/report/${CACHED_USER}/story`);
   const palette = page.getByRole("dialog", { name: "Command palette" });
   await expect(async () => {
@@ -41,11 +41,26 @@ test("the hero button and ⌘K lead to the story", async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/report/${CACHED_USER}/story$`));
 });
 
-test("the landing bento opens the sample story", async ({ page }) => {
+test("the landing's Year in code leads from the sample Wrapped to the sample story", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("feature-bento").getByRole("tab", { name: /Share/ }).click();
-  await page.getByTestId("feature-bento").getByRole("button", { name: /Origin story/ }).click();
+  await page.getByTestId("feature-bento").getByRole("button", { name: /Year in code/ }).click();
+  const wrapped = page.getByTestId("wrapped");
+  await expect(wrapped).toBeVisible();
+  for (let step = 0; step < 12; step += 1) {
+    if ((await wrapped.getByTestId("wrapped-slide").getAttribute("data-slide")) === "card") break;
+    await page.keyboard.press("ArrowRight");
+  }
+  await wrapped.getByRole("link", { name: "See every year" }).click();
   await expect(page).toHaveURL(/\/story\/sample$/);
   await expect(page.getByTestId("story-chapter").first()).toHaveAttribute("data-kind", "origin");
   await expect(page.getByTestId("story-proof")).toHaveCount(0);
+});
+
+test("the story page's This year / All years toggle opens the Wrapped story", async ({ page }) => {
+  await page.goto(`/report/${CACHED_USER}/story`);
+  const toggle = page.getByRole("radiogroup", { name: "Year in code view" });
+  await expect(toggle.getByRole("radio", { name: "All years" })).toHaveAttribute("aria-checked", "true");
+  await toggle.getByRole("radio", { name: "This year" }).click();
+  await expect(page.getByTestId("wrapped")).toBeVisible();
 });

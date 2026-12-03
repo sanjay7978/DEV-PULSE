@@ -26,6 +26,7 @@ export function WrappedPlayer({
   report,
   cardUrl,
   shareUrl,
+  storyUrl,
   autoOpen = false,
 }: {
   report: WrappedReport;
@@ -33,6 +34,8 @@ export function WrappedPlayer({
   cardUrl: string;
   /** The link "Share" sends; relative to this site. */
   shareUrl: string;
+  /** The timeline of every year; the last slide links to it. */
+  storyUrl?: string;
   autoOpen?: boolean;
 }) {
   const stats = useMemo(() => wrappedStats(report), [report]);
@@ -178,6 +181,14 @@ export function WrappedPlayer({
         <RotateCcw aria-hidden="true" className="size-4" />
         Replay
       </button>
+      {storyUrl && (
+        <a
+          href={storyUrl}
+          className="inline-flex items-center gap-2 rounded-full border border-night-border px-4 py-2 text-sm font-medium text-night-foreground hover:border-night-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--star-1)]"
+        >
+          See every year
+        </a>
+      )}
     </div>
   );
 
@@ -228,7 +239,7 @@ export function WrappedPlayer({
               <div className="mt-3 flex items-center gap-2">
                 <img src={stats.avatarUrl} alt="" width={28} height={28} className="size-7 rounded-full border border-night-border" />
                 <p className="min-w-0 flex-1 truncate text-sm font-medium">
-                  DevPulse Wrapped <span className="font-mono text-xs text-night-muted">@{stats.username}</span>
+                  Year in code <span className="font-mono text-xs text-night-muted">@{stats.username}</span>
                 </p>
                 {!reduced && index < last && (
                   <button type="button" onClick={() => setPaused((value) => !value)} className={control} aria-label={paused ? "Play" : "Pause"} data-testid="wrapped-pause">

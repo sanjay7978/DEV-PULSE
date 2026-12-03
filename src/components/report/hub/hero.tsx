@@ -111,7 +111,7 @@ export function Hero({
                 <PrintButton fileName={`DevPulse report - ${profile.name ?? profile.username}`} />
                 {shareable && (
                   <Button asChild variant="outline" size="sm">
-                    <Link href={`/versus?a=${encodeURIComponent(profile.username)}`} data-testid="challenge-button">
+                    <Link href={`/compare?mode=battle&a=${encodeURIComponent(profile.username)}`} data-testid="challenge-button">
                       <Swords aria-hidden="true" className="size-4" />
                       Challenge someone
                     </Link>

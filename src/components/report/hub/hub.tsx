@@ -24,7 +24,9 @@ import { ProjectsTab } from "./projects";
 import { ReportTabs, type TabPanel } from "./report-tabs";
 import { ResumeTab } from "./resume-tab";
 import { SkillsTab } from "./skills";
-import { Experiences } from "./experiences";
+import { CodeTab } from "./code";
+import { RoadmapTab } from "./roadmap-tab";
+import { Showcase } from "./showcase";
 import { ToolsDock } from "./tools-dock";
 
 export interface HubProps {
@@ -70,25 +72,28 @@ export function Hub({
   // Phones get a taller sky, so stars are big enough to tap.
   const compactConstellation = buildConstellation(result, { width: 520, height: 600 });
 
+  const storyUrl = shareable ? `/report/${username.toLowerCase()}/story` : "/story/sample";
   const badges = achievements(result);
   const badgeSummary = achievementSummary(badges);
 
   const panels: TabPanel[] = [
-    { id: "overview", content: <OverviewTab result={result} Section={Section} Sub={Sub} history={history} /> },
-    { id: "skills", content: <SkillsTab result={result} Section={Section} Sub={Sub} /> },
-    { id: "projects", content: <ProjectsTab result={result} Section={Section} /> },
-    { id: "achievements", content: <AchievementsTab results={badges} summary={badgeSummary} username={username} Heading={Section} /> },
-    { id: "job-fit", locked: !interviewQuestions, content: <JobFitTab username={username} Section={Section} {...tools} /> },
-    { id: "resume", locked: !interviewQuestions, content: <ResumeTab username={username} {...tools} /> },
-    { id: "interview", locked: !interviewQuestions, content: <InterviewTab username={username} report={{ technologies: result.technologies, languageShare: result.languageShare, projects: result.projects, repositories: result.repositories, meta: result.meta, profile: result.profile }} Section={Section} {...tools} /> },
-    { id: "chat", locked: !interviewQuestions, content: <ChatTab username={username} Section={Section} {...tools} /> },
+    { id: "overview", content: <OverviewTab key="overview" result={result} Section={Section} Sub={Sub} history={history} /> },
+    { id: "skills", content: <SkillsTab key="skills" result={result} Section={Section} Sub={Sub} /> },
+    { id: "projects", content: <ProjectsTab key="projects" result={result} Section={Section} /> },
+    { id: "code", content: <CodeTab key="code" result={result} proofs={proofs} Section={Section} /> },
+    { id: "roadmap", locked: !interviewQuestions, content: <RoadmapTab key="roadmap" username={username} Section={Section} {...tools} /> },
+    { id: "showcase", content: <Showcase key="showcase" username={username} shareable={shareable} storyUrl={storyUrl} /> },
+    { id: "achievements", content: <AchievementsTab key="achievements" results={badges} summary={badgeSummary} username={username} Heading={Section} /> },
+    { id: "job-fit", locked: !interviewQuestions, content: <JobFitTab key="job-fit" username={username} Section={Section} {...tools} /> },
+    { id: "resume", locked: !interviewQuestions, content: <ResumeTab key="resume" username={username} {...tools} /> },
+    { id: "interview", locked: !interviewQuestions, content: <InterviewTab key="interview" username={username} report={{ technologies: result.technologies, languageShare: result.languageShare, projects: result.projects, repositories: result.repositories, meta: result.meta, profile: result.profile }} Section={Section} {...tools} /> },
+    { id: "chat", locked: !interviewQuestions, content: <ChatTab key="chat" username={username} Section={Section} {...tools} /> },
   ];
 
   return (
     <ProofProvider report={proofs ? { projects: result.projects, scoring: result.scoring, profile: result.profile } : null}>
-    <article aria-labelledby="report-name" className="space-y-6" data-story-url={shareable ? `/report/${username.toLowerCase()}/story` : "/story/sample"}>
+    <article aria-labelledby="report-name" className="space-y-6" data-story-url={storyUrl}>
       <Hero result={result} Name={headingLevel} shareable={shareable} initialRole={initialRole} tools={interviewQuestions} badges={badgeSummary} />
-      <Experiences storyUrl={shareable ? `/report/${username.toLowerCase()}/story` : "/story/sample"} />
 
       {constellation.stars.length > 0 && (
         <Reveal>
@@ -143,6 +148,7 @@ export function Hub({
         }}
         cardUrl={shareable ? `/api/wrapped/${username.toLowerCase()}/card` : "/api/wrapped/sample-card"}
         shareUrl={shareable ? `/report/${username.toLowerCase()}/wrapped` : "/#sample"}
+        storyUrl={storyUrl}
       />
       <SymphonyPlayer
         report={{ profile: result.profile, score: result.score, activity: result.activity, languageShare: result.languageShare, technologies: result.technologies }}

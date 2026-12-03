@@ -19,6 +19,13 @@ describe("feature registry", () => {
     expect(all.length).toBe(FEATURES.filter((feature) => sectionOf(feature)).length);
   });
 
+  it("uses the Hire, Learn, Share map and has merged the old ids away", () => {
+    expect(FEATURE_SECTIONS.map((section) => section.id)).toEqual(["hire", "learn", "share"]);
+    const ids = FEATURES.map((feature) => feature.id);
+    for (const gone of ["versus", "story", "wrapped"]) expect(ids).not.toContain(gone);
+    expect(ids).toContain("year");
+  });
+
   it("only points report actions at real tabs", () => {
     const tabs = new Set<string>(REPORT_TABS.map((tab) => tab.id));
     for (const { action } of reportFeatures()) {
@@ -40,7 +47,7 @@ describe("feature registry", () => {
 
   it("hides signed-in pages from signed-out navigation", () => {
     expect(navItems("workspace", false)).toEqual([]);
-    expect(navItems("workspace", true).map((item) => item.href)).toEqual(["/dashboard", "/compare", "/versus", "/shortlist", "/resume-check", "/roadmap"]);
+    expect(navItems("workspace", true).map((item) => item.href)).toEqual(["/dashboard", "/compare", "/shortlist", "/resume-check", "/roadmap"]);
     expect(navItems("explore", false).map((item) => item.href)).toContain("/trust");
   });
 

@@ -24,6 +24,8 @@ test.describe.serial("signed-in flows", () => {
     await expect(page.getByText(`General score: ${generalScore}`)).toBeVisible();
 
     // No LLM key on the e2e server, so these come from the deterministic fallback.
+    // Interview lives in the Learn mode.
+    await page.getByRole("radio", { name: "Learn" }).click();
     await page.getByRole("tab", { name: "Interview" }).click();
     await expect(page).toHaveURL(/#interview$/);
     await page.getByRole("button", { name: "Generate interview questions" }).click();

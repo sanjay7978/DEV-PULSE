@@ -6,7 +6,7 @@ import { CACHED_USER } from "./config";
 test.use({ reducedMotion: "reduce" });
 
 test("the hero button opens a roast with receipts; another one and flip change it", async ({ page }) => {
-  await page.goto(`/report/${CACHED_USER}`);
+  await page.goto(`/report/${CACHED_USER}#showcase`);
   await page.getByTestId("roast-button").click();
   const dialog = page.getByRole("dialog", { name: /Roast or toast/ });
   await expect(dialog).toBeVisible();
@@ -31,7 +31,7 @@ test("the hero button opens a roast with receipts; another one and flip change i
   await expect(dialog).toBeHidden();
 });
 
-test("⌘K and the Experiences strip open it", async ({ page }) => {
+test("⌘K and the Showcase tab open it", async ({ page }) => {
   await page.goto(`/report/${CACHED_USER}`);
   const palette = page.getByRole("dialog", { name: "Command palette" });
   await expect(async () => {
@@ -44,7 +44,8 @@ test("⌘K and the Experiences strip open it", async ({ page }) => {
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
 
-  await page.getByRole("region", { name: "Experiences" }).getByTestId("roast-button").click();
+  await page.getByRole("radio", { name: "Share" }).click();
+  await page.getByTestId("roast-button").click();
   await expect(dialog).toBeVisible();
 });
 

@@ -40,7 +40,7 @@ export default async function VersusBattlePage({ params }: { params: Params }) {
   const { a, b } = await params;
   const battle = await loadBattle(a, b);
   if (battle.status === "invalid") notFound();
-  if (battle.status === "missing") redirect(`/versus?a=${encodeURIComponent(battle.a)}&b=${encodeURIComponent(battle.b)}`);
+  if (battle.status === "missing") redirect(`/compare?mode=battle&a=${encodeURIComponent(battle.a)}&b=${encodeURIComponent(battle.b)}`);
   // One canonical, lower-case URL per battle.
   const canonical = versusPath(battle.a, battle.b);
   if (decodeURIComponent(`/versus/${a}/${b}`) !== canonical) redirect(canonical);

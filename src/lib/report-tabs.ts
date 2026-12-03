@@ -5,20 +5,40 @@
  */
 
 export const REPORT_TABS = [
-  { id: "overview", label: "Overview" },
-  { id: "skills", label: "Skills" },
-  { id: "projects", label: "Projects" },
-  { id: "achievements", label: "Achievements" },
-  { id: "job-fit", label: "Job fit" },
-  { id: "resume", label: "Resume" },
-  { id: "interview", label: "Interview" },
-  { id: "chat", label: "Chat" },
+  { id: "overview", label: "Overview", help: "The score, what it is made of and the strongest evidence." },
+  { id: "skills", label: "Skills", help: "Every technology, split into proven in code and only mentioned." },
+  { id: "projects", label: "Projects", help: "Each inspected repository, with its commits, tests and CI." },
+  { id: "job-fit", label: "Job fit", help: "Paste a job description and see what the code proves." },
+  { id: "resume", label: "Resume", help: "Check every resume claim against the code." },
+  { id: "code", label: "Code", help: "Open the exact lines and the architecture behind each project." },
+  { id: "interview", label: "Interview", help: "Questions drawn from these repos, and a mock interview." },
+  { id: "roadmap", label: "Roadmap", help: "Skill-gap plans that tick off when the code shows it." },
+  { id: "chat", label: "Chat", help: "Ask anything about the profile; answers cite sources." },
+  { id: "showcase", label: "Showcase", help: "Turn the evidence into something worth sharing." },
+  { id: "achievements", label: "Achievements", help: "Badges from Bronze to Platinum, each earned from real code." },
 ] as const;
 
 export type ReportTabId = (typeof REPORT_TABS)[number]["id"];
 
 /** Tabs that need a signed-in user (they call the AI or take private input). */
-export const SIGNED_IN_TABS: readonly ReportTabId[] = ["job-fit", "resume", "interview", "chat"];
+export const SIGNED_IN_TABS: readonly ReportTabId[] = ["job-fit", "resume", "interview", "roadmap", "chat"];
+
+/** The three ways to read a report; each owns some tabs. Hire opens first. */
+export const REPORT_MODES = [
+  { id: "hire", label: "Hire", help: "The evidence a recruiter needs, and how it fits a job.", tabs: ["overview", "skills", "projects", "job-fit", "resume"] },
+  { id: "learn", label: "Learn", help: "Dig into the code, practise interviews and plan what to build next.", tabs: ["code", "interview", "roadmap", "chat"] },
+  { id: "share", label: "Share", help: "Cards, music and stories made from the same evidence.", tabs: ["showcase", "achievements"] },
+] as const satisfies ReadonlyArray<{ id: string; label: string; help: string; tabs: readonly ReportTabId[] }>;
+
+export type ReportModeId = (typeof REPORT_MODES)[number]["id"];
+
+export function modeOfTab(tab: ReportTabId): ReportModeId {
+  return (REPORT_MODES.find((mode) => (mode.tabs as readonly ReportTabId[]).includes(tab)) ?? REPORT_MODES[0]).id;
+}
+
+export function firstTabOf(mode: ReportModeId): ReportTabId {
+  return REPORT_MODES.find((entry) => entry.id === mode)!.tabs[0];
+}
 
 const IDS = new Set<string>(REPORT_TABS.map((tab) => tab.id));
 

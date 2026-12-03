@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { paletteCommands } from "@/lib/command-palette";
-import { isReportTabId, REPORT_TABS, tabFromHash, urlForTab } from "@/lib/report-tabs";
+import { firstTabOf, isReportTabId, modeOfTab, REPORT_MODES, REPORT_TABS, tabFromHash, urlForTab } from "@/lib/report-tabs";
 
 describe("report tabs", () => {
   it("reads a tab from the URL hash, ignoring other anchors", () => {
@@ -23,11 +23,29 @@ describe("report tabs", () => {
   });
 });
 
+describe("report modes", () => {
+  it("puts every tab in exactly one mode", () => {
+    const all = REPORT_MODES.flatMap((mode) => [...mode.tabs]);
+    expect(new Set(all).size).toBe(all.length);
+    expect([...all].sort()).toEqual(REPORT_TABS.map((tab) => tab.id).sort());
+  });
+
+  it("derives the mode from a tab and opens a mode on its first tab", () => {
+    expect(REPORT_MODES[0].id).toBe("hire");
+    expect(modeOfTab("overview")).toBe("hire");
+    expect(modeOfTab("chat")).toBe("learn");
+    expect(modeOfTab("achievements")).toBe("share");
+    expect(firstTabOf("hire")).toBe("overview");
+    expect(firstTabOf("learn")).toBe("code");
+    expect(firstTabOf("share")).toBe("showcase");
+  });
+});
+
 describe("command palette", () => {
   const ids = (query: string, onReport = false) => paletteCommands(query, { onReport }).map((command) => command.id);
 
   it("offers every page and the theme when empty, and tabs only on a report", () => {
-    expect(ids("")).toEqual(["go-/", "go-/dashboard", "go-/compare", "go-/versus", "go-/shortlist", "go-/resume-check", "go-/roadmap", "go-/trust", "features", "theme"]);
+    expect(ids("")).toEqual(["go-/", "go-/dashboard", "go-/compare", "go-/shortlist", "go-/resume-check", "go-/roadmap", "go-/trust", "features", "theme"]);
     expect(ids("fool the engine")).toEqual(["go-/trust"]);
     expect(ids("skill gap")).toEqual(["go-/roadmap"]);
     expect(ids("", true).filter((id) => id.startsWith("tab-"))).toHaveLength(REPORT_TABS.length);

@@ -64,6 +64,7 @@ test("⌘K and the launcher open achievements; the landing tile opens the sample
   await expect(page.getByRole("tab", { name: "Achievements" })).toHaveAttribute("aria-selected", "true");
 
   await page.goto("/");
+  await page.getByTestId("feature-bento").getByRole("tab", { name: /Share/ }).click();
   await page.getByTestId("feature-bento").getByRole("button", { name: /Achievements/ }).click();
   await expect(page.locator("#sample").getByRole("tab", { name: "Achievements" })).toHaveAttribute("aria-selected", "true");
 });

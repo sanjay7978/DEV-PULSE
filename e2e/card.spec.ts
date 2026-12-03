@@ -15,7 +15,7 @@ function collectErrors(page: Page): string[] {
 
 test("the report's card button shows the card with its rarity and a download", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto(`/report/${CACHED_USER}`);
+  await page.goto(`/report/${CACHED_USER}#showcase`);
   await page.getByTestId("card-button").click();
   const reveal = page.getByRole("dialog", { name: `Developer card for @${CACHED_USER}` });
   await expect(reveal).toBeVisible();

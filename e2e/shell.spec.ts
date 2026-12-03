@@ -62,7 +62,7 @@ test.describe("signed in", () => {
     await page.getByRole("button", { name: "All features" }).click();
     const launcher = page.getByRole("dialog", { name: "All features" });
     await expect(launcher).toBeVisible();
-    for (const label of ["Compare", "Shortlist", "Roadmaps", "Code constellation", "Repo X-ray", "DevPulse Wrapped", "Three-way match", "Mock interview", "Profile chat", "Trust"]) {
+    for (const label of ["Compare", "Shortlist", "Roadmaps", "Code constellation", "Repo X-ray", "Year in code", "Three-way match", "Mock interview", "Profile chat", "Trust"]) {
       await expect(launcher.getByRole("button", { name: new RegExp(`^${label}`) })).toBeVisible();
     }
     await launcher.getByRole("button", { name: /^Roadmaps/ }).click();
@@ -84,7 +84,7 @@ test.describe("signed in", () => {
     await dock.getByRole("button", { name: "Ask the profile" }).click();
     await expect(page.getByRole("tab", { name: "Chat" })).toHaveAttribute("aria-selected", "true");
 
-    // The playful extras live in the Experiences strip, not the dock: nothing appears twice.
+    // The playful extras live in the Showcase tab, not the dock: nothing appears twice.
     await expect(dock.getByRole("button", { name: "Wrapped" })).toHaveCount(0);
     await dock.getByRole("button", { name: "Repo X-ray" }).click();
     await expect(page.getByRole("tab", { name: "Projects" })).toHaveAttribute("aria-selected", "true");

@@ -4,6 +4,7 @@ import { ScoreGauge } from "@/components/report/score-gauge";
 import type { OriginStory } from "@/lib/origin-story";
 import { formatDay, pluralize } from "@/lib/wrapped";
 import { StoryTimeline } from "./story-timeline";
+import { YearToggle, type YearInCode } from "./year-toggle";
 
 /** The whole story page body: hero, timeline and the ending. Shared by real reports and the landing sample. */
 export function StoryPage({
@@ -11,12 +12,17 @@ export function StoryPage({
   reportPath,
   repoUrl,
   links,
+  year,
+  storyUrl,
 }: {
   story: OriginStory;
   /** Where "Show me the code" and "full report" go; null hides proof links. */
   reportPath: string | null;
   repoUrl: (repo: string) => string | null;
   links: { report: string; wrapped: string | null; symphony: string | null };
+  /** Enables the "This year" view (the Wrapped story) on this page. */
+  year?: YearInCode;
+  storyUrl?: string;
 }) {
   const years = story.span ? new Date(`${story.span.to}T00:00:00Z`).getUTCFullYear() - new Date(`${story.span.from}T00:00:00Z`).getUTCFullYear() + 1 : 0;
   return (
@@ -25,7 +31,8 @@ export function StoryPage({
         <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-32 size-[28rem] rounded-full opacity-30 blur-3xl" style={{ background: "radial-gradient(circle, var(--contrib-3), transparent 65%)" }} />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 right-0 size-[26rem] rounded-full opacity-25 blur-3xl" style={{ background: "radial-gradient(circle, var(--star-2), transparent 65%)" }} />
         <div className="relative">
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-night-muted">DevPulse origin story</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-night-muted">Year in code</p>
+          {year && storyUrl && <YearToggle year={year} storyUrl={storyUrl} />}
           <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-6xl">
             {story.name}&apos;s origin story
           </h1>

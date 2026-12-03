@@ -1,26 +1,12 @@
-import type { Metadata } from "next";
-import { AppShell } from "@/components/shell/app-shell";
-import { PageHeader } from "@/components/shell/page-header";
-import { VersusForm } from "@/components/versus/versus-form";
-import { requireSessionUser } from "@/lib/auth";
-import { githubUsernameSchema } from "@/lib/schemas";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Versus", robots: { index: false } };
+type Search = Promise<{ a?: string | string[]; b?: string | string[] }>;
 
-function param(value: string | string[] | undefined): string {
-  const parsed = githubUsernameSchema.safeParse(typeof value === "string" ? value : "");
-  return parsed.success ? parsed.data : "";
-}
-
-export default async function VersusPage({ searchParams }: { searchParams: Promise<{ a?: string | string[]; b?: string | string[] }> }) {
-  const user = await requireSessionUser();
+/** Versus now lives in Compare's battle mode; old links keep their pair. */
+export default async function VersusPage({ searchParams }: { searchParams: Search }) {
   const { a, b } = await searchParams;
-  return (
-    <AppShell user={user}>
-      <PageHeader icon="versus" path="workspace / versus" title="Versus mode">
-        Pick two developers and watch them battle over six rounds. Every round is won with evidence from public code, never keywords, and the result is a link you can share.
-      </PageHeader>
-      <VersusForm initialA={param(a)} initialB={param(b)} />
-    </AppShell>
-  );
+  const query = new URLSearchParams({ mode: "battle" });
+  if (typeof a === "string") query.set("a", a);
+  if (typeof b === "string") query.set("b", b);
+  redirect(`/compare?${query}`);
 }
