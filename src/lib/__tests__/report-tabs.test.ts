@@ -31,11 +31,14 @@ describe("report modes", () => {
   });
 
   it("derives the mode from a tab and opens a mode on its first tab", () => {
-    expect(REPORT_MODES[0].id).toBe("hire");
-    expect(modeOfTab("overview")).toBe("hire");
+    expect(REPORT_MODES[0].id).toBe("profile");
+    expect(modeOfTab("overview")).toBe("profile");
+    expect(modeOfTab("projects")).toBe("profile");
+    expect(modeOfTab("job-fit")).toBe("hire");
     expect(modeOfTab("chat")).toBe("learn");
     expect(modeOfTab("achievements")).toBe("share");
-    expect(firstTabOf("hire")).toBe("overview");
+    expect(firstTabOf("profile")).toBe("overview");
+    expect(firstTabOf("hire")).toBe("job-fit");
     expect(firstTabOf("learn")).toBe("code");
     expect(firstTabOf("share")).toBe("showcase");
   });

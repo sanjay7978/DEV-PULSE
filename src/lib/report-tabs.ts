@@ -23,9 +23,13 @@ export type ReportTabId = (typeof REPORT_TABS)[number]["id"];
 /** Tabs that need a signed-in user (they call the AI or take private input). */
 export const SIGNED_IN_TABS: readonly ReportTabId[] = ["job-fit", "resume", "interview", "roadmap", "chat"];
 
-/** The three ways to read a report; each owns some tabs. Hire opens first. */
+/**
+ * The ways to read a report; each owns some tabs. Profile (what the public
+ * code shows) opens first; Hire, Learn and Share are the tools built on it.
+ */
 export const REPORT_MODES = [
-  { id: "hire", label: "Hire", help: "The evidence a recruiter needs, and how it fits a job.", tabs: ["overview", "skills", "projects", "job-fit", "resume"] },
+  { id: "profile", label: "Profile", help: "What the public code shows: the score, the skills and the projects.", tabs: ["overview", "skills", "projects"] },
+  { id: "hire", label: "Hire", help: "Hold the profile up against a job description or a resume.", tabs: ["job-fit", "resume"] },
   { id: "learn", label: "Learn", help: "Dig into the code, practise interviews and plan what to build next.", tabs: ["code", "interview", "roadmap", "chat"] },
   { id: "share", label: "Share", help: "Cards, music and stories made from the same evidence.", tabs: ["showcase", "achievements"] },
 ] as const satisfies ReadonlyArray<{ id: string; label: string; help: string; tabs: readonly ReportTabId[] }>;

@@ -45,7 +45,8 @@ test.describe("signed out", () => {
     // Interview questions need a session.
     await expect(page.getByRole("button", { name: "Generate interview questions" })).toHaveCount(0);
     // Signed-in tools are locked tabs that explain themselves and offer sign-in.
-    await page.getByRole("tab", { name: /Job fit/ }).click();
+    await page.getByTestId("report-modes").getByRole("radio", { name: "Hire" }).click();
+    await expect(page.getByRole("tab", { name: /Job fit/ })).toHaveAttribute("aria-selected", "true");
     const prompt = page.getByRole("tabpanel", { name: /Job fit/ }).getByTestId("sign-in-prompt");
     await expect(prompt).toContainText("Match this profile against a job");
     await expect(prompt.getByRole("link")).toHaveAttribute("href", "/api/auth/login");

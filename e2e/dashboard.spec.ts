@@ -36,7 +36,8 @@ test.describe.serial("signed-in flows", () => {
   test("match the report against a job description", async ({ page }) => {
     await page.goto(`/dashboard?u=${CACHED_USER}`);
     await expect(page.getByRole("meter", { name: "Developer Intelligence Score" })).toBeVisible();
-    await page.getByRole("tab", { name: "Job fit" }).click();
+    await page.getByRole("radio", { name: "Hire" }).click();
+    await expect(page.getByRole("tab", { name: "Job fit" })).toHaveAttribute("aria-selected", "true");
 
     const section = page.locator('section[aria-labelledby="job-match-heading"]');
     const button = section.getByRole("button", { name: "Match against this job" });
