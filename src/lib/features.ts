@@ -94,20 +94,8 @@ export const FEATURES: Feature[] = [
     href: "/compare",
     group: "workspace",
     icon: "compare",
-    description: "Two profiles side by side, signal by signal.",
-    keywords: "side by side two vs",
-    requiresAuth: true,
-  },
-  {
-    kind: "page",
-    id: "versus",
-    label: "Versus",
-    paletteLabel: "Versus: battle two developers",
-    href: "/versus",
-    group: "workspace",
-    icon: "versus",
-    description: "Two developers, six rounds, a winner. Every round won with proof.",
-    keywords: "battle fight vs challenge rounds winner duel",
+    description: "Two profiles side by side, or battle them round by round.",
+    keywords: "side by side two vs battle versus fight duel rounds winner challenge",
     requiresAuth: true,
   },
   {
@@ -188,22 +176,12 @@ export const FEATURES: Feature[] = [
   },
   {
     kind: "report",
-    id: "wrapped",
-    label: "DevPulse Wrapped",
+    id: "year",
+    label: "Year in code",
     icon: "wrapped",
     action: { type: "wrapped" },
-    description: "The year in code, as a story you can share.",
-    keywords: "year recap story share",
-    requiresAuth: false,
-  },
-  {
-    kind: "report",
-    id: "story",
-    label: "Origin story",
-    icon: "story",
-    action: { type: "story" },
-    description: "The whole journey as a timeline: first project, first of every skill, first tests.",
-    keywords: "timeline journey history milestones beginning first journey chapters",
+    description: "The last year as a story you can share, plus every year on a timeline.",
+    keywords: "wrapped year recap story share origin timeline journey history milestones",
     requiresAuth: false,
   },
   {
@@ -321,35 +299,33 @@ export const OPEN_LAUNCHER_EVENT = "devpulse:open-launcher";
  * visitor learns one map: read the evidence, show it off, use it to get hired.
  * Home and Trust are site pages, not tools, so they sit in no section.
  */
-export type FeatureSection = "understand" | "share" | "hire";
+export type FeatureSection = "hire" | "learn" | "share";
 
 export const FEATURE_SECTIONS: ReadonlyArray<{ id: FeatureSection; label: string; description: string }> = [
-  { id: "understand", label: "Understand", description: "See what the code actually proves, down to the line." },
+  { id: "hire", label: "Hire", description: "Hold the profile up against a job, a resume or another developer." },
+  { id: "learn", label: "Learn", description: "Dig into the code, practise interviews and plan what to build next." },
   { id: "share", label: "Share", description: "Turn the evidence into something worth posting." },
-  { id: "hire", label: "Get hired", description: "Hold the profile up against a job, a resume or an interview." },
 ];
 
 const SECTION_OF: Record<string, FeatureSection> = {
-  dashboard: "understand",
-  constellation: "understand",
-  proofs: "understand",
-  xray: "understand",
-  achievements: "understand",
-  chat: "understand",
-  compare: "understand",
-  wrapped: "share",
-  story: "share",
+  dashboard: "hire",
+  "job-fit": "hire",
+  "three-way": "hire",
+  "resume-check": "hire",
+  shortlist: "hire",
+  compare: "hire",
+  constellation: "learn",
+  proofs: "learn",
+  xray: "learn",
+  "mock-interview": "learn",
+  roadmaps: "learn",
+  chat: "learn",
+  year: "share",
   symphony: "share",
   card: "share",
   roast: "share",
+  achievements: "share",
   readme: "share",
-  versus: "share",
-  "job-fit": "hire",
-  "three-way": "hire",
-  "mock-interview": "hire",
-  "resume-check": "hire",
-  roadmaps: "hire",
-  shortlist: "hire",
 };
 
 export const sectionOf = (feature: Feature): FeatureSection | null => SECTION_OF[feature.id] ?? null;

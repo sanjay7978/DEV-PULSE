@@ -42,6 +42,16 @@ export default async function OriginStoryPage({ params }: { params: Params }) {
         story={originStory(report)}
         reportPath={`/report/${slug}`}
         repoUrl={(repo) => urls.get(repo) ?? null}
+        storyUrl={`/report/${slug}/story`}
+        year={
+          report.activity
+            ? {
+                report: { profile: report.profile, score: report.score, activity: report.activity, projects: report.projects, languageShare: report.languageShare, technologies: report.technologies },
+                cardUrl: `/api/wrapped/${slug}/card`,
+                shareUrl: `/report/${slug}/wrapped`,
+              }
+            : undefined
+        }
         links={{ report: `/report/${slug}`, wrapped: report.activity ? `/report/${slug}/wrapped` : null, symphony: report.activity ? `/report/${slug}/symphony` : null }}
       />
     </AppShell>

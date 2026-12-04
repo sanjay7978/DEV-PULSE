@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { topProgrammingLanguages } from "@/lib/languages";
 import { cn } from "@/lib/utils";
-import { versusPath } from "@/lib/versus";
 
 function strongTech(result: AnalysisResult): Set<string> {
   return new Set(result.technologies.filter((technology) => technology.strength === "strong" && technology.category !== "language").map((technology) => technology.name));
@@ -27,7 +26,7 @@ function Bar({ value, max, highlight }: { value: number; max: number; highlight:
 }
 
 /** Side-by-side view of two analyses, scored under the same role weighting. */
-export function CompareView({ a, b }: { a: AnalysisResult; b: AnalysisResult }) {
+export function CompareView({ a, b, onBattle }: { a: AnalysisResult; b: AnalysisResult; onBattle: () => void }) {
   const [role, setRole] = useState<RoleId>("general");
   const scores = [a, b].map((result) => scoreForRole({ categories: result.scoring.categories, skillCoverage: result.skillCoverage }, role));
   const people = [a, b];
@@ -61,11 +60,9 @@ export function CompareView({ a, b }: { a: AnalysisResult; b: AnalysisResult }) 
           </button>
         ))}
       </div>
-        <Button asChild size="sm" data-testid="battle-button">
-          <Link href={versusPath(a.profile.username, b.profile.username)}>
-            <Swords aria-hidden="true" className="size-4" />
-            Watch them battle
-          </Link>
+        <Button type="button" size="sm" data-testid="battle-button" onClick={onBattle}>
+          <Swords aria-hidden="true" className="size-4" />
+          Watch them battle
         </Button>
       </div>
 

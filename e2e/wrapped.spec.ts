@@ -11,7 +11,7 @@ import { CACHED_USER, SECOND_USER, UNCACHED_USER } from "./config";
 test.use({ reducedMotion: "reduce" });
 
 test("the hero button opens the story; arrow keys move through it and Esc closes it", async ({ page }) => {
-  await page.goto(`/report/${CACHED_USER}`);
+  await page.goto(`/report/${CACHED_USER}#showcase`);
   const button = page.getByTestId("wrapped-button");
   await button.click();
 
@@ -84,7 +84,7 @@ test("the landing page plays the sample Wrapped, and ⌘K plays it on a report",
   await page.goto("/");
   const showcase = page.getByTestId("feature-bento");
   await showcase.getByRole("tab", { name: /Share/ }).click();
-  await showcase.getByRole("button", { name: /DevPulse Wrapped/ }).click();
+  await showcase.getByRole("button", { name: /Year in code/ }).click();
   const story = page.getByTestId("wrapped");
   await expect(story).toBeVisible();
   for (let step = 0; step < 12; step += 1) {

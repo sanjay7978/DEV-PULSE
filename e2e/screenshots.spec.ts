@@ -191,7 +191,7 @@ test.describe("public", () => {
 
   test("roast or toast", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-    await page.goto(`/report/${CACHED_USER}`);
+    await page.goto(`/report/${CACHED_USER}#showcase`);
     await page.getByTestId("roast-button").click();
     const dialog = page.getByTestId("roast-dialog");
     await expect(dialog.getByTestId("roast-receipt")).toBeVisible();

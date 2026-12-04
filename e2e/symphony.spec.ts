@@ -6,7 +6,7 @@ import { CACHED_USER, SECOND_USER } from "./config";
 test.use({ launchOptions: { args: ["--autoplay-policy=no-user-gesture-required"] } });
 
 test("the hero button opens the player with the grid and the legend, and it plays", async ({ page }) => {
-  await page.goto(`/report/${CACHED_USER}`);
+  await page.goto(`/report/${CACHED_USER}#showcase`);
   await page.getByTestId("symphony-button").click();
   const player = page.getByRole("dialog", { name: /year, as music/ });
   await expect(player).toBeVisible();

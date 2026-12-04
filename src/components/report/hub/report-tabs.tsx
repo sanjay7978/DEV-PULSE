@@ -1,9 +1,10 @@
 "use client";
 
-import { BookOpen, Boxes, BriefcaseBusiness, FileCheck2, FolderGit2, Lock, type LucideIcon, MessagesSquare, Mic, Trophy } from "lucide-react";
+import { BookOpen, Boxes, BriefcaseBusiness, Code2, FileCheck2, FolderGit2, LayoutGrid, Lock, type LucideIcon, MessagesSquare, Mic, Route, Trophy } from "lucide-react";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { REPORT_TABS, type ReportTabId, tabFromHash, urlForTab } from "@/lib/report-tabs";
+import { Segmented } from "@/components/ui/segmented";
+import { firstTabOf, modeOfTab, REPORT_MODES, REPORT_TABS, type ReportModeId, type ReportTabId, tabFromHash, urlForTab } from "@/lib/report-tabs";
 import { cn } from "@/lib/utils";
 import { useReducedMotion } from "@/components/motion/use-reduced-motion";
 
@@ -16,6 +17,9 @@ const TAB_ICONS: Record<ReportTabId, LucideIcon> = {
   resume: FileCheck2,
   interview: Mic,
   chat: MessagesSquare,
+  code: Code2,
+  roadmap: Route,
+  showcase: LayoutGrid,
 };
 
 export interface TabPanel {
@@ -40,7 +44,9 @@ export function ReportTabs({ panels, syncHash }: { panels: TabPanel[]; syncHash:
   const [active, setActive] = useState<ReportTabId>("overview");
   const barRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef(new Map<ReportTabId, HTMLButtonElement>());
-  const tabs = REPORT_TABS.filter((tab) => panels.some((panel) => panel.id === tab.id));
+  const mode = modeOfTab(active);
+  const modeInfo = REPORT_MODES.find((entry) => entry.id === mode)!;
+  const tabs = REPORT_TABS.filter((tab) => (modeInfo.tabs as readonly ReportTabId[]).includes(tab.id) && panels.some((panel) => panel.id === tab.id));
   const reduced = useReducedMotion();
 
   const open = useCallback(
@@ -85,6 +91,10 @@ export function ReportTabs({ panels, syncHash }: { panels: TabPanel[]; syncHash:
     };
   }, [open, syncHash]);
 
+  function chooseMode(next: ReportModeId) {
+    open(firstTabOf(next), { scroll: false });
+  }
+
   function onKeyDown(event: React.KeyboardEvent) {
     const index = tabs.findIndex((tab) => tab.id === active);
     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
@@ -97,6 +107,10 @@ export function ReportTabs({ panels, syncHash }: { panels: TabPanel[]; syncHash:
 
   return (
     <div data-testid="report-tabs">
+      <div className="mb-3 space-y-2" data-testid="report-modes" data-print-hide>
+        <Segmented label="Report mode" value={mode} options={REPORT_MODES.map((entry) => [entry.id, entry.label] as const)} onChange={chooseMode} className="w-full max-w-xs [&>button]:px-4" />
+        <p className="text-sm text-muted-foreground">{modeInfo.help}</p>
+      </div>
       {/* A GitHub-style repo nav: icon + label, a sliding underline under the open tab. */}
       <div ref={barRef} className="sticky top-16 z-30 -mx-4 scroll-mt-16 border-b border-border bg-background/95 px-4 sm:mx-0 sm:px-0" data-print-hide>
         <div role="tablist" aria-label="Report sections" onKeyDown={onKeyDown} className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
@@ -148,6 +162,9 @@ export function ReportTabs({ panels, syncHash }: { panels: TabPanel[]; syncHash:
           data-tab-panel={panel.id}
           className={cn("mt-6 space-y-6", panel.id === active && "rise-in")}
         >
+          <p className="text-sm text-muted-foreground" data-print-hide>
+            {REPORT_TABS.find((tab) => tab.id === panel.id)?.help}
+          </p>
           {panel.content}
         </div>
       ))}

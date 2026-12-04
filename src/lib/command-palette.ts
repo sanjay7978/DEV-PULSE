@@ -54,13 +54,13 @@ export function paletteCommands(
     }
   }
   if (wrapped && (!query.trim() || matches(query, "play wrapped year in code story recap"))) {
-    commands.push({ id: "wrapped", kind: "wrapped", label: "Play Wrapped: the year in code", hint: "Story" });
+    commands.push({ id: "wrapped", kind: "wrapped", label: "Year in code", hint: "Story" });
   }
   if (symphony && (!query.trim() || matches(query, "code symphony music sound audio song play listen calendar"))) {
     commands.push({ id: "symphony", kind: "symphony", label: "Play the code symphony", hint: "Music" });
   }
   if (story && (!query.trim() || matches(query, "origin story timeline journey history milestones first"))) {
-    commands.push({ id: "story", kind: "story", label: "Read the origin story", hint: "Timeline", href: story });
+    commands.push({ id: "story", kind: "story", label: "Year in code: every year", hint: "Timeline", href: story });
   }
   if (roast && (!query.trim() || matches(query, "roast toast funny joke burn compliment praise"))) {
     commands.push({ id: "roast", kind: "roast", label: "Roast or toast this profile", hint: "Fun" });

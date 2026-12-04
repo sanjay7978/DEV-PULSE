@@ -183,7 +183,7 @@ export function Arena({ result, skies }: { result: VersusResult; skies: [Constel
         <Button asChild variant="ghost" size="sm">
           <Link href={`/compare?a=${slugs[0]}&b=${slugs[1]}`}>
             <Scale aria-hidden="true" className="size-4" />
-            Full compare
+            Side by side
           </Link>
         </Button>
       </div>

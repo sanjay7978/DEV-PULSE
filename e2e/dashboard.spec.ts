@@ -24,6 +24,8 @@ test.describe.serial("signed-in flows", () => {
     await expect(page.getByText(`General score: ${generalScore}`)).toBeVisible();
 
     // No LLM key on the e2e server, so these come from the deterministic fallback.
+    // Interview lives in the Learn mode.
+    await page.getByRole("radio", { name: "Learn" }).click();
     await page.getByRole("tab", { name: "Interview" }).click();
     await expect(page).toHaveURL(/#interview$/);
     await page.getByRole("button", { name: "Generate interview questions" }).click();
@@ -34,7 +36,8 @@ test.describe.serial("signed-in flows", () => {
   test("match the report against a job description", async ({ page }) => {
     await page.goto(`/dashboard?u=${CACHED_USER}`);
     await expect(page.getByRole("meter", { name: "Developer Intelligence Score" })).toBeVisible();
-    await page.getByRole("tab", { name: "Job fit" }).click();
+    await page.getByRole("radio", { name: "Hire" }).click();
+    await expect(page.getByRole("tab", { name: "Job fit" })).toHaveAttribute("aria-selected", "true");
 
     const section = page.locator('section[aria-labelledby="job-match-heading"]');
     const button = section.getByRole("button", { name: "Match against this job" });

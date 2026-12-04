@@ -16,7 +16,22 @@ export default async function SampleStoryPage() {
   const urls = new Map(demo.projects.map((project) => [project.name, project.url]));
   return (
     <AppShell user={user}>
-      <StoryPage story={originStory(demo)} reportPath={null} repoUrl={(repo) => urls.get(repo) ?? null} links={{ report: "/#sample", wrapped: null, symphony: null }} />
+      <StoryPage
+        story={originStory(demo)}
+        reportPath={null}
+        repoUrl={(repo) => urls.get(repo) ?? null}
+        links={{ report: "/#sample", wrapped: null, symphony: null }}
+        storyUrl="/story/sample"
+        year={
+          demo.activity
+            ? {
+                report: { profile: demo.profile, score: demo.score, activity: demo.activity, projects: demo.projects, languageShare: demo.languageShare, technologies: demo.technologies },
+                cardUrl: "/api/wrapped/sample-card",
+                shareUrl: "/#sample",
+              }
+            : undefined
+        }
+      />
     </AppShell>
   );
 }

@@ -85,6 +85,7 @@ export default async function WrappedPage({ params }: { params: Params }) {
         }}
         cardUrl={`/api/wrapped/${slug}/card`}
         shareUrl={`/report/${slug}/wrapped`}
+        storyUrl={`/report/${slug}/story`}
         autoOpen
       />
     </>
