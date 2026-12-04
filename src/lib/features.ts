@@ -33,7 +33,8 @@ export type FeatureIcon =
   | "versus"
   | "symphony"
   | "story"
-  | "roast";
+  | "roast"
+  | "viva";
 
 /** What opening a report feature does when a report is on the page. */
 export type ReportAction =
@@ -45,6 +46,7 @@ export type ReportAction =
   | { type: "story" }
   | { type: "roast" }
   | { type: "mock" }
+  | { type: "viva" }
   | { type: "three-way" }
   | { type: "scroll"; target: string; tab?: ReportTabId };
 
@@ -256,6 +258,16 @@ export const FEATURES: Feature[] = [
   },
   {
     kind: "report",
+    id: "viva",
+    label: "AI Viva",
+    icon: "viva",
+    action: { type: "viva" },
+    description: "Questions about your own code, with the lines on screen.",
+    keywords: "viva code snippet explain why questions defend",
+    requiresAuth: true,
+  },
+  {
+    kind: "report",
     id: "mock-interview",
     label: "Mock interview",
     icon: "interview",
@@ -317,6 +329,7 @@ const SECTION_OF: Record<string, FeatureSection> = {
   constellation: "learn",
   proofs: "learn",
   xray: "learn",
+  viva: "learn",
   "mock-interview": "learn",
   roadmaps: "learn",
   chat: "learn",

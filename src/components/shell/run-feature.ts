@@ -1,6 +1,6 @@
 "use client";
 
-import { openMockInterview } from "@/components/interview/mock-interview";
+import { openMockInterview, openViva } from "@/components/interview/mock-interview";
 import { OPEN_TAB_EVENT } from "@/components/report/hub/report-tabs";
 import type { ReportAction } from "@/lib/features";
 import { OPEN_LAUNCHER_EVENT } from "@/lib/features";
@@ -58,6 +58,10 @@ export function runReportAction(action: ReportAction): void {
     case "mock":
       // The mock interview is mounted only for signed-in users; otherwise the tab explains why.
       if (document.querySelector('[data-testid="mock-interview"]')) openMockInterview();
+      else openTab("interview");
+      break;
+    case "viva":
+      if (document.querySelector('[data-testid="viva-dialog"]')) openViva();
       else openTab("interview");
       break;
     case "three-way":

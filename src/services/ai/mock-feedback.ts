@@ -91,7 +91,7 @@ export function parseMockFeedback(raw: string): RawMockFeedback {
 }
 
 /** Keeps a transcript readable but unable to close its block. */
-function fence(text: string): string {
+export function fence(text: string): string {
   return normalizeTranscript(text).replace(/</g, "‹").replace(/>/g, "›");
 }
 
