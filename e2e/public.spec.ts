@@ -52,21 +52,20 @@ test.describe("signed out", () => {
     await expect(prompt.getByRole("link")).toHaveAttribute("href", "/api/auth/login");
   });
 
-  test("a shared report shows score history and what changed", async ({ page }) => {
+  test("a shared report shows the score timeline and why it moved", async ({ page }) => {
     await page.goto(`/report/${CACHED_USER}`);
-    const history = page.getByTestId("score-history");
-    await expect(history.getByTestId("score-history-headline")).toHaveText(/^Up 8 since /);
-    await expect(history.getByRole("img", { name: /^Score history: / })).toBeVisible();
-    const changes = history.getByRole("list", { name: "What changed" });
-    await expect(changes).toContainText("Repository quality +5");
-    await expect(changes).toContainText("+ Tailwind CSS (code-backed)");
-    await expect(changes).toContainText("+2 original repos");
+    const timeline = page.getByTestId("score-timeline");
+    await expect(timeline.getByTestId("score-timeline-headline")).toHaveText(/^Up 8 since /);
+    await expect(timeline.getByTestId("score-timeline-because")).toHaveText("Latest: +8 because you added tests to kernel-log-root-cause-analyzer");
+    const reasons = timeline.getByRole("list", { name: "What changed" });
+    await expect(reasons).toContainText("Added tests to kernel-log-root-cause-analyzer");
+    await expect(reasons.getByRole("link", { name: "kernel-log-root-cause-analyzer" })).toHaveAttribute("href", `https://github.com/${CACHED_USER}/kernel-log-root-cause-analyzer`);
   });
 
   test("the landing demo has no score history", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("#sample").getByRole("heading", { name: "Next steps to strengthen this profile" })).toBeVisible();
-    await expect(page.getByTestId("score-history")).toHaveCount(0);
+    await expect(page.getByTestId("score-timeline")).toHaveCount(0);
   });
 
   test("a report nobody has generated yet says so", async ({ page }) => {

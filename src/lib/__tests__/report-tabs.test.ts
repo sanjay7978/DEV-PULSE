@@ -75,6 +75,11 @@ describe("command palette", () => {
     expect(paletteCommands("viva", { onReport: true, viva: true }).map((command) => command.id)).toContain("viva");
   });
 
+  it("offers the score timeline only where it's on the page", () => {
+    expect(ids("score timeline")).not.toContain("timeline");
+    expect(paletteCommands("what changed", { onReport: true, timeline: true }).map((command) => command.id)).toContain("timeline");
+  });
+
   it("offers Fix my profile only where the plan is on the page", () => {
     expect(ids("fix my profile")).not.toContain("fix");
     expect(paletteCommands("fix my profile", { onReport: true, fix: true }).map((command) => command.id)).toContain("fix");

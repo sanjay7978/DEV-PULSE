@@ -11,6 +11,8 @@ import { buildXray, XRAY_VERSION } from "../src/lib/xray";
 import { XRAY_TTL_MS } from "../src/lib/xray-cache";
 import { pickSnippet, templateOutline, templateQuestion, VIVA_VERSION, withPermalink } from "../src/lib/viva";
 import { VIVA_TTL_MS } from "../src/lib/viva-cache";
+import { snapshotSignals } from "../src/lib/score-explain";
+import { analysisResultSchema } from "../src/lib/schemas";
 import { hashResumeText } from "../src/lib/resume-claims-cache";
 import { normalizeResumeText, redactContactDetails, stripInstructions } from "../src/lib/resume-text";
 import { RESUME_EXTRACTOR_VERSION } from "../src/services/ai/resume-claims";
@@ -152,18 +154,40 @@ export default async function globalSetup() {
       .filter((technology) => technology.strength === "strong" && technology.category !== "language")
       .map((technology) => technology.name)
       .sort();
+    // With evidence per signal: the earlier one had no tests in kernel-log-root-cause-analyzer, so the timeline explains the gain.
+    const latestSignals = snapshotSignals(analysisResultSchema.parse(base));
+    const earlierSignals = {
+      ...latestSignals,
+      tests: { p: latestSignals.tests.p - 1, e: latestSignals.tests.e.filter(([repo]) => repo !== "kernel-log-root-cause-analyzer") },
+    };
+    const day = 24 * 60 * 60 * 1_000;
+    const olderCategories = { ...categoryScores, repositoryQuality: categoryScores.repositoryQuality - 5, skillDiversity: categoryScores.skillDiversity - 3 };
+    const olderTechnologies = technologies.filter((name) => name !== "Tailwind CSS");
     await prisma.scoreSnapshot.createMany({
       data: [
         {
           username: CACHED_USER,
-          analyzedAt: new Date(now.getTime() - 60 * 24 * 60 * 60 * 1_000),
+          analyzedAt: new Date(now.getTime() - 60 * day),
           scoringVersion: SCORING_VERSION,
           score: base.score - 8,
-          categories: { ...categoryScores, repositoryQuality: categoryScores.repositoryQuality - 5, skillDiversity: categoryScores.skillDiversity - 3 },
-          technologies: technologies.filter((name) => name !== "Tailwind CSS"),
+          categories: olderCategories,
+          technologies: olderTechnologies,
           originalRepos: base.repoStats.original - 2,
+          signals: earlierSignals,
         },
-        { username: CACHED_USER, analyzedAt: now, scoringVersion: SCORING_VERSION, score: base.score, categories: categoryScores, technologies, originalRepos: base.repoStats.original },
+        {
+          username: CACHED_USER,
+          analyzedAt: now,
+          scoringVersion: SCORING_VERSION,
+          score: base.score,
+          categories: categoryScores,
+          technologies,
+          originalRepos: base.repoStats.original,
+          signals: latestSignals,
+        },
+        // Recorded before the timeline stored evidence: only totals can be compared.
+        { username: SECOND_USER, analyzedAt: new Date(now.getTime() - 30 * day), scoringVersion: SCORING_VERSION, score: base.score - 8, categories: olderCategories, technologies: olderTechnologies, originalRepos: base.repoStats.original - 2 },
+        { username: SECOND_USER, analyzedAt: now, scoringVersion: SCORING_VERSION, score: base.score, categories: categoryScores, technologies, originalRepos: base.repoStats.original },
       ],
     });
 
