@@ -178,7 +178,7 @@ export function SymphonyPlayer({ report, shareUrl, autoOpen = false }: { report:
       onClick={(event) => {
         if (event.target === dialog.current) close();
       }}
-      className="glass-blur m-0 mx-auto mt-[4vh] max-h-[92vh] w-[min(60rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-border p-0 text-foreground shadow-2xl backdrop:bg-black/60"
+      className="glass-blur m-0 mx-auto mt-[4vh] max-h-[92vh] w-[min(60rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-border p-0 text-foreground shadow-2xl backdrop:bg-black/60 dialog-in"
       data-testid="symphony-player"
       data-print-hide
     >

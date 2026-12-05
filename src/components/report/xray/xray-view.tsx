@@ -174,7 +174,7 @@ export function XrayView({ username, signedIn, syncHash }: { username: string; s
       ref={dialog}
       aria-labelledby="xray-title"
       onClose={onClose}
-      className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-night p-0 text-night-foreground backdrop:bg-night/80"
+      className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-night p-0 text-night-foreground backdrop:bg-night/80 dialog-in"
       data-testid="xray-view"
     >
       {repo && (

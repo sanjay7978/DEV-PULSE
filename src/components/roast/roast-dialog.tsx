@@ -97,7 +97,7 @@ export function RoastDialog({ username, lines, shareable }: { username: string; 
       onClick={(event) => {
         if (event.target === dialog.current) dialog.current?.close();
       }}
-      className="glass-blur m-0 mx-auto mt-[6vh] max-h-[90vh] w-[min(44rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-border p-0 text-foreground shadow-2xl backdrop:bg-black/60"
+      className="glass-blur m-0 mx-auto mt-[6vh] max-h-[90vh] w-[min(44rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-border p-0 text-foreground shadow-2xl backdrop:bg-black/60 dialog-in"
       data-testid="roast-dialog"
       data-mode={mode}
       data-print-hide
@@ -223,7 +223,7 @@ function TypedLine({ line, tint, Icon }: { line: RoastLine; tint: string; Icon: 
       </p>
       <p aria-hidden="true" className="mx-auto mt-4 max-w-xl text-balance text-xl font-semibold leading-snug tracking-tight sm:text-2xl" data-testid="roast-typed">
         “{line.text.slice(0, shown)}
-        {!done && <span className="ml-0.5 inline-block h-[1em] w-[2px] translate-y-[0.15em] animate-pulse" style={{ background: tint }} />}
+        {!done && <span className="ml-0.5 inline-block h-[1em] w-[2px] translate-y-[0.15em] [animation:caret-blink_1.1s_steps(1)_infinite]" style={{ background: tint }} />}
         {done && "”"}
       </p>
       {done && !reduced && <Burst mode={line.mode} tint={tint} />}

@@ -32,7 +32,7 @@ export async function AppShell({ user, children, mainClassName, contained = true
     <div className="relative min-h-dvh">
       <ScrollProgress />
       {shellUser && <Sidebar user={shellUser} recent={recent} />}
-      <div data-shell-content className={cn("flex min-h-dvh flex-col pb-16 transition-[padding] duration-300 ease-[cubic-bezier(.22,1,.36,1)] lg:pb-0", shellUser && "lg:pl-[var(--sidebar-w)] lg:[--sidebar-offset:calc(var(--sidebar-w)/2)]")}>
+      <div data-shell-content className={cn("flex min-h-dvh flex-col pb-16 transition-[padding] duration-300 ease-out-expo lg:pb-0", shellUser && "lg:pl-[var(--sidebar-w)] lg:[--sidebar-offset:calc(var(--sidebar-w)/2)]")}>
         <TopBar user={shellUser} />
         <main id="main" className={cn("flex-1", contained && "mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12", mainClassName)}>
           {children}

@@ -9,6 +9,7 @@ import { isActive } from "@/lib/features";
 import { cn } from "@/lib/utils";
 import { openLauncher } from "./run-feature";
 import { useReducedMotion } from "@/components/motion/use-reduced-motion";
+import { SPRING } from "@/components/motion/tokens";
 
 type Item = { label: string; icon: typeof House } & ({ href: string } | { onClick: () => void });
 
@@ -35,7 +36,7 @@ export function MobileNav({ signedIn }: { signedIn: boolean }) {
               {active && (
                 <motion.span
                   layoutId="mobile-active"
-                  transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 36 }}
+                  transition={reduced ? { duration: 0 } : SPRING}
                   className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-primary"
                 />
               )}

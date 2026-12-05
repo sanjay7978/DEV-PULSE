@@ -165,7 +165,7 @@ export function ProofDrawer({ signedIn, syncHash }: { signedIn: boolean; syncHas
       onClick={(event) => {
         if (event.target === dialog.current) dialog.current.close();
       }}
-      className="m-0 ml-auto h-dvh max-h-dvh w-full max-w-2xl border-l border-border bg-card p-0 text-foreground shadow-2xl backdrop:bg-foreground/30 backdrop:backdrop-blur-sm open:animate-in open:slide-in-from-right open:duration-300"
+      className="m-0 ml-auto h-dvh max-h-dvh w-full max-w-2xl border-l border-border bg-card p-0 text-foreground shadow-2xl backdrop:bg-foreground/30 backdrop:backdrop-blur-sm sheet-in"
       data-testid="proof-drawer"
     >
       {open && item && (

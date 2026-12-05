@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ResumeInput, useResumeInput } from "@/components/resume/resume-input";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
+import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { ROLE_PRESETS, type RoleId } from "@/engine/roles";
 import { apiErrorSchema, createRecruiterLinkResponseSchema, type RecruiterLinkSummaryDto, recruiterLinkListSchema } from "@/lib/schemas";
@@ -119,7 +120,7 @@ export function RecruiterLinks({ username }: { username: string }) {
     <dialog
       ref={dialogRef}
       aria-labelledby="recruiter-link-title"
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(38rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-border bg-card p-0 text-foreground shadow-float backdrop:bg-black/50"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(38rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-border bg-card p-0 text-foreground shadow-float backdrop:bg-black/50 dialog-in"
       data-testid="recruiter-link-dialog"
       onClick={(event) => {
         if (event.target === dialogRef.current) dialogRef.current?.close();
@@ -181,7 +182,7 @@ export function RecruiterLinks({ username }: { username: string }) {
         <div className="mt-6 border-t border-border pt-4">
           <h3 className="text-sm font-semibold">Your links</h3>
           {links === null ? (
-            <div className="mt-3 h-10 animate-pulse rounded-md bg-muted" aria-hidden="true" />
+            <Skeleton className="mt-3 h-10" />
           ) : active.length === 0 ? (
             <p className="mt-2 text-sm text-muted-foreground">No active links yet.</p>
           ) : (

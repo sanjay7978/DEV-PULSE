@@ -106,7 +106,7 @@ function BadgeDetail({ result, owner, onClose }: { result: AchievementResult; ow
       onClick={(event) => {
         if (event.target === dialog.current) dialog.current.close();
       }}
-      className="glass-blur m-0 mx-auto mt-[10vh] max-h-[80vh] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-border p-0 text-foreground shadow-2xl backdrop:bg-black/55 open:animate-in open:fade-in-0 open:zoom-in-95"
+      className="glass-blur m-0 mx-auto mt-[10vh] max-h-[80vh] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-border p-0 text-foreground shadow-2xl backdrop:bg-black/55 dialog-in"
       data-testid="achievement-detail"
     >
       <div className="flex items-start gap-4 p-5">

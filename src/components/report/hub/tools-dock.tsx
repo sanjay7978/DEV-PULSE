@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { openLauncher, runReportAction } from "@/components/shell/run-feature";
 import type { ReportAction } from "@/lib/features";
 import { useReducedMotion } from "@/components/motion/use-reduced-motion";
+import { SPRING_MAGNIFY, SPRING_SOFT } from "@/components/motion/tokens";
 
 type DockItem = { id: string; label: string; icon: LucideIcon; tint: string } & ({ action: ReportAction } | { href: string } | { run: () => void });
 
@@ -22,7 +23,7 @@ function DockButton({ item, mouseX, reduced }: { item: DockItem; mouseX: MotionV
   });
   const size = useSpring(
     useTransform(distance, [-140, 0, 140], [BASE, PEAK, BASE]),
-    { stiffness: 380, damping: 26, mass: 0.2 },
+    SPRING_MAGNIFY,
   );
   const Icon = item.icon;
   const style = reduced ? { width: BASE, height: BASE } : { width: size, height: size };
@@ -114,7 +115,7 @@ export function ToolsDock({ username, signedIn }: { username: string; signedIn: 
           initial={reduced ? false : { y: 90, opacity: 0, x: "-50%" }}
           animate={{ y: 0, opacity: 1, x: "-50%" }}
           exit={reduced ? undefined : { y: 90, opacity: 0, x: "-50%" }}
-          transition={{ type: "spring", stiffness: 300, damping: 30 }}
+          transition={SPRING_SOFT}
           onMouseMove={(event) => mouseX.set(event.clientX)}
           onMouseLeave={() => mouseX.set(Infinity)}
           className="glass fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-1/2 z-30 flex max-w-[calc(100vw-1.5rem)] items-end gap-1 overflow-x-auto rounded-xl border border-border px-2 py-1.5 [scrollbar-width:none] lg:bottom-5 lg:left-[calc(50%+var(--sidebar-offset,0px))] lg:overflow-visible"
