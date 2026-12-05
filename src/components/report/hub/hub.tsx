@@ -77,7 +77,7 @@ export function Hub({
   const badgeSummary = achievementSummary(badges);
 
   const panels: TabPanel[] = [
-    { id: "overview", content: <OverviewTab key="overview" result={result} Section={Section} Sub={Sub} history={history} /> },
+    { id: "overview", content: <OverviewTab key="overview" result={result} Section={Section} Sub={Sub} history={history} recheck={interviewQuestions && shareable} /> },
     { id: "skills", content: <SkillsTab key="skills" result={result} Section={Section} Sub={Sub} /> },
     { id: "projects", content: <ProjectsTab key="projects" result={result} Section={Section} /> },
     { id: "code", content: <CodeTab key="code" result={result} proofs={proofs} Section={Section} /> },

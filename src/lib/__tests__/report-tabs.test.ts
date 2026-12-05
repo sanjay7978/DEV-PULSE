@@ -75,6 +75,11 @@ describe("command palette", () => {
     expect(paletteCommands("viva", { onReport: true, viva: true }).map((command) => command.id)).toContain("viva");
   });
 
+  it("offers Fix my profile only where the plan is on the page", () => {
+    expect(ids("fix my profile")).not.toContain("fix");
+    expect(paletteCommands("fix my profile", { onReport: true, fix: true }).map((command) => command.id)).toContain("fix");
+  });
+
   it("offers the mock interview only where it's on the page", () => {
     expect(ids("mock interview")).not.toContain("mock");
     expect(paletteCommands("practice out loud", { onReport: true, mock: true }).map((command) => command.id)).toContain("mock");

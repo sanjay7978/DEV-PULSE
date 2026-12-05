@@ -1,4 +1,5 @@
 import { analyzeProfile } from "@/engine";
+import { fixPlan } from "@/engine/fix-plan";
 import type { AnalysisResult, AnalysisStage } from "@/lib/schemas";
 import { generateInsights, type InsightsOutcome } from "@/services/ai";
 import { fetchGitHubProfile } from "@/services/github/profile";
@@ -31,6 +32,7 @@ export async function runAnalysis(
   onStage("detecting");
   const engineStart = Date.now();
   const engine = analyzeProfile(profile, now);
+  const plan = fixPlan(profile, now, engine);
   const engineMs = Date.now() - engineStart;
   onStage("scoring");
 
@@ -89,6 +91,7 @@ export async function runAnalysis(
     }),
     projects: engine.projects,
     activity: engine.activity,
+    fixPlan: plan,
     summary: outcome.summary,
     experienceLevel: outcome.experienceLevel,
     insightsSource: outcome.source,

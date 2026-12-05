@@ -378,6 +378,31 @@ function AchievementsPreview() {
   );
 }
 
+function FixPlanPreview() {
+  const steps = [
+    { label: "Add CI", gain: "+4", width: 92 },
+    { label: "Add a first test", gain: "+3", width: 118 },
+    { label: "Add a license", gain: "+1", width: 84 },
+  ];
+  return (
+    <Svg viewBox="0 0 220 120">
+      <rect x="6" y="10" width="208" height="100" rx="8" {...NIGHT} />
+      {steps.map((step, index) => (
+        <g key={step.label}>
+          <circle cx="24" cy={34 + index * 28} r="7" fill="none" stroke="var(--night-muted)" />
+          <text x="21.5" y={37 + index * 28} fontSize="8" fill="var(--night-muted)">
+            {index + 1}
+          </text>
+          <rect x="40" y={29 + index * 28} width={step.width} height="9" rx="4.5" fill="var(--night-muted)" opacity="0.35" />
+          <text x="186" y={37 + index * 28} fontSize="10" fontFamily="monospace" fill="var(--primary)">
+            {step.gain}
+          </text>
+        </g>
+      ))}
+    </Svg>
+  );
+}
+
 function ReadmePreview() {
   return (
     <Svg viewBox="0 0 220 120">
@@ -428,6 +453,7 @@ export const FEATURE_PREVIEWS: Record<string, () => ReactNode> = {
   proofs: CodePreview,
   xray: XrayPreview,
   viva: VivaPreview,
+  "fix-plan": FixPlanPreview,
   "mock-interview": OrbPreview,
   chat: ChatPreview,
   year: YearPreview,

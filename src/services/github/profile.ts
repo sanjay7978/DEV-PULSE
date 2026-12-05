@@ -47,6 +47,7 @@ const PROFILE_QUERY = /* GraphQL */ `
           pushedAt
           primaryLanguage { name }
           licenseInfo { spdxId name }
+          defaultBranchRef { name }
           repositoryTopics(first: 10) { nodes { topic { name } } }
           languages(first: 10, orderBy: { field: SIZE, direction: DESC }) { edges { size node { name } } }
         }
@@ -106,6 +107,7 @@ interface RepoNode {
   pushedAt: string | null;
   primaryLanguage: { name: string } | null;
   licenseInfo: { spdxId: string | null; name: string } | null;
+  defaultBranchRef?: { name: string } | null;
   repositoryTopics: { nodes: Array<{ topic: { name: string } } | null> };
   languages: { edges: Array<{ size: number; node: { name: string } } | null> } | null;
 }
@@ -153,6 +155,7 @@ function toRepoInput(node: RepoNode): RepoInput {
     commitCount: null,
     authoredCommitCount: null,
     files: null,
+    defaultBranch: node.defaultBranchRef?.name ?? null,
   };
 }
 

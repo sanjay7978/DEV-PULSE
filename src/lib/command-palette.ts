@@ -20,6 +20,7 @@ export type Command =
   | { id: string; kind: "mock"; label: string; hint: string }
   | { id: string; kind: "viva"; label: string; hint: string }
   | { id: string; kind: "three-way"; label: string; hint: string }
+  | { id: string; kind: "fix"; label: string; hint: string }
   | { id: string; kind: "features"; label: string; hint: string };
 
 // The pages come from the feature registry, so ⌘K and the sidebar can't drift.
@@ -43,7 +44,19 @@ export function paletteCommands(
     mock = false,
     viva = false,
     threeWay = false,
-  }: { onReport: boolean; wrapped?: boolean; symphony?: boolean; story?: string | null; roast?: boolean; card?: boolean; mock?: boolean; viva?: boolean; threeWay?: boolean },
+    fix = false,
+  }: {
+    onReport: boolean;
+    wrapped?: boolean;
+    symphony?: boolean;
+    story?: string | null;
+    roast?: boolean;
+    card?: boolean;
+    mock?: boolean;
+    viva?: boolean;
+    threeWay?: boolean;
+    fix?: boolean;
+  },
 ): Command[] {
   const trimmed = query.trim().replace(/^@/, "");
   const commands: Command[] = [];
@@ -78,6 +91,9 @@ export function paletteCommands(
   }
   if (threeWay && (!query.trim() || matches(query, "three way match resume job description jd github claims gaps"))) {
     commands.push({ id: "three-way", kind: "three-way", label: "Three-way match: job, resume and GitHub", hint: "Job fit" });
+  }
+  if (fix && (!query.trim() || matches(query, "fix my profile improve raise score next steps quick wins commits"))) {
+    commands.push({ id: "fix", kind: "fix", label: "Fix my profile", hint: "Smallest changes, biggest gains" });
   }
   for (const page of PAGES) {
     if (!query.trim() || matches(query, page.label, page.keywords)) {

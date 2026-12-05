@@ -44,6 +44,8 @@ export interface RepoInput {
   authoredCommitCount: number | null;
   /** Key file contents; only fetched for the most relevant repositories. */
   files: RepoFiles | null;
+  /** Name of the default branch, for links; not used in scoring. */
+  defaultBranch?: string | null;
 }
 
 export interface ContributionDay {

@@ -1,0 +1,174 @@
+import { describe, expect, it } from "vitest";
+import { extractRepoFacts } from "../facts";
+import { applyFix, ecosystemOf, FIX_KINDS, fixCandidates, fixPlan, MAX_FIX_STEPS } from "../fix-plan";
+import { analyzeProfile } from "../index";
+import type { ProfileInput } from "../types";
+import { NOW, packageJson, profile, repo, strongRepo, weeklyContributions } from "./fixtures";
+
+/** A plain repo: code, a package.json, nothing else. */
+function bareRepo(name: string, overrides = {}) {
+  return repo({
+    name,
+    languages: { JavaScript: 60_000 },
+    primaryLanguage: "JavaScript",
+    rootEntries: [
+      { name: "src", type: "tree" },
+      { name: "package.json", type: "blob" },
+    ],
+    files: { packageJson: JSON.stringify({ name, dependencies: { express: "^4.0.0", pg: "^8.0.0" } }) },
+    ...overrides,
+  });
+}
+
+/** Replays the plan's steps on the input and returns the engine score. */
+function replay(input: ProfileInput, plan: ReturnType<typeof fixPlan>): number {
+  let current = input;
+  for (const step of plan.steps) {
+    current = {
+      ...current,
+      repos: current.repos.map((item) => {
+        if (item.name !== step.repo) return item;
+        const patch = applyFix(step.kind, item);
+        if (!patch) throw new Error(`step ${step.kind} no longer applies to ${step.repo}`);
+        return patch.repo;
+      }),
+    };
+  }
+  return analyzeProfile(current, NOW).score;
+}
+
+describe("fixPlan", () => {
+  const input = profile([bareRepo("orders-api"), bareRepo("chat-server"), bareRepo("notes-app")], { contributions: weeklyContributions(30) });
+
+  it("measures every gain with the real engine, and the steps add up", () => {
+    const plan = fixPlan(input, NOW);
+    expect(plan.steps.length).toBeGreaterThan(0);
+    expect(plan.steps.length).toBeLessThanOrEqual(MAX_FIX_STEPS);
+    expect(plan.before).toBe(analyzeProfile(input, NOW).score);
+
+    let score = plan.before;
+    for (const step of plan.steps) {
+      expect(step.gain).toBeGreaterThanOrEqual(1);
+      expect(step.scoreAfter).toBe(score + step.gain);
+      score = step.scoreAfter;
+    }
+    expect(plan.after).toBe(score);
+    expect(replay(input, plan)).toBe(plan.after);
+  });
+
+  it("is deterministic", () => {
+    expect(fixPlan(input, NOW)).toEqual(fixPlan(input, NOW));
+  });
+
+  it("explains each step with the signals that moved", () => {
+    const plan = fixPlan(input, NOW);
+    for (const step of plan.steps) {
+      expect(step.signals.length).toBeGreaterThan(0);
+      expect(step.signals.some((signal) => signal.delta > 0)).toBe(true);
+    }
+  });
+
+  it("never suggests what a repo already has", () => {
+    const plan = fixPlan(profile([strongRepo("inventory")], { contributions: weeklyContributions(30) }), NOW);
+    expect(plan.steps.map((step) => step.kind)).not.toContain("tests");
+    expect(plan.steps.map((step) => step.kind)).not.toContain("ci");
+    expect(plan.steps.map((step) => step.kind)).not.toContain("docker");
+    expect(plan.steps.map((step) => step.kind)).not.toContain("license");
+  });
+
+  it("never targets forks, tutorials by name, uninspected repos or the profile README repo", () => {
+    const repos = [
+      bareRepo("forked", { isFork: true }),
+      bareRepo("todo-app"),
+      bareRepo("not-inspected", { files: null, rootEntries: null }),
+      bareRepo("dev"),
+      bareRepo("real-project"),
+    ];
+    const targets = new Set(fixPlan(profile(repos), NOW).steps.map((step) => step.repo));
+    expect([...targets]).toEqual(["real-project"]);
+  });
+
+  it("offers to replace a boilerplate README, which also lifts the repo's weight", () => {
+    const boilerplate = "# my-shop\n\nThis template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.";
+    const shop = bareRepo("my-shop", { files: { readme: boilerplate, packageJson: packageJson(["react"]) } });
+    const input = profile([shop]);
+    expect(analyzeProfile(input, NOW).repos[0].weight).toBe(0.3);
+    expect(fixCandidates(input, analyzeProfile(input, NOW))).toEqual(["my-shop"]);
+
+    const patch = applyFix("readme", shop);
+    expect(patch?.file?.mode).toBe("replace");
+    const after = analyzeProfile({ ...input, repos: [patch!.repo] }, NOW);
+    expect(after.repos[0].weight).toBe(1);
+  });
+
+  it("returns an empty plan when nothing small helps", () => {
+    const plan = fixPlan(profile([strongRepo("inventory")]), NOW);
+    expect(plan.after).toBeGreaterThanOrEqual(plan.before);
+    const empty = fixPlan(profile([]), NOW);
+    expect(empty).toEqual({ before: empty.before, after: empty.before, steps: [] });
+  });
+
+  it("can't be fooled by a README that only talks about tests and Docker", () => {
+    const talker = bareRepo("talker", {
+      files: {
+        packageJson: JSON.stringify({ name: "talker", dependencies: { express: "^4.0.0" } }),
+        readme: "# talker\n\nFully tested with Jest and pytest, shipped with Docker and GitHub Actions CI.",
+      },
+    });
+    const facts = extractRepoFacts(talker);
+    expect(applyFix("tests", talker, facts)).not.toBeNull();
+    expect(applyFix("docker", talker, facts)).not.toBeNull();
+    expect(applyFix("ci", talker, facts)).not.toBeNull();
+  });
+
+  it("stays within its time budget on a large profile", () => {
+    const repos = Array.from({ length: 100 }, (_, index) => (index < 24 ? bareRepo(`repo-${index}`) : bareRepo(`repo-${index}`, { files: null, rootEntries: null })));
+    const big = profile(repos, { contributions: weeklyContributions(40) });
+    const start = performance.now();
+    fixPlan(big, NOW);
+    expect(performance.now() - start).toBeLessThan(1_500);
+  });
+});
+
+describe("applyFix", () => {
+  it("each file it offers sets the fact the engine reads", () => {
+    const base = bareRepo("checker");
+    const facts = (kind: (typeof FIX_KINDS)[number]) => extractRepoFacts(applyFix(kind, base)!.repo);
+    expect(facts("tests").tests.length).toBeGreaterThan(0);
+    expect(facts("ci").ci).toEqual(["ci.yml"]);
+    expect(facts("types").typeSafety).toContain("tsconfig.json");
+    expect(facts("docker").containers).toEqual(["Dockerfile"]);
+    expect(facts("test-runner").strongTech.has("Vitest")).toBe(true);
+  });
+
+  it("writes CI for each ecosystem it knows, and none for the rest", () => {
+    const cases = [
+      bareRepo("n"),
+      repo({ name: "p", primaryLanguage: "Python", files: { requirementsTxt: "flask" } }),
+      repo({ name: "g", rootEntries: [{ name: "go.mod", type: "blob" }] }),
+      repo({ name: "r", rootEntries: [{ name: "Cargo.toml", type: "blob" }] }),
+      repo({ name: "m", rootEntries: [{ name: "pom.xml", type: "blob" }] }),
+      repo({ name: "c", rootEntries: [{ name: "CMakeLists.txt", type: "blob" }] }),
+    ];
+    for (const item of cases) {
+      const patched = applyFix("ci", item);
+      expect(patched, item.name).not.toBeNull();
+      expect(extractRepoFacts(patched!.repo).ci).toEqual(["ci.yml"]);
+    }
+    const unknown = repo({ name: "x", primaryLanguage: "Haskell", files: {} });
+    expect(ecosystemOf(unknown)).toBe("other");
+    expect(applyFix("ci", unknown)).toBeNull();
+  });
+
+  it("only suggests a live demo for apps with a frontend", () => {
+    expect(applyFix("demo", bareRepo("api"))).toBeNull();
+    expect(applyFix("demo", bareRepo("site", { files: { packageJson: packageJson(["react"]) } }))).not.toBeNull();
+  });
+
+  it("appends to a real README instead of replacing it", () => {
+    const text = "# notes\n\nShort intro.";
+    const patch = applyFix("readme", bareRepo("notes", { files: { readme: text } }));
+    expect(patch?.file?.mode).toBe("append");
+    expect(patch?.repo.files?.readme?.startsWith(text)).toBe(true);
+  });
+});

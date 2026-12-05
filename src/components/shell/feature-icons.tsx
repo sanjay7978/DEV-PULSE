@@ -26,6 +26,7 @@ import {
   Swords,
   LayoutTemplate,
   Trophy,
+  Wrench,
   WalletCards,
 } from "lucide-react";
 import type { FeatureIcon } from "@/lib/features";
@@ -58,6 +59,7 @@ export const FEATURE_ICONS: Record<FeatureIcon, LucideIcon> = {
   story: Milestone,
   roast: Flame,
   viva: MessageSquareCode,
+  fix: Wrench,
 };
 
 /** One accent per feature, from the star palette, for icon tiles. */
@@ -89,6 +91,7 @@ export const FEATURE_TINTS: Record<FeatureIcon, string> = {
   story: "var(--contrib-4)",
   roast: "var(--star-4)",
   viva: "var(--star-1)",
+  fix: "var(--star-2)",
 };
 
 export function FeatureGlyph({ icon, className = "size-9", iconClassName = "size-4" }: { icon: FeatureIcon; className?: string; iconClassName?: string }) {
