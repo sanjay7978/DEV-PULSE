@@ -33,7 +33,8 @@ export type FeatureIcon =
   | "versus"
   | "symphony"
   | "story"
-  | "roast";
+  | "roast"
+  | "fix";
 
 /** What opening a report feature does when a report is on the page. */
 export type ReportAction =
@@ -172,6 +173,16 @@ export const FEATURES: Feature[] = [
     action: { type: "scroll", target: "projects-grid", tab: "projects" },
     description: "See any project's architecture as a live diagram.",
     keywords: "architecture diagram layers structure",
+    requiresAuth: false,
+  },
+  {
+    kind: "report",
+    id: "fix-plan",
+    label: "Fix my profile",
+    icon: "fix",
+    action: { type: "scroll", target: "fix-plan-section", tab: "overview" },
+    description: "The few smallest commits that raise the score most, each a click away on GitHub.",
+    keywords: "fix improve raise score next steps plan quick wins commits checklist todo",
     requiresAuth: false,
   },
   {
@@ -317,6 +328,7 @@ const SECTION_OF: Record<string, FeatureSection> = {
   constellation: "learn",
   proofs: "learn",
   xray: "learn",
+  "fix-plan": "learn",
   "mock-interview": "learn",
   roadmaps: "learn",
   chat: "learn",

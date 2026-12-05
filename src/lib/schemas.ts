@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ECOSYSTEMS, FIX_KINDS } from "@/engine/fix-kinds";
 import { ERROR_CODES } from "@/lib/errors";
 
 /**
@@ -82,6 +83,28 @@ export const recruiterInsightsSchema = z.object({
   profileAssessment: z.string(),
 });
 
+/** "Fix my profile": small changes, each with the exact score gain from a real engine re-run (src/engine/fix-plan.ts). */
+export const fixPlanSchema = z.object({
+  before: z.number().int(),
+  after: z.number().int(),
+  steps: z
+    .array(
+      z.object({
+        repo: z.string(),
+        url: z.string().url(),
+        branch: z.string().nullable(),
+        kind: z.enum(FIX_KINDS),
+        ecosystem: z.enum(ECOSYSTEMS),
+        effortMinutes: z.number().int().min(1),
+        gain: z.number().int().min(1),
+        scoreAfter: z.number().int(),
+        signals: z.array(z.object({ id: z.string(), label: z.string(), delta: z.number() })),
+        file: z.object({ path: z.string(), content: z.string().max(4_000), mode: z.enum(["create", "append", "replace"]) }).nullable(),
+      }),
+    )
+    .max(10),
+});
+
 export const analysisResultSchema = z.object({
   profile: z.object({
     name: z.string().nullable(),
@@ -156,6 +179,8 @@ export const analysisResultSchema = z.object({
       days: z.array(z.number().int().min(0)).max(400),
     })
     .nullable(),
+  /** Absent on reports analyzed before "Fix my profile" existed; the UI falls back to the estimated next steps. */
+  fixPlan: fixPlanSchema.nullable().optional(),
   summary: z.string(),
   experienceLevel: z.union([experienceLevelSchema, z.literal("Unavailable")]),
   /** Where the narrative insights came from. "rules" = deterministic, no LLM. */
@@ -592,6 +617,7 @@ export type AnalysisStage = z.infer<typeof analysisStageSchema>;
 export type AnalysisEvent = z.infer<typeof analysisEventSchema>;
 export type AnalyzeRequest = z.infer<typeof analyzeRequestSchema>;
 export type AnalysisResult = z.infer<typeof analysisResultSchema>;
+export type FixPlanDto = z.infer<typeof fixPlanSchema>;
 export type RecruiterInsights = z.infer<typeof recruiterInsightsSchema>;
 // ---------------------------------------------------------------------------
 // "Show me the code" proofs

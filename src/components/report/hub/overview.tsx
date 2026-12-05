@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Reveal } from "@/components/ui/reveal";
 import { improvementPlan } from "@/lib/improvement-plan";
 import type { AnalysisResult } from "@/types";
+import { FixPlan } from "../fix-plan";
 import { NextSteps } from "../next-steps";
 import { ScoreBreakdown } from "../score-breakdown";
 import { ScoreHistory } from "../score-history";
@@ -16,8 +17,8 @@ const SOURCE_LABELS: Record<AnalysisResult["insightsSource"], string> = {
   rules: "DevPulse rules (no AI)",
 };
 
-/** Overview tab: AI insights, how the score was built, and progress with next steps. */
-export function OverviewTab({ result, Section, Sub, history }: HubSectionProps & { history: boolean }) {
+/** Overview tab: AI insights, how the score was built, and progress with "Fix my profile" (or the estimated next steps on older reports). */
+export function OverviewTab({ result, Section, Sub, history, recheck }: HubSectionProps & { history: boolean; recheck: boolean }) {
   const { profile, insights } = result;
   const owner = profile.username;
   return (
@@ -107,9 +108,9 @@ export function OverviewTab({ result, Section, Sub, history }: HubSectionProps &
       </div>
 
       <Reveal>
-        <Card className="p-6 sm:p-8" data-print-avoid-break>
+        <Card id="fix-plan" className="scroll-mt-24 p-6 sm:p-8" data-print-avoid-break data-testid="fix-plan-section">
           <SectionLabel as={Section} index="03">
-            {history ? "Progress and next steps" : "Next steps to strengthen this profile"}
+            {result.fixPlan ? (history ? "Progress and fix my profile" : "Fix my profile") : history ? "Progress and next steps" : "Next steps to strengthen this profile"}
           </SectionLabel>
           <div className={history ? "grid gap-8 lg:grid-cols-[17rem_1fr]" : undefined}>
             {history && (
@@ -122,8 +123,22 @@ export function OverviewTab({ result, Section, Sub, history }: HubSectionProps &
               </div>
             )}
             <div>
-              {history && <p className="mb-4 text-sm font-semibold">Next steps to strengthen this profile</p>}
-              <NextSteps actions={improvementPlan(result)} owner={owner} headingLevel={Sub} />
+              {result.fixPlan ? (
+                <>
+                  {history && <p className="mb-4 text-sm font-semibold">Fix my profile: the smallest changes that raise the score most</p>}
+                  <FixPlan plan={result.fixPlan} username={owner} headingLevel={Sub} recheck={recheck} />
+                </>
+              ) : (
+                <>
+                  {history && <p className="mb-4 text-sm font-semibold">Next steps to strengthen this profile</p>}
+                  <NextSteps actions={improvementPlan(result)} owner={owner} headingLevel={Sub} />
+                  {recheck && (
+                    <p className="mt-5 text-xs text-subtle-foreground" data-testid="fix-plan-fallback">
+                      These gains are estimates. Re-analyze the profile to get &ldquo;Fix my profile&rdquo;: exact gains and a GitHub link for each change.
+                    </p>
+                  )}
+                </>
+              )}
             </div>
           </div>
         </Card>

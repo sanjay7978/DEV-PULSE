@@ -70,6 +70,11 @@ describe("command palette", () => {
     expect(paletteCommands("resume job", { onReport: true, threeWay: true }).map((command) => command.id)).toContain("three-way");
   });
 
+  it("offers Fix my profile only where the plan is on the page", () => {
+    expect(ids("fix my profile")).not.toContain("fix");
+    expect(paletteCommands("fix my profile", { onReport: true, fix: true }).map((command) => command.id)).toContain("fix");
+  });
+
   it("offers the mock interview only where it's on the page", () => {
     expect(ids("mock interview")).not.toContain("mock");
     expect(paletteCommands("practice out loud", { onReport: true, mock: true }).map((command) => command.id)).toContain("mock");

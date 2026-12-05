@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Blend, WalletCards, Command as CommandIcon, FileText, Flame, LayoutGrid, LayoutPanelTop, Mic, Milestone, Moon, Music, Search, Sparkles, UserSearch } from "lucide-react";
+import { ArrowRight, Blend, WalletCards, Command as CommandIcon, FileText, Flame, LayoutGrid, LayoutPanelTop, Mic, Milestone, Moon, Music, Search, Sparkles, UserSearch, Wrench } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OPEN_TAB_EVENT } from "@/components/report/hub/report-tabs";
@@ -14,10 +14,11 @@ import { openSymphony } from "@/lib/symphony";
 import { openMockInterview } from "@/components/interview/mock-interview";
 
 import { openRoast } from "@/lib/roast";
+import { runReportAction } from "@/components/shell/run-feature";
 
 export const OPEN_PALETTE_EVENT = "devpulse:open-palette";
 
-const ICONS: Record<Command["kind"], typeof Search> = { go: FileText, tab: LayoutPanelTop, analyze: UserSearch, theme: Moon, wrapped: Sparkles, symphony: Music, story: Milestone, roast: Flame, card: WalletCards, mock: Mic, "three-way": Blend, features: LayoutGrid };
+const ICONS: Record<Command["kind"], typeof Search> = { go: FileText, tab: LayoutPanelTop, analyze: UserSearch, theme: Moon, wrapped: Sparkles, symphony: Music, story: Milestone, roast: Flame, card: WalletCards, mock: Mic, "three-way": Blend, fix: Wrench, features: LayoutGrid };
 
 function toggleTheme() {
   const next = !document.documentElement.classList.contains("dark");
@@ -44,7 +45,11 @@ export function CommandPalette() {
   const [card, setCard] = useState(false);
   const [mock, setMock] = useState(false);
   const [threeWay, setThreeWay] = useState(false);
-  const commands = useMemo(() => paletteCommands(query, { onReport, wrapped, symphony, story, roast, card, mock, threeWay }), [query, onReport, wrapped, symphony, story, roast, card, mock, threeWay]);
+  const [fix, setFix] = useState(false);
+  const commands = useMemo(
+    () => paletteCommands(query, { onReport, wrapped, symphony, story, roast, card, mock, threeWay, fix }),
+    [query, onReport, wrapped, symphony, story, roast, card, mock, threeWay, fix],
+  );
 
   useEffect(() => {
     const open = () => {
@@ -56,6 +61,7 @@ export function CommandPalette() {
       setCard(Boolean(document.querySelector('[data-testid="card-reveal"]')));
       setMock(Boolean(document.querySelector('[data-testid="mock-interview"]')));
       setThreeWay(Boolean(document.querySelector("[data-three-way]")));
+      setFix(Boolean(document.querySelector('[data-testid="fix-plan"]')));
       setQuery("");
       setIndex(0);
       if (!dialog.current?.open) dialog.current?.showModal();
@@ -114,6 +120,9 @@ export function CommandPalette() {
       case "three-way":
         window.dispatchEvent(new CustomEvent(OPEN_TAB_EVENT, { detail: "job-fit" }));
         window.dispatchEvent(new Event(OPEN_THREE_WAY_EVENT));
+        break;
+      case "fix":
+        runReportAction({ type: "scroll", target: "fix-plan-section", tab: "overview" });
         break;
       case "features":
         window.dispatchEvent(new Event(OPEN_LAUNCHER_EVENT));

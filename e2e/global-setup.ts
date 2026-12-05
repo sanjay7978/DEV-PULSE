@@ -57,7 +57,39 @@ export default async function globalSetup() {
 
     const now = new Date();
     const far = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1_000);
-    const base = { ...demoReport, meta: { ...demoReport.meta, scoringVersion: SCORING_VERSION, analyzedAt: now.toISOString() } };
+    // "Fix my profile" as the engine would plan it for two of the demo's repos.
+    const workflow = "name: CI\non:\n  push:\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: pytest\n";
+    const fixPlan = {
+      before: demoReport.score,
+      after: demoReport.score + 5,
+      steps: [
+        {
+          repo: "kernel-log-root-cause-analyzer",
+          url: "https://github.com/sanjay7978/kernel-log-root-cause-analyzer",
+          branch: "main",
+          kind: "ci",
+          ecosystem: "python",
+          effortMinutes: 10,
+          gain: 4,
+          scoreAfter: demoReport.score + 4,
+          signals: [{ id: "ci", label: "Continuous integration", delta: 1.5 }],
+          file: { path: ".github/workflows/ci.yml", content: workflow, mode: "create" },
+        },
+        {
+          repo: "Notes-Keeper",
+          url: "https://github.com/sanjay7978/Notes-Keeper",
+          branch: "main",
+          kind: "license",
+          ecosystem: "node",
+          effortMinutes: 2,
+          gain: 1,
+          scoreAfter: demoReport.score + 5,
+          signals: [{ id: "license", label: "Open-source license", delta: 1.3 }],
+          file: null,
+        },
+      ],
+    };
+    const base = { ...demoReport, fixPlan, meta: { ...demoReport.meta, scoringVersion: SCORING_VERSION, analyzedAt: now.toISOString() } };
     // A synthetic second profile with a different shape, so comparisons and role weighting show real differences.
     const factors: Record<string, number> = { repositoryQuality: 0.5, projectComplexity: 0.45, skillDiversity: 0.7, activity: 1, engineeringPractices: 1 };
     const categories = base.scoring.categories.map((category) => ({
@@ -71,6 +103,8 @@ export default async function globalSetup() {
       profile: { ...base.profile, username: SECOND_USER, name: "Fixture Developer", url: `https://github.com/${SECOND_USER}` },
       // No contribution calendar: Wrapped tells the quiet-year story.
       activity: null,
+      // Analyzed before "Fix my profile" existed: the overview falls back to estimated next steps.
+      fixPlan: undefined,
     };
     for (const report of [base, second]) {
       await prisma.analysis.create({
