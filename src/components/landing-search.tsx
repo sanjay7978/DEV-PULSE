@@ -41,8 +41,8 @@ function useTypedPlaceholder(active: boolean): string {
 
 /**
  * The landing page's "try it" box, as a terminal prompt. Signed in, it
- * analyzes on the dashboard; signed out, it opens the public report (which
- * offers sign-in when nobody has analyzed that profile yet).
+ * analyzes on the dashboard; signed out, it opens the public report, which
+ * starts the visitor's free analysis (`?run=1`) when there's no report yet.
  */
 export function LandingSearch({ signedIn }: { signedIn: boolean }) {
   const router = useRouter();
@@ -60,7 +60,7 @@ export function LandingSearch({ signedIn }: { signedIn: boolean }) {
       setError("Enter a GitHub username, like torvalds");
       return;
     }
-    const href = signedIn ? `/dashboard?u=${encodeURIComponent(parsed.data)}` : `/report/${encodeURIComponent(parsed.data.toLowerCase())}`;
+    const href = signedIn ? `/dashboard?u=${encodeURIComponent(parsed.data)}` : `/report/${encodeURIComponent(parsed.data.toLowerCase())}?run=1`;
     startNavigation();
     startTransition(() => router.push(href));
   }
@@ -101,7 +101,7 @@ export function LandingSearch({ signedIn }: { signedIn: boolean }) {
             aria-busy={pending || undefined}
             className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98] disabled:opacity-80"
           >
-            {signedIn ? "Analyze" : "Open report"}
+            {signedIn ? "Analyze" : "Analyze free"}
             {pending ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : <ArrowRight aria-hidden="true" className="size-4" />}
           </button>
         </div>

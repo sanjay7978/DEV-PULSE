@@ -1,0 +1,46 @@
+import { expect, test } from "@playwright/test";
+import { UNCACHED_USER } from "./config";
+
+/**
+ * One free analysis a day for signed-out visitors. The e2e server has no
+ * GitHub token, so the free run itself fails ("Analysis failed"), but it still
+ * uses up the day's allowance, and the next attempt asks the visitor to sign in.
+ * The limit is per IP too, so this file owns the visitor allowance for the run.
+ */
+
+test.describe.configure({ mode: "serial" });
+
+test("a visitor can start one analysis, then is asked to sign in", async ({ page, context }) => {
+  await page.goto(`/report/${UNCACHED_USER}`);
+  const card = page.getByTestId("free-analysis");
+  await expect(card.getByRole("heading", { name: `@${UNCACHED_USER}` })).toBeVisible();
+  await expect(card).toContainText("1 free analysis a day");
+
+  await card.getByTestId("free-analysis-start").click();
+  const failed = page.getByTestId("free-analysis-error");
+  await expect(failed).toContainText("temporarily unavailable");
+  const cookie = (await context.cookies()).find((entry) => entry.name === "dp_anon");
+  expect(cookie?.httpOnly).toBe(true);
+
+  await failed.getByRole("button", { name: "Try again" }).click();
+  const limited = page.getByTestId("free-analysis-limit");
+  await expect(limited).toContainText("Today's free analysis is used");
+  await expect(limited.getByRole("link", { name: /Sign in/ })).toHaveAttribute("href", "/api/auth/login");
+});
+
+test("over the limit the API says so, and a stored report still opens", async ({ request, baseURL }) => {
+  const fresh = await request.post("/api/analyze", { data: { username: "someone-new" }, headers: { Origin: baseURL! } });
+  expect(fresh.status()).toBe(429);
+  expect((await fresh.json()).error.code).toBe("ANON_LIMIT");
+  // A refresh from a visitor is just a read of the stored report.
+  const stored = await request.post("/api/analyze", { data: { username: "sanjay7978", refresh: true }, headers: { Origin: baseURL! } });
+  expect(stored.status()).toBe(200);
+});
+
+test("the landing search starts the free analysis for a profile without a report", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("search", { name: "Analyze a GitHub profile" }).getByLabel("GitHub username").fill(UNCACHED_USER);
+  await page.getByRole("button", { name: /Analyze free/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/report/${UNCACHED_USER}$`));
+  await expect(page.getByTestId("free-analysis-limit")).toBeVisible();
+});

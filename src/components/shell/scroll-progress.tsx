@@ -2,11 +2,12 @@
 
 import { motion, useScroll, useSpring } from "motion/react";
 import { useReducedMotion } from "@/components/motion/use-reduced-motion";
+import { SPRING_SCROLL } from "@/components/motion/tokens";
 
 /** A hairline at the top that fills as you scroll. */
 export function ScrollProgress() {
   const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, { stiffness: 200, damping: 40, restDelta: 0.001 });
+  const scaleX = useSpring(scrollYProgress, SPRING_SCROLL);
   const reduced = useReducedMotion();
   if (reduced) return null;
   return (

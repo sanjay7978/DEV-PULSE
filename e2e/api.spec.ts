@@ -1,12 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { STORAGE_STATE } from "./config";
+import { CACHED_USER, STORAGE_STATE } from "./config";
 
 test.describe("API guards", () => {
-  test("analyze requires a session", async ({ request, baseURL }) => {
-    const response = await request.post("/api/analyze", { data: { username: "octocat" }, headers: { Origin: baseURL! } });
-    expect(response.status()).toBe(401);
-    expect((await response.json()).error.code).toBe("UNAUTHORIZED");
+  test("visitors get a stored report without signing in, and bad input is still a 400", async ({ request, baseURL }) => {
+    const response = await request.post("/api/analyze", { data: { username: CACHED_USER }, headers: { Origin: baseURL! } });
+    expect(response.status()).toBe(200);
+    expect((await response.json()).profile.username).toBe(CACHED_USER);
     expect(response.headers()["x-request-id"]).toBeTruthy();
+    const invalid = await request.post("/api/analyze", { data: { username: "-bad-" }, headers: { Origin: baseURL! } });
+    expect(invalid.status()).toBe(400);
   });
 
   test("cross-origin POSTs are rejected", async ({ request }) => {

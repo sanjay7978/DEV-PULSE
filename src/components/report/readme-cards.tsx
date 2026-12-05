@@ -103,7 +103,7 @@ export function ReadmeCards({ username, trigger = true }: { username: string; tr
         ref={dialog}
         aria-labelledby="readme-cards-title"
         onClose={() => setOpen(false)}
-        className="glass-blur m-0 mx-auto mt-[5vh] max-h-[90vh] w-[min(64rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-border p-0 text-foreground shadow-2xl backdrop:bg-black/55"
+        className="glass-blur m-0 mx-auto mt-[5vh] max-h-[90vh] w-[min(64rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-border p-0 text-foreground shadow-2xl backdrop:bg-black/55 dialog-in"
         onClick={(event) => {
           if (event.target === dialog.current) dialog.current?.close();
         }}

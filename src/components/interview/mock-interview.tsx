@@ -442,7 +442,7 @@ export function MockInterview({ username, report, kind = "mock" }: { username: s
         setMicTest(false);
         setPhase("setup");
       }}
-      className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-night p-0 text-night-foreground backdrop:bg-night"
+      className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-night p-0 text-night-foreground backdrop:bg-night dialog-in"
       data-testid={viva ? "viva-dialog" : "mock-interview"}
       data-phase={phase}
     >

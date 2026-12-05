@@ -8,6 +8,7 @@ import { firstTabOf, modeOfTab, REPORT_MODES, REPORT_TABS, type ReportModeId, ty
 import { cn } from "@/lib/utils";
 import { useReducedMotion } from "@/components/motion/use-reduced-motion";
 import { usePrintAll } from "../print-mode";
+import { SPRING } from "@/components/motion/tokens";
 
 const TAB_ICONS: Record<ReportTabId, LucideIcon> = {
   overview: BookOpen,
@@ -152,7 +153,7 @@ export function ReportTabs({ panels, syncHash }: { panels: TabPanel[]; syncHash:
                   <motion.span
                     aria-hidden="true"
                     layoutId="report-tab-underline"
-                    transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 40 }}
+                    transition={reduced ? { duration: 0 } : SPRING}
                     className="absolute inset-x-1 -bottom-px h-0.5 rounded-full bg-primary"
                   />
                 )}

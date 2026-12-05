@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { diffSnapshots, type ScoreChange } from "@/lib/score-diff";
 import { type ChangeReason, changeHeadline, explainChange, shortRepo } from "@/lib/score-explain";
 import { type ScoreSnapshot, scoreHistorySchema } from "@/lib/schemas";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 /**
@@ -214,7 +215,7 @@ export function ScoreTimeline({ username, analyzedAt, categoryLabels }: { userna
     };
   }, [username, analyzedAt]);
 
-  if (state.status === "loading") return <div className="h-48 animate-pulse rounded-lg bg-muted" aria-hidden="true" />;
+  if (state.status === "loading") return <Skeleton className="h-48 rounded-lg" />;
   if (state.status === "error" || state.snapshots.length === 0) {
     return <p className="text-sm text-muted-foreground">Score history isn&apos;t available right now.</p>;
   }

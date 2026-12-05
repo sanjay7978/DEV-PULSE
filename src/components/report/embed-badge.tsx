@@ -54,7 +54,7 @@ export function EmbedBadge({ username, trigger = true }: { username: string; tri
       <dialog
         ref={dialogRef}
         aria-labelledby="embed-badge-title"
-        className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-xl border border-border bg-card p-0 text-foreground shadow-float backdrop:bg-black/50"
+        className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-xl border border-border bg-card p-0 text-foreground shadow-float backdrop:bg-black/50 dialog-in"
         onClick={(event) => {
           if (event.target === dialogRef.current) dialogRef.current?.close();
         }}

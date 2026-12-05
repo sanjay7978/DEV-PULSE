@@ -17,6 +17,10 @@
 
 [Live demo](https://dev-pulse-alpha-nine.vercel.app) · [Report a bug](https://github.com/sanjay7978/DEV-PULSE/issues)
 
+<a href="https://dev-pulse-alpha-nine.vercel.app/demo/devpulse-demo.mp4"><img src="docs/demo.gif" alt="DevPulse in action: a username becomes a scored report, the code constellation, the code behind a skill, and Year in code" width="720"></a>
+
+<sub>The first 24 seconds. <a href="https://dev-pulse-alpha-nine.vercel.app/demo/devpulse-demo.mp4">Watch the full one-minute demo</a>.</sub>
+
 </div>
 
 ---
@@ -521,6 +525,7 @@ With no LLM key configured, the app still works and produces rule-based insights
 | `npm test` | Vitest unit tests (engine, grounding, schemas, logger) |
 | `npm run test:e2e` | Playwright e2e tests against the production build (run `npm run build` first; needs local Postgres) |
 | `npm run screenshots` | Regenerate the README screenshots (after `npm run build`) |
+| `npm run demo:video` | Re-record the one-minute demo (after `npm run build`; needs ffmpeg): `public/demo/*` and `docs/demo.gif` |
 | `npm run eval` | AI insights eval against real profiles (needs GitHub + LLM keys) |
 | `npm run ai:status` | Which AI providers are configured and how much free quota is left (`-- --gemini` also checks Gemini, using one request) |
 | `npm run eval:chat` | Profile chat (RAG) eval against real profiles (needs GitHub + Gemini keys (Gemini for embeddings; answers fall back to OpenRouter) and a local pgvector Postgres) |

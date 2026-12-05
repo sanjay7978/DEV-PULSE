@@ -68,7 +68,7 @@ export function FeatureLauncher({ signedIn }: { signedIn: boolean }) {
       }}
       data-print-hide
       data-testid="feature-launcher"
-      className="m-0 mx-auto mt-[6vh] max-h-[88vh] w-[min(60rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-border bg-card p-0 text-foreground shadow-float backdrop:bg-black/55 open:animate-in open:fade-in-0 open:zoom-in-95"
+      className="m-0 mx-auto mt-[6vh] max-h-[88vh] w-[min(60rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-border bg-card p-0 text-foreground shadow-float backdrop:bg-black/55 dialog-in"
     >
       {opened && (
       <>

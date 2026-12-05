@@ -29,6 +29,7 @@ const FRIENDLY_MESSAGES: Partial<Record<ErrorCode, (retryAfter?: number) => stri
   GITHUB_USER_NOT_FOUND: () => "No GitHub account exists with that username. Check the spelling and try again.",
   GITHUB_ORGANIZATION: () => "That's an organization account. DevPulse analyzes personal GitHub profiles.",
   SERVICE_UNAVAILABLE: () => "Analysis is temporarily unavailable. Please try again later.",
+  ANON_LIMIT: () => "You've used today's free analysis. Sign in to analyze more profiles.",
   RATE_LIMITED: (retryAfter) => `You've reached the analysis limit. Try again ${formatWait(retryAfter)}.`,
   GITHUB_RATE_LIMITED: (retryAfter) => `GitHub's API limit was reached. Try again ${formatWait(retryAfter)}.`,
   GITHUB_TIMEOUT: () => "GitHub took too long to respond. Please try again.",

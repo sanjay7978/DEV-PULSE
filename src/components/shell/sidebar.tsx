@@ -15,8 +15,8 @@ import { FEATURE_ICONS } from "./feature-icons";
 import { openLauncher } from "./run-feature";
 import type { ShellUser, RecentItem } from "./types";
 import { useReducedMotion } from "@/components/motion/use-reduced-motion";
+import { SPRING } from "@/components/motion/tokens";
 
-const SPRING = { type: "spring", stiffness: 500, damping: 38 } as const;
 
 function useCollapsed(): [boolean, () => void] {
   const [collapsed, setCollapsed] = useState(false);
@@ -142,7 +142,7 @@ export function Sidebar({ user, recent }: { user: ShellUser; recent: RecentItem[
     <aside
       aria-label="Sidebar"
       data-print-hide
-      className="fixed inset-y-0 left-0 z-40 hidden w-[var(--sidebar-w)] flex-col border-r border-border bg-background/95 transition-[width] duration-300 ease-[cubic-bezier(.22,1,.36,1)] lg:flex"
+      className="fixed inset-y-0 left-0 z-40 hidden w-[var(--sidebar-w)] flex-col border-r border-border bg-background/95 transition-[width] duration-300 ease-out-expo lg:flex"
     >
       <div className={cn("flex h-16 shrink-0 items-center gap-2 border-b border-border", collapsed ? "justify-center px-2" : "justify-between px-4")}>
         {collapsed ? (
