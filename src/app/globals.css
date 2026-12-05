@@ -193,6 +193,17 @@ body {
   animation: gauge-draw 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* The score timeline's line draws in once (pathLength=1 on the polyline). */
+@keyframes timeline-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.timeline-line {
+  stroke-dasharray: 1;
+  animation: timeline-draw 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Bars grow from the left to their width. */
 @keyframes bar-grow {
   from {

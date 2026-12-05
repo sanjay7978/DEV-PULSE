@@ -21,6 +21,7 @@ export type Command =
   | { id: string; kind: "viva"; label: string; hint: string }
   | { id: string; kind: "three-way"; label: string; hint: string }
   | { id: string; kind: "fix"; label: string; hint: string }
+  | { id: string; kind: "timeline"; label: string; hint: string }
   | { id: string; kind: "features"; label: string; hint: string };
 
 // The pages come from the feature registry, so ⌘K and the sidebar can't drift.
@@ -45,6 +46,7 @@ export function paletteCommands(
     viva = false,
     threeWay = false,
     fix = false,
+    timeline = false,
   }: {
     onReport: boolean;
     wrapped?: boolean;
@@ -56,6 +58,7 @@ export function paletteCommands(
     viva?: boolean;
     threeWay?: boolean;
     fix?: boolean;
+    timeline?: boolean;
   },
 ): Command[] {
   const trimmed = query.trim().replace(/^@/, "");
@@ -94,6 +97,9 @@ export function paletteCommands(
   }
   if (fix && (!query.trim() || matches(query, "fix my profile improve raise score next steps quick wins commits"))) {
     commands.push({ id: "fix", kind: "fix", label: "Fix my profile", hint: "Smallest changes, biggest gains" });
+  }
+  if (timeline && (!query.trim() || matches(query, "score timeline history progress what changed over time trend"))) {
+    commands.push({ id: "timeline", kind: "timeline", label: "Score timeline", hint: "What changed and why" });
   }
   for (const page of PAGES) {
     if (!query.trim() || matches(query, page.label, page.keywords)) {

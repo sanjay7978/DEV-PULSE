@@ -119,6 +119,8 @@ model ScoreSnapshot {
   /// Code-backed technologies (languages excluded), sorted.
   technologies   String[]
   originalRepos  Int
+  /// { signalId: { p: points, e: [[repo, key], ...] } }; null on snapshots recorded before the score timeline.
+  signals        Json?
 
   @@id([username, analyzedAt])
 }

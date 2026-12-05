@@ -7,7 +7,7 @@ import type { AnalysisResult } from "@/types";
 import { FixPlan } from "../fix-plan";
 import { NextSteps } from "../next-steps";
 import { ScoreBreakdown } from "../score-breakdown";
-import { ScoreHistory } from "../score-history";
+import { ScoreTimeline } from "../score-timeline";
 import { ProofButton } from "../proof/proof-context";
 import { type HubSectionProps, RepoLink, SectionLabel } from "./shared";
 
@@ -110,39 +110,37 @@ export function OverviewTab({ result, Section, Sub, history, recheck }: HubSecti
       <Reveal>
         <Card id="fix-plan" className="scroll-mt-24 p-6 sm:p-8" data-print-avoid-break data-testid="fix-plan-section">
           <SectionLabel as={Section} index="03">
-            {result.fixPlan ? (history ? "Progress and fix my profile" : "Fix my profile") : history ? "Progress and next steps" : "Next steps to strengthen this profile"}
+            {result.fixPlan ? "Fix my profile" : "Next steps to strengthen this profile"}
           </SectionLabel>
-          <div className={history ? "grid gap-8 lg:grid-cols-[17rem_1fr]" : undefined}>
-            {history && (
-              <div className="lg:border-r lg:border-border lg:pr-8">
-                <ScoreHistory
-                  username={profile.username}
-                  analyzedAt={result.meta.analyzedAt}
-                  categoryLabels={Object.fromEntries(result.scoring.categories.map((category) => [category.id, category.label]))}
-                />
-              </div>
-            )}
-            <div>
-              {result.fixPlan ? (
-                <>
-                  {history && <p className="mb-4 text-sm font-semibold">Fix my profile: the smallest changes that raise the score most</p>}
-                  <FixPlan plan={result.fixPlan} username={owner} headingLevel={Sub} recheck={recheck} />
-                </>
-              ) : (
-                <>
-                  {history && <p className="mb-4 text-sm font-semibold">Next steps to strengthen this profile</p>}
-                  <NextSteps actions={improvementPlan(result)} owner={owner} headingLevel={Sub} />
-                  {recheck && (
-                    <p className="mt-5 text-xs text-subtle-foreground" data-testid="fix-plan-fallback">
-                      These gains are estimates. Re-analyze the profile to get &ldquo;Fix my profile&rdquo;: exact gains and a GitHub link for each change.
-                    </p>
-                  )}
-                </>
+          {result.fixPlan ? (
+            <FixPlan plan={result.fixPlan} username={owner} headingLevel={Sub} recheck={recheck} />
+          ) : (
+            <>
+              <NextSteps actions={improvementPlan(result)} owner={owner} headingLevel={Sub} />
+              {recheck && (
+                <p className="mt-5 text-xs text-subtle-foreground" data-testid="fix-plan-fallback">
+                  These gains are estimates. Re-analyze the profile to get &ldquo;Fix my profile&rdquo;: exact gains and a GitHub link for each change.
+                </p>
               )}
-            </div>
-          </div>
+            </>
+          )}
         </Card>
       </Reveal>
+
+      {history && (
+        <Reveal>
+          <Card id="score-timeline" className="scroll-mt-24 p-6 sm:p-8" data-print-avoid-break data-testid="score-timeline-section">
+            <SectionLabel as={Section} index="04">
+              Score timeline
+            </SectionLabel>
+            <ScoreTimeline
+              username={profile.username}
+              analyzedAt={result.meta.analyzedAt}
+              categoryLabels={Object.fromEntries(result.scoring.categories.map((category) => [category.id, category.label]))}
+            />
+          </Card>
+        </Reveal>
+      )}
     </>
   );
 }

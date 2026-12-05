@@ -548,6 +548,13 @@ export const resumeLinesResultSchema = z.object({
   replaced: z.number().int().min(0),
 });
 
+export const snapshotSignalsSchema = z.record(
+  z.object({
+    p: z.number(),
+    e: z.array(z.tuple([z.string().max(200), z.string().max(200)])).max(30),
+  }),
+);
+
 export const scoreSnapshotSchema = z.object({
   analyzedAt: z.string(),
   scoringVersion: z.string(),
@@ -555,6 +562,8 @@ export const scoreSnapshotSchema = z.object({
   categories: z.record(z.number()),
   technologies: z.array(z.string()),
   originalRepos: z.number(),
+  /** Points and evidence keys per score signal (src/lib/score-history.ts); absent on older snapshots. */
+  signals: snapshotSignalsSchema.nullable().optional(),
 });
 
 export const scoreHistorySchema = z.object({

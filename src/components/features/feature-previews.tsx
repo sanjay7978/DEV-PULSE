@@ -403,6 +403,24 @@ function FixPlanPreview() {
   );
 }
 
+function TimelinePreview() {
+  const scores = [58, 61, 61, 67, 74];
+  const x = (index: number) => 24 + index * 43;
+  const y = (score: number) => 96 - (score - 50) * 2.4;
+  return (
+    <Svg viewBox="0 0 220 120">
+      <rect x="6" y="10" width="208" height="100" rx="8" {...NIGHT} />
+      <polyline points={scores.map((score, index) => `${x(index)},${y(score)}`).join(" ")} fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinejoin="round" />
+      {scores.map((score, index) => (
+        <circle key={index} cx={x(index)} cy={y(score)} r={index === scores.length - 1 ? 4 : 2.5} fill={index === scores.length - 1 ? "var(--primary)" : "var(--night)"} stroke="var(--primary)" />
+      ))}
+      <text x="128" y="30" fontSize="9" fill="var(--primary)" fontFamily="monospace">
+        +7 tests
+      </text>
+    </Svg>
+  );
+}
+
 function ReadmePreview() {
   return (
     <Svg viewBox="0 0 220 120">
@@ -454,6 +472,7 @@ export const FEATURE_PREVIEWS: Record<string, () => ReactNode> = {
   xray: XrayPreview,
   viva: VivaPreview,
   "fix-plan": FixPlanPreview,
+  "score-timeline": TimelinePreview,
   "mock-interview": OrbPreview,
   chat: ChatPreview,
   year: YearPreview,

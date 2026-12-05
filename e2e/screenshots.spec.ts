@@ -52,7 +52,7 @@ test.describe("public", () => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto(`/report/${CACHED_USER}`);
     await settle(page);
-    await expect(page.getByTestId("score-history-headline")).toBeVisible();
+    await expect(page.getByTestId("score-timeline-headline")).toBeVisible();
     const card = page.getByRole("heading", { name: "Progress and next steps" }).locator("..");
     await shootPadded(page, card, `${DIR}/progress.png`, 0);
   });
