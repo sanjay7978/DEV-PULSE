@@ -99,7 +99,7 @@ test.describe("signed out", () => {
     await page.goto("/");
     await expect(page.locator("h1")).toHaveCSS("opacity", "1");
     await page.getByRole("search", { name: "Analyze a GitHub profile" }).getByLabel("GitHub username").fill(`https://github.com/${CACHED_USER}`);
-    await page.getByRole("button", { name: /Open report/ }).click();
+    await page.getByRole("button", { name: /Analyze free/ }).click();
     await expect(page).toHaveURL(new RegExp(`/report/${CACHED_USER}$`));
     await expect(page.getByRole("meter", { name: "Developer Intelligence Score" })).toBeVisible();
   });

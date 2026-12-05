@@ -128,9 +128,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
                   Open your dashboard
                 </Link>
               ) : (
-                <a href="/api/auth/login" className="text-muted-foreground hover:text-foreground">
-                  Sign in with Google to save reports
-                </a>
+                <span className="text-muted-foreground">
+                  1 free analysis a day, no sign-in.{" "}
+                  <a href="/api/auth/login" className="text-foreground hover:text-primary">
+                    Sign in for more
+                  </a>
+                </span>
               )}
             </div>
             <dl className="rise-in mt-12 grid max-w-xl grid-cols-3 gap-6 border-t border-border pt-6 [animation-delay:280ms]">

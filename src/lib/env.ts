@@ -41,6 +41,10 @@ const rateLimitSchema = z.object({
   RATE_LIMIT_USER_PER_HOUR: positiveInt(10),
   RATE_LIMIT_IP_PER_HOUR: positiveInt(20),
   AI_DAILY_CALL_LIMIT: positiveInt(200),
+  // Fresh analyses a signed-out visitor may start per day (cache hits are free).
+  ANON_ANALYSES_PER_DAY: positiveInt(1),
+  // Hashes visitor IPs before they become rate-limit keys; without it a built-in constant is used.
+  ANON_HASH_SALT: optionalString,
 });
 
 const cacheSchema = z.object({

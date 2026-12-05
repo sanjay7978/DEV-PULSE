@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { FreeAnalysis } from "@/components/analyzer/free-analysis";
 import { Report } from "@/components/report/report";
 import { scoreBand } from "@/components/report/score-gauge";
 import { AppShell } from "@/components/shell/app-shell";
@@ -12,7 +13,7 @@ import { githubUsernameSchema } from "@/lib/schemas";
 import { isRoleId } from "@/engine/roles";
 
 type Params = Promise<{ username: string }>;
-type SearchParams = Promise<{ role?: string | string[] }>;
+type SearchParams = Promise<{ role?: string | string[]; run?: string | string[] }>;
 
 // One DB read per request, shared by generateMetadata and the page.
 const loadReport = cache(async (raw: string) => {
@@ -41,8 +42,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function ReportPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const { username, report } = await loadReport((await params).username);
-  const { role } = await searchParams;
+  const { role, run } = await searchParams;
   if (!username) notFound();
+  // The landing search adds ?run=1 for visitors; with a report already stored there's nothing to run.
+  if (report && run !== undefined) redirect(`/report/${encodeURIComponent(username.toLowerCase())}`);
   const user = await getSessionUser();
   const signedIn = Boolean(user);
 
@@ -51,19 +54,17 @@ export default async function ReportPage({ params, searchParams }: { params: Par
       <AppShell user={user}>
         {report ? (
           <Report result={report} headingLevel="h1" initialRole={isRoleId(role) ? role : "general"} interviewQuestions={signedIn} />
+        ) : !signedIn ? (
+          <FreeAnalysis username={username} autoStart={run === "1"} />
         ) : (
           <div className="mx-auto max-w-lg rounded-xl border border-border bg-card p-8 text-center">
             <p className="text-sm font-semibold">No report yet</p>
             <h1 className="mt-2 font-display text-4xl">@{username}</h1>
             <p className="mt-3 text-sm text-muted-foreground">
-              Nobody has analyzed this profile with the current scoring version. Sign in to generate the report. It takes about 15 seconds.
+              Nobody has analyzed this profile with the current scoring version. It takes about 15 seconds.
             </p>
             <Button asChild className="mt-6">
-              {signedIn ? (
-                <Link href={`/dashboard?u=${encodeURIComponent(username)}`}>Analyze @{username}</Link>
-              ) : (
-                <a href="/api/auth/login">Sign in to analyze</a>
-              )}
+              <Link href={`/dashboard?u=${encodeURIComponent(username)}`}>Analyze @{username}</Link>
             </Button>
           </div>
         )}

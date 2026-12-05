@@ -129,6 +129,7 @@ export function retentionRows(input: RetentionInput): RetentionRow[] {
     { what: "Roadmaps", kept: `Until you delete them (${input.roadmapsPerUser} per account)`, detail: "Requirement names only, never the job description or resume." },
     { what: "Recruiter links", kept: `${input.recruiterLinkDays} days, or until you revoke them`, detail: "With a resume check, only its result (which skills and projects the code backs). Revoking deletes it." },
     { what: "Sessions", kept: "Until you log out or they expire", detail: "Only a SHA-256 hash of the cookie is stored." },
+    { what: "Free analysis limit (visitors)", kept: "1 day", detail: "A random cookie id and a salted SHA-256 hash of the IP, counted per day. Neither can be turned back into the IP." },
   ];
 }
 

@@ -1,4 +1,6 @@
+import { cookies } from "next/headers";
 import { getCachedAnalysis, storeAnalysis } from "@/lib/analysis-cache";
+import { ANON_COOKIE_NAME, anonymousCookieHeader, anonymousId, anonymousLimitKeys } from "@/lib/anonymous";
 import { errorResponse, jsonError, toApiError } from "@/lib/api";
 import { getSessionUser } from "@/lib/auth";
 import { recordHistory } from "@/lib/history";
@@ -24,8 +26,8 @@ export const POST = withRequestLogging("analyze", async (request, log) => {
   try {
     if (!isSameOrigin(request)) return jsonError("FORBIDDEN", "Cross-origin request rejected", 403);
 
+    // Signed-out visitors may analyze too: a few fresh analyses a day (see below).
     const user = await getSessionUser();
-    if (!user) return jsonError("UNAUTHORIZED", "Please sign in to analyze profiles", 401);
 
     let body: unknown;
     try {
@@ -33,25 +35,44 @@ export const POST = withRequestLogging("analyze", async (request, log) => {
     } catch {
       throw new AppError("Request body must be valid JSON", 400, "INVALID_JSON");
     }
-    const { username, insights, refresh } = analyzeRequestSchema.parse(body);
+    const { username, insights, refresh: refreshRequested } = analyzeRequestSchema.parse(body);
+    // Re-checking GitHub is for signed-in users; a visitor always gets the stored report when there is one.
+    const refresh = refreshRequested && user !== null;
+    const userId = user?.userId ?? null;
 
     // Cache hits cost no GitHub or LLM quota, so they don't count against the limit.
     // A refresh skips the cache, unless the report is only minutes old (nothing will have changed).
     const cached = await getCachedAnalysis(username);
     const fresh = cached !== null && Date.now() - new Date(cached.meta.analyzedAt).getTime() < REFRESH_MIN_AGE_MS;
     if (cached && (!refresh || fresh)) {
-      log.info("analysis", { username, userId: user.userId, cached: true, score: cached.score });
-      await recordHistory(user.userId, cached).catch((error) => log.error("history_record_failed", { username, error }));
+      log.info("analysis", { username, userId, anonymous: !user, cached: true, score: cached.score });
+      if (user) await recordHistory(user.userId, cached).catch((error) => log.error("history_record_failed", { username, error }));
       return Response.json(cached);
     }
 
     const limits = getRateLimitEnv();
+    const ip = getClientIp(request);
+    // Visitors are counted per day under a random cookie id and a salted IP hash (never the raw IP).
+    const visitor = user ? null : anonymousId((await cookies()).get(ANON_COOKIE_NAME)?.value);
+    const visitorKeys = visitor ? anonymousLimitKeys(ip, visitor.id, limits.ANON_HASH_SALT) : null;
+    const visitorCookie: Record<string, string> =
+      visitor?.fresh ? { "Set-Cookie": anonymousCookieHeader(visitor.id, process.env.NODE_ENV === "production") } : {};
     const limit = await consumeRateLimits([
-      { key: `analyze:user:${user.userId}`, limit: limits.RATE_LIMIT_USER_PER_HOUR, windowMs: HOUR_MS },
-      { key: `analyze:ip:${getClientIp(request)}`, limit: limits.RATE_LIMIT_IP_PER_HOUR, windowMs: HOUR_MS },
+      user
+        ? { key: `analyze:user:${user.userId}`, limit: limits.RATE_LIMIT_USER_PER_HOUR, windowMs: HOUR_MS }
+        : { key: visitorKeys!.id, limit: limits.ANON_ANALYSES_PER_DAY, windowMs: DAY_MS },
+      ...(visitorKeys ? [{ key: visitorKeys.ip, limit: limits.ANON_ANALYSES_PER_DAY, windowMs: DAY_MS }] : []),
+      { key: `analyze:ip:${ip}`, limit: limits.RATE_LIMIT_IP_PER_HOUR, windowMs: HOUR_MS },
     ]);
     if (!limit.allowed) {
-      const headers = rateLimitHeaders(limit);
+      const headers = { ...rateLimitHeaders(limit), ...visitorCookie };
+      if (!user && limit.rule.key.startsWith("analyze:anon:")) {
+        log.info("anonymous_limit_reached", { username });
+        return jsonError("ANON_LIMIT", "You've used today's free analysis. Sign in to analyze more profiles.", 429, {
+          headers,
+          retryAfterSeconds: Number(headers["Retry-After"]),
+        });
+      }
       return jsonError("RATE_LIMITED", "You've reached the analysis limit. Please try again later.", 429, {
         headers,
         retryAfterSeconds: Number(headers["Retry-After"]),
@@ -82,7 +103,8 @@ export const POST = withRequestLogging("analyze", async (request, log) => {
           const attempts = run.outcome.attempts;
           log.info("analysis", {
             username,
-            userId: user.userId,
+            userId,
+            anonymous: !user,
             cached: false,
             score: result.score,
             scoringVersion: result.meta.scoringVersion,
@@ -102,13 +124,13 @@ export const POST = withRequestLogging("analyze", async (request, log) => {
 
           await Promise.all([
             storeAnalysis(result).catch((error) => log.error("cache_store_failed", { username, error })),
-            recordHistory(user.userId, result).catch((error) => log.error("history_record_failed", { username, error })),
+            user ? recordHistory(user.userId, result).catch((error) => log.error("history_record_failed", { username, error })) : null,
             recordSnapshot(result).catch((error) => log.error("snapshot_record_failed", { username, error })),
           ]);
           send({ type: "result", result });
         } catch (error) {
           const { status, error: body } = toApiError(error, log);
-          log.warn("analysis_failed", { username, userId: user.userId, status, code: body.code });
+          log.warn("analysis_failed", { username, userId, anonymous: !user, status, code: body.code });
           send({ type: "error", error: body });
         } finally {
           controller.close();
@@ -119,6 +141,7 @@ export const POST = withRequestLogging("analyze", async (request, log) => {
     return new Response(stream, {
       headers: {
         ...rateLimitHeaders(limit),
+        ...visitorCookie,
         "Content-Type": "application/x-ndjson; charset=utf-8",
         "Cache-Control": "no-store",
         "X-Accel-Buffering": "no",
