@@ -996,6 +996,29 @@ body {
  * panels expanded (PrintButton opens <details> on beforeprint), and cards
  * kept whole where they fit on a page.
  */
+/* The recruiter brief prints on one page: no card chrome, tighter spacing. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  .candidate-brief {
+    max-width: none;
+    padding: 0 !important;
+    box-shadow: none !important;
+    font-size: 12px;
+  }
+  .candidate-brief.space-y-6 > :not(:last-child) {
+    margin-bottom: 0.9rem;
+  }
+  .candidate-brief .brief-section {
+    padding-top: 0.6rem;
+    break-inside: avoid;
+  }
+  .candidate-brief .brief-project {
+    padding: 0.4rem 0.6rem;
+  }
+}
+
 @media print {
   .story-line {
     animation: none !important;

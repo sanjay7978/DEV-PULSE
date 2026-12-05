@@ -12,6 +12,7 @@ import { ReadmeCards } from "../readme-cards";
 import { PrintButton } from "../print-button";
 import { ScorePanel } from "../score-panel";
 import { ShareMenu } from "../share-menu";
+import { RecruiterLinks } from "@/components/brief/recruiter-links";
 import type { AchievementSummary } from "@/lib/achievements";
 import Link from "next/link";
 import { ActivityBanner } from "./activity-banner";
@@ -107,7 +108,7 @@ export function Hero({
                 {result.meta.cached && " (cached)"}, scoring v{result.scoring.version}
               </span>
               <span className="flex flex-wrap items-center gap-2 sm:ml-auto" data-print-hide>
-                {shareable && <ShareMenu path={`/report/${profile.username.toLowerCase()}`} />}
+                {shareable && <ShareMenu path={`/report/${profile.username.toLowerCase()}`} recruiter={tools} />}
                 <PrintButton fileName={`DevPulse report - ${profile.name ?? profile.username}`} />
                 {shareable && (
                   <Button asChild variant="outline" size="sm">
@@ -128,6 +129,7 @@ export function Hero({
               </span>
               {shareable && <EmbedBadge username={profile.username} trigger={false} />}
               {shareable && <ReadmeCards username={profile.username} trigger={false} />}
+              {shareable && tools && <RecruiterLinks username={profile.username} />}
             </div>
           </div>
         </div>

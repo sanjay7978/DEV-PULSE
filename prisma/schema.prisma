@@ -17,9 +17,10 @@ model User {
   avatar    String?
   createdAt DateTime @default(now())
 
-  sessions Session[]
-  history  AnalysisHistory[]
-  roadmaps SkillRoadmap[]
+  sessions       Session[]
+  history        AnalysisHistory[]
+  roadmaps       SkillRoadmap[]
+  recruiterLinks RecruiterLink[]
 }
 
 /// Server-side session. Only the SHA-256 hash of the cookie token is stored,
@@ -237,6 +238,24 @@ model SkillRoadmap {
   requirements Json
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  @@index([userId, createdAt])
+}
+
+/// A private, revocable "candidate brief" link (/r/<token>). The resume text is
+/// never stored; `resume` holds only the minimised check result (src/lib/recruiter-brief.ts).
+model RecruiterLink {
+  id              String    @id @default(cuid())
+  token           String    @unique
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  username        String
+  role            String    @default("general")
+  resume          Json?
+  resumeCheckedAt DateTime?
+  createdAt       DateTime  @default(now())
+  expiresAt       DateTime
+  revokedAt       DateTime?
 
   @@index([userId, createdAt])
 }

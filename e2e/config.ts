@@ -16,3 +16,8 @@ export const RESUME_PDF_FIXTURE = "e2e/fixtures/resume-sanjay.pdf";
 
 /** A roadmap owned by another seeded user; the e2e user must never see it. */
 export const OTHER_ROADMAP_ID = "e2eotherroadmap0000000000";
+
+/** A recruiter link owned by another seeded user: revoking it must 404, opening it works (anyone with the link). */
+export const OTHER_RECRUITER_LINK_ID = "e2eotherrecruiterlink0000";
+/** An expired recruiter link token (22 characters): the page must 404. */
+export const EXPIRED_RECRUITER_TOKEN = "e2eExpiredRecruiter000";

@@ -80,6 +80,11 @@ describe("command palette", () => {
     expect(paletteCommands("what changed", { onReport: true, timeline: true }).map((command) => command.id)).toContain("timeline");
   });
 
+  it("offers the recruiter link only where its dialog is mounted", () => {
+    expect(ids("recruiter link")).not.toContain("recruiter");
+    expect(paletteCommands("recruiter", { onReport: true, recruiter: true }).map((command) => command.id)).toContain("recruiter");
+  });
+
   it("offers Fix my profile only where the plan is on the page", () => {
     expect(ids("fix my profile")).not.toContain("fix");
     expect(paletteCommands("fix my profile", { onReport: true, fix: true }).map((command) => command.id)).toContain("fix");
