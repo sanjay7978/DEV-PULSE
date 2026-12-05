@@ -78,12 +78,12 @@ export function Hub({
 
   const panels: TabPanel[] = [
     { id: "overview", content: <OverviewTab key="overview" result={result} Section={Section} Sub={Sub} history={history} recheck={interviewQuestions && shareable} /> },
-    { id: "skills", content: <SkillsTab key="skills" result={result} Section={Section} Sub={Sub} /> },
-    { id: "projects", content: <ProjectsTab key="projects" result={result} Section={Section} /> },
-    { id: "code", content: <CodeTab key="code" result={result} proofs={proofs} Section={Section} /> },
+    { id: "skills", lazy: true, content: <SkillsTab key="skills" result={result} Section={Section} Sub={Sub} /> },
+    { id: "projects", lazy: true, content: <ProjectsTab key="projects" result={result} Section={Section} /> },
+    { id: "code", lazy: true, content: <CodeTab key="code" result={result} proofs={proofs} Section={Section} /> },
     { id: "roadmap", locked: !interviewQuestions, content: <RoadmapTab key="roadmap" username={username} Section={Section} {...tools} /> },
-    { id: "showcase", content: <Showcase key="showcase" username={username} shareable={shareable} storyUrl={storyUrl} /> },
-    { id: "achievements", content: <AchievementsTab key="achievements" results={badges} summary={badgeSummary} username={username} Heading={Section} /> },
+    { id: "showcase", lazy: true, content: <Showcase key="showcase" username={username} shareable={shareable} storyUrl={storyUrl} /> },
+    { id: "achievements", lazy: true, content: <AchievementsTab key="achievements" results={badges} summary={badgeSummary} username={username} Heading={Section} /> },
     { id: "job-fit", locked: !interviewQuestions, content: <JobFitTab key="job-fit" username={username} Section={Section} {...tools} /> },
     { id: "resume", locked: !interviewQuestions, content: <ResumeTab key="resume" username={username} {...tools} /> },
     { id: "interview", locked: !interviewQuestions, content: <InterviewTab key="interview" username={username} report={{ technologies: result.technologies, languageShare: result.languageShare, projects: result.projects, repositories: result.repositories, meta: result.meta, profile: result.profile }} Section={Section} {...tools} /> },

@@ -7,8 +7,9 @@ import { prefersReducedMotion } from "@/lib/use-in-view";
 import { cn } from "@/lib/utils";
 import { ProofButton } from "../proof/proof-context";
 import { XrayButton } from "../xray/xray-context";
+import { usePrintAll } from "../print-mode";
 import { ConstellationMap, starColor } from "./constellation-map";
-import { type SkyHighlight, SkyRenderer } from "./sky-renderer";
+import type { SkyHighlight, SkyRenderer } from "./sky-renderer";
 
 /**
  * One view of the sky: the canvas, the SVG fallback (no JavaScript, print,
@@ -68,6 +69,9 @@ export function SkyStage({
   const draggedRef = useRef(false);
   const [narrow, setNarrow] = useState(false);
   const [ready, setReady] = useState(false);
+  // The SVG fallback leaves the DOM once the canvas has faded in (it comes back to print).
+  const [fallbackGone, setFallbackGone] = useState(false);
+  const printAll = usePrintAll();
   const layout = narrow && !fullscreen ? compact : wide;
   const shown = layout.stars.find((star) => star.name === (pinned ?? active)) ?? null;
 
@@ -82,13 +86,43 @@ export function SkyStage({
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    if (!ready || fallbackGone) return;
+    const timer = window.setTimeout(() => setFallbackGone(true), 800);
+    return () => window.clearTimeout(timer);
+  }, [ready, fallbackGone]);
+
   // Create the renderer for the current layout; it moves the star buttons every frame.
+  // The renderer's code loads only when the sky comes near the screen.
   useEffect(() => {
     const canvas = canvasRef.current;
     const stage = stageRef.current;
     if (!canvas || !stage) return;
+    let cleanup: (() => void) | null = null;
+    let cancelled = false;
+    const near = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        near.disconnect();
+        void import("./sky-renderer").then(({ SkyRenderer }) => {
+          if (!cancelled) cleanup = mount(SkyRenderer, canvas, stage);
+        });
+      },
+      { rootMargin: "100% 0px" },
+    );
+    near.observe(stage);
+    return () => {
+      cancelled = true;
+      near.disconnect();
+      cleanup?.();
+    };
+    // The callbacks are stable enough; re-creating the renderer on every render would restart the intro.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layout, fullscreen]);
+
+  function mount(Renderer: typeof SkyRenderer, canvas: HTMLCanvasElement, stage: HTMLDivElement): () => void {
     const reducedMotion = prefersReducedMotion();
-    const renderer = new SkyRenderer(canvas, {
+    const renderer = new Renderer(canvas, {
       constellation: layout,
       reducedMotion,
       labels: fullscreen ? "all" : "top",
@@ -150,9 +184,7 @@ export function SkyStage({
       rendererRef.current = null;
       onRenderer?.(null);
     };
-    // The callbacks are stable enough; re-creating the renderer on every render would restart the intro.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout, fullscreen]);
+  }
 
   useEffect(() => rendererRef.current?.setActive(pinned ?? active), [active, pinned, layout]);
   useEffect(() => rendererRef.current?.setHighlight(highlight), [highlight, layout]);
@@ -195,10 +227,18 @@ export function SkyStage({
       data-ready={ready || undefined}
     >
       {/* Static sky: shown without JavaScript, in print, and until the canvas is ready. */}
-      <div aria-hidden="true" className={cn("absolute inset-0 grid place-items-center transition-opacity duration-700 print:static print:opacity-100", ready && "opacity-0")} data-sky-fallback>
-        <ConstellationMap constellation={wide} id={`${id}-wide`} animate={false} className="hidden sm:block print:block" />
-        <ConstellationMap constellation={compact} id={`${id}-compact`} animate={false} className="sm:hidden print:hidden" />
-      </div>
+      {!fallbackGone ? (
+        <div aria-hidden="true" className={cn("absolute inset-0 grid place-items-center transition-opacity duration-700 print:static print:opacity-100", ready && "opacity-0")} data-sky-fallback>
+          <ConstellationMap constellation={wide} id={`${id}-wide`} animate={false} className="hidden sm:block print:block" />
+          <ConstellationMap constellation={compact} id={`${id}-compact`} animate={false} className="sm:hidden print:hidden" />
+        </div>
+      ) : (
+        printAll && (
+          <div aria-hidden="true" className="hidden print:static print:grid print:place-items-center" data-sky-fallback>
+            <ConstellationMap constellation={wide} id={`${id}-wide`} animate={false} />
+          </div>
+        )
+      )}
       <canvas ref={canvasRef} aria-hidden="true" className={cn("absolute inset-0 size-full opacity-0 transition-opacity duration-500 print:hidden", ready && "opacity-100")} />
 
       <Hud stats={stats} azimuthRef={azimuthRef} />

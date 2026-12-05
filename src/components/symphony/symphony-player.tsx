@@ -2,6 +2,7 @@
 
 import { Download, LoaderCircle, Music, Pause, Play, RotateCcw, Share2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useOpenedOnce } from "@/components/ui/use-opened-once";
 import { toast } from "@/components/ui/toast";
 import { compose, explainScore, type Layer, LAYERS, OPEN_SYMPHONY_EVENT, type SymphonyReport, weekAt } from "@/lib/symphony";
 import { prefersReducedMotion } from "@/lib/use-in-view";
@@ -34,11 +35,14 @@ export function SymphonyPlayer({ report, shareUrl, autoOpen = false }: { report:
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
   const [rendering, setRendering] = useState(false);
   const [reduced, setReduced] = useState(false);
+  // The body (sheet music, legend, controls) renders only once opened.
+  const [opened, markOpened] = useOpenedOnce(autoOpen);
 
   const show = useCallback(() => {
     setReduced(prefersReducedMotion());
+    markOpened();
     if (!dialog.current?.open) dialog.current?.showModal();
-  }, []);
+  }, [markOpened]);
 
   useEffect(() => {
     window.addEventListener(OPEN_SYMPHONY_EVENT, show);
@@ -178,6 +182,8 @@ export function SymphonyPlayer({ report, shareUrl, autoOpen = false }: { report:
       data-testid="symphony-player"
       data-print-hide
     >
+      {opened && (
+      <>
       <div className="relative overflow-hidden bg-night px-5 pb-5 pt-4 text-night-foreground sm:px-7">
         <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-1/2 size-[30rem] -translate-x-1/2 rounded-full opacity-25 blur-3xl" style={{ background: "radial-gradient(circle, var(--contrib-3), transparent 65%)" }} />
         <div className="relative flex items-start justify-between gap-4">
@@ -284,6 +290,8 @@ export function SymphonyPlayer({ report, shareUrl, autoOpen = false }: { report:
             </button>
           </div>
         </div>
+      )}
+      </>
       )}
     </dialog>
   );

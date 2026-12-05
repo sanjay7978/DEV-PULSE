@@ -2,6 +2,7 @@
 
 import { ArrowRight, Copy, RefreshCw, Share2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useOpenedOnce } from "@/components/ui/use-opened-once";
 import { OPEN_TAB_EVENT } from "@/components/report/hub/report-tabs";
 import { ProofButton } from "@/components/report/proof/proof-context";
 import { useReducedMotion } from "@/components/motion/use-reduced-motion";
@@ -23,6 +24,7 @@ export function RoastDialog({ username, lines, shareable }: { username: string; 
   const [mode, setMode] = useState<RoastMode>("roast");
   const [index, setIndex] = useState<Record<RoastMode, number>>({ roast: 0, toast: 0 });
   const [round, setRound] = useState(0);
+  const [opened, markOpened] = useOpenedOnce();
   const list = lines[mode];
   const line = pickLine(list, index[mode]);
   const position = ((index[mode] % list.length) + list.length) % list.length;
@@ -31,8 +33,9 @@ export function RoastDialog({ username, lines, shareable }: { username: string; 
     const requested = (event as CustomEvent<{ mode?: RoastMode }>).detail?.mode;
     if (requested) setMode(requested);
     setRound((value) => value + 1);
+    markOpened();
     if (!dialog.current?.open) dialog.current?.showModal();
-  }, []);
+  }, [markOpened]);
 
   useEffect(() => {
     window.addEventListener(OPEN_ROAST_EVENT, show);
@@ -99,6 +102,8 @@ export function RoastDialog({ username, lines, shareable }: { username: string; 
       data-mode={mode}
       data-print-hide
     >
+      {opened && (
+      <>
       <div className="relative overflow-hidden bg-night px-5 pb-6 pt-4 text-night-foreground sm:px-8">
         <div
           aria-hidden="true"
@@ -196,6 +201,8 @@ export function RoastDialog({ username, lines, shareable }: { username: string; 
         </div>
         <p className="mt-3 text-xs text-subtle-foreground">Every line comes from a rule over this report&apos;s numbers. No AI, nothing made up, and it only teases the code.</p>
       </div>
+      </>
+      )}
     </dialog>
   );
 }

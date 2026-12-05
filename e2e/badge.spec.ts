@@ -54,6 +54,8 @@ test("the hero's Share menu works from the keyboard", async ({ page, context }) 
   await expect(button).toBeFocused();
 
   await page.keyboard.press("ArrowDown");
+  // Wait for the menu to take focus before moving inside it.
+  await expect(menu.getByRole("menuitem", { name: /Copy share link/ })).toBeFocused();
   await page.keyboard.press("End");
   await expect(menu.getByRole("menuitem", { name: /README cards/ })).toBeFocused();
   await page.keyboard.press("ArrowDown");

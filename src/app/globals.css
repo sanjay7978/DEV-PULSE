@@ -274,6 +274,26 @@ body {
   animation: shimmer 1.4s linear infinite;
 }
 
+/* Route progress: a hairline that creeps toward the end while the next page loads. */
+@keyframes nav-progress {
+  from {
+    transform: scaleX(0.08);
+  }
+  to {
+    transform: scaleX(0.9);
+  }
+}
+.nav-progress {
+  transform-origin: left;
+  animation: nav-progress 8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress {
+    animation: none;
+    transform: scaleX(0.6);
+  }
+}
+
 /* Code Constellation: stars pop in (dimmest first), lines draw themselves, the background twinkles. */
 @keyframes star-pop {
   from {

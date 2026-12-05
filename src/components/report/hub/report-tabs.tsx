@@ -7,6 +7,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { firstTabOf, modeOfTab, REPORT_MODES, REPORT_TABS, type ReportModeId, type ReportTabId, tabFromHash, urlForTab } from "@/lib/report-tabs";
 import { cn } from "@/lib/utils";
 import { useReducedMotion } from "@/components/motion/use-reduced-motion";
+import { usePrintAll } from "../print-mode";
 
 const TAB_ICONS: Record<ReportTabId, LucideIcon> = {
   overview: BookOpen,
@@ -27,6 +28,8 @@ export interface TabPanel {
   content: React.ReactNode;
   /** Shown with a lock: the tab needs sign-in. */
   locked?: boolean;
+  /** Heavy panel: rendered the first time its tab opens (or the page prints), not on load. */
+  lazy?: boolean;
 }
 
 /** Fired by the command palette to open a tab without reloading. */
@@ -35,13 +38,20 @@ export const OPEN_TAB_EVENT = "devpulse:open-tab";
 export const FOCUS_PROJECT_EVENT = "devpulse:focus-project";
 
 /**
- * The report's sticky tab bar. Every panel stays mounted (hidden when not
- * selected), so typed job descriptions and chats survive switching tabs, and
- * printing shows all of them. With `syncHash`, the tab lives in the URL
- * ("#job-fit") so links open straight to it.
+ * The report's sticky tab bar. Once a panel has been shown it stays mounted
+ * (hidden when not selected), so typed job descriptions and chats survive
+ * switching tabs. `lazy` panels (the heavy ones) render only once opened, which
+ * keeps the first load light; printing mounts them all. With `syncHash`, the
+ * tab lives in the URL ("#job-fit") so links open straight to it.
  */
 export function ReportTabs({ panels, syncHash }: { panels: TabPanel[]; syncHash: boolean }) {
-  const [active, setActive] = useState<ReportTabId>("overview");
+  const [active, setActiveTab] = useState<ReportTabId>("overview");
+  const [visited, setVisited] = useState<ReadonlySet<ReportTabId>>(() => new Set<ReportTabId>(["overview"]));
+  const printAll = usePrintAll();
+  const setActive = useCallback((tab: ReportTabId) => {
+    setActiveTab(tab);
+    setVisited((current) => (current.has(tab) ? current : new Set(current).add(tab)));
+  }, []);
   const barRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef(new Map<ReportTabId, HTMLButtonElement>());
   const mode = modeOfTab(active);
@@ -60,7 +70,7 @@ export function ReportTabs({ panels, syncHash }: { panels: TabPanel[]; syncHash:
         window.scrollTo({ top: window.scrollY + bar.getBoundingClientRect().top - 64, behavior: "smooth" });
       }
     },
-    [syncHash],
+    [syncHash, setActive],
   );
 
   useEffect(() => {
@@ -89,7 +99,7 @@ export function ReportTabs({ panels, syncHash }: { panels: TabPanel[]; syncHash:
       window.removeEventListener(OPEN_TAB_EVENT, onOpen);
       window.removeEventListener("hashchange", onHash);
     };
-  }, [open, syncHash]);
+  }, [open, syncHash, setActive]);
 
   function chooseMode(next: ReportModeId) {
     open(firstTabOf(next), { scroll: false });
@@ -165,7 +175,7 @@ export function ReportTabs({ panels, syncHash }: { panels: TabPanel[]; syncHash:
           <p className="text-sm text-muted-foreground" data-print-hide>
             {REPORT_TABS.find((tab) => tab.id === panel.id)?.help}
           </p>
-          {panel.content}
+          {(!panel.lazy || printAll || visited.has(panel.id)) && panel.content}
         </div>
       ))}
     </div>

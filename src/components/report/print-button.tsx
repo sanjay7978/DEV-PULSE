@@ -2,11 +2,14 @@
 
 import { Download } from "lucide-react";
 import { useEffect } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
+import { PRINT_ALL_EVENT, preparePrint } from "./print-mode";
 
 /**
  * "Download PDF" via the browser's print dialog (Save as PDF), styled by the
- * print rules in globals.css. No PDF library needed. Evidence panels are
+ * print rules in globals.css. No PDF library needed. Tabs that haven't been
+ * opened are mounted first (`preparePrint`). Evidence panels are
  * opened before printing and restored afterwards, including for Ctrl/Cmd+P.
  */
 export function PrintButton({ fileName }: { fileName: string }) {
@@ -15,6 +18,8 @@ export function PrintButton({ fileName }: { fileName: string }) {
     let title = document.title;
 
     const before = () => {
+      // Ctrl/Cmd+P: mount unopened tabs now, so their evidence panels open too.
+      flushSync(() => window.dispatchEvent(new Event(PRINT_ALL_EVENT)));
       closed = [...document.querySelectorAll<HTMLDetailsElement>("article details:not([open])")];
       closed.forEach((details) => (details.open = true));
       title = document.title;
@@ -36,7 +41,7 @@ export function PrintButton({ fileName }: { fileName: string }) {
   }, [fileName]);
 
   return (
-    <Button type="button" variant="outline" size="sm" onClick={() => window.print()}>
+    <Button type="button" variant="outline" size="sm" onClick={() => void preparePrint().then(() => window.print())}>
       <Download aria-hidden="true" className="size-4" />
       Download PDF
     </Button>
