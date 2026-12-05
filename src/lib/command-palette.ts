@@ -18,6 +18,7 @@ export type Command =
   | { id: string; kind: "story"; label: string; hint: string; href: string }
   | { id: string; kind: "roast"; label: string; hint: string }
   | { id: string; kind: "mock"; label: string; hint: string }
+  | { id: string; kind: "viva"; label: string; hint: string }
   | { id: string; kind: "three-way"; label: string; hint: string }
   | { id: string; kind: "fix"; label: string; hint: string }
   | { id: string; kind: "features"; label: string; hint: string };
@@ -41,6 +42,7 @@ export function paletteCommands(
     roast = false,
     card = false,
     mock = false,
+    viva = false,
     threeWay = false,
     fix = false,
   }: {
@@ -51,6 +53,7 @@ export function paletteCommands(
     roast?: boolean;
     card?: boolean;
     mock?: boolean;
+    viva?: boolean;
     threeWay?: boolean;
     fix?: boolean;
   },
@@ -82,6 +85,9 @@ export function paletteCommands(
   }
   if (mock && (!query.trim() || matches(query, "mock interview practice voice speak out loud"))) {
     commands.push({ id: "mock", kind: "mock", label: "Start a mock interview", hint: "Practice out loud" });
+  }
+  if (viva && (!query.trim() || matches(query, "ai viva code snippet explain why questions defend your code"))) {
+    commands.push({ id: "viva", kind: "viva", label: "AI Viva: questions about your code", hint: "Shows the lines" });
   }
   if (threeWay && (!query.trim() || matches(query, "three way match resume job description jd github claims gaps"))) {
     commands.push({ id: "three-way", kind: "three-way", label: "Three-way match: job, resume and GitHub", hint: "Job fit" });

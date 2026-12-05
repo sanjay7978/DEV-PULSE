@@ -247,7 +247,8 @@ function outlineFor(question: Pick<InterviewQuestion, "repo" | "focus">, repoTec
 
 // ---------------------------------------------------------------- checking AI feedback
 
-const INJECTION = /(https?:\/\/|www\.|[<>{}]|\b(ignore|instructions?|system prompt|as an ai|rubric)\b)/i;
+/** Text no AI sentence may contain: links, markup, and talk about instructions or rubrics. */
+export const INJECTION = /(https?:\/\/|www\.|[<>{}]|\b(ignore|instructions?|system prompt|as an ai|rubric)\b)/i;
 
 const flatten = (text: string) =>
   text

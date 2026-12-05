@@ -65,6 +65,22 @@ export function CodePreview() {
   );
 }
 
+export function VivaPreview() {
+  const lines = ["async function consume(key) {", "  const row = await db.$transaction(", "    (tx) => bump(tx, key),", "  );", "  return row.count <= LIMIT;", "}"];
+  return (
+    <div className="flex h-full flex-col gap-2">
+      <pre className="overflow-hidden rounded-lg border border-[var(--night-border)] bg-[var(--night)] p-2.5 font-mono text-[10.5px] leading-[1.15rem] text-[var(--night-muted)]">
+        {lines.map((line, index) => (
+          <span key={index} className={index === 1 ? "block bg-[color-mix(in_oklab,var(--star-1)_16%,transparent)] text-[var(--star-1)]" : "block"}>
+            {line}
+          </span>
+        ))}
+      </pre>
+      <p className="self-start rounded-lg rounded-tl-none border border-[var(--night-border)] bg-[var(--night)] px-2.5 py-1.5 text-[11px] text-[var(--night-muted)]">Why a transaction here, and not in memory?</p>
+    </div>
+  );
+}
+
 export function VennPreview() {
   return (
     <svg viewBox="0 0 160 120" className="h-full w-full">
@@ -436,6 +452,7 @@ export const FEATURE_PREVIEWS: Record<string, () => ReactNode> = {
   constellation: SkyPreview,
   proofs: CodePreview,
   xray: XrayPreview,
+  viva: VivaPreview,
   "fix-plan": FixPlanPreview,
   "mock-interview": OrbPreview,
   chat: ChatPreview,

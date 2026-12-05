@@ -11,7 +11,7 @@ export const REPORT_TABS = [
   { id: "job-fit", label: "Job fit", help: "Paste a job description and see what the code proves." },
   { id: "resume", label: "Resume", help: "Check every resume claim against the code." },
   { id: "code", label: "Code", help: "Open the exact lines and the architecture behind each project." },
-  { id: "interview", label: "Interview", help: "Questions drawn from these repos, and a mock interview." },
+  { id: "interview", label: "Interview", help: "Questions about the code itself (AI Viva), questions from these repos, and a mock interview." },
   { id: "roadmap", label: "Roadmap", help: "Skill-gap plans that tick off when the code shows it." },
   { id: "chat", label: "Chat", help: "Ask anything about the profile; answers cite sources." },
   { id: "showcase", label: "Showcase", help: "Turn the evidence into something worth sharing." },

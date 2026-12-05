@@ -9,6 +9,8 @@ import { locateProof, PROOF_VERSION, type ProofClaim, type ProofFiles, snippetUr
 import { PROOF_TTL_MS } from "../src/lib/proof-cache";
 import { buildXray, XRAY_VERSION } from "../src/lib/xray";
 import { XRAY_TTL_MS } from "../src/lib/xray-cache";
+import { pickSnippet, templateOutline, templateQuestion, VIVA_VERSION, withPermalink } from "../src/lib/viva";
+import { VIVA_TTL_MS } from "../src/lib/viva-cache";
 import { hashResumeText } from "../src/lib/resume-claims-cache";
 import { normalizeResumeText, redactContactDetails, stripInstructions } from "../src/lib/resume-text";
 import { RESUME_EXTRACTOR_VERSION } from "../src/services/ai/resume-claims";
@@ -30,7 +32,7 @@ export default async function globalSetup() {
   const prisma = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
   try {
     await prisma.$executeRawUnsafe(
-      'TRUNCATE "SkillRoadmap", "ProofSet", "XraySet", "ResumeClaimSet", "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
+      'TRUNCATE "SkillRoadmap", "VivaSet", "ProofSet", "XraySet", "ResumeClaimSet", "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
     );
 
     const user = await prisma.user.create({
@@ -236,6 +238,32 @@ export default async function globalSetup() {
       });
     }
 
+    // AI Viva: two template questions about real-looking Python from kernel-log-root-cause-analyzer, as if read at the commit above.
+    const vivaProject = base.projects.find((item) => item.name === "kernel-log-root-cause-analyzer");
+    if (!vivaProject) throw new Error("demo-report.json no longer has kernel-log-root-cause-analyzer");
+    const vivaQuestions = Object.entries(VIVA_SOURCES).map(([path, text]) => {
+      const snippet = pickSnippet(path, text, vivaProject.technologies);
+      if (!snippet) throw new Error(`The viva fixture ${path} produced no snippet`);
+      return {
+        repo: vivaProject.name,
+        question: templateQuestion(snippet, vivaProject.name),
+        outline: templateOutline(snippet),
+        source: "template" as const,
+        snippet: withPermalink(snippet, vivaProject.url, commit),
+      };
+    });
+    await prisma.vivaSet.create({
+      data: {
+        username: CACHED_USER,
+        version: VIVA_VERSION,
+        analyzedAt: now,
+        commitByRepo: { [vivaProject.name]: commit },
+        questions: vivaQuestions as unknown as Prisma.InputJsonValue,
+        source: "rules",
+        expiresAt: new Date(Date.now() + VIVA_TTL_MS),
+      },
+    });
+
     mkdirSync(dirname(STORAGE_STATE), { recursive: true });
     writeFileSync(
       STORAGE_STATE,
@@ -259,3 +287,98 @@ export default async function globalSetup() {
     await prisma.$disconnect();
   }
 }
+
+/** Source files for the seeded viva: each is over 30 lines, with named functions to ask about. */
+const VIVA_SOURCES: Record<string, string> = {
+  "modules/analyzer.py": `import re
+from collections import defaultdict
+
+PANIC_PATTERN = re.compile(r"Kernel panic - not syncing: (?P<reason>.+)")
+OOM_PATTERN = re.compile(r"Out of memory: Killed process (?P<pid>\\d+)")
+SUBSYSTEMS = ("memory", "scheduler", "filesystem", "network")
+
+
+class RootCause:
+    def __init__(self, subsystem, reason, line_no):
+        self.subsystem = subsystem
+        self.reason = reason
+        self.line_no = line_no
+
+
+def classify_event(line):
+    if OOM_PATTERN.search(line):
+        return "memory"
+    if "soft lockup" in line:
+        return "scheduler"
+    if "EXT4-fs error" in line:
+        return "filesystem"
+    return None
+
+
+def group_by_subsystem(events):
+    grouped = defaultdict(list)
+    for event in events:
+        grouped[event.subsystem].append(event)
+    return grouped
+
+
+def analyze(log_text):
+    events = []
+    for line_no, line in enumerate(log_text.splitlines(), start=1):
+        try:
+            subsystem = classify_event(line)
+            if subsystem is None:
+                continue
+            panic = PANIC_PATTERN.search(line)
+            reason = panic.group("reason") if panic else line.strip()
+            events.append(RootCause(subsystem, reason, line_no))
+        except re.error:
+            continue
+    grouped = group_by_subsystem(events)
+    if not grouped:
+        return None
+    worst = max(grouped, key=lambda name: len(grouped[name]))
+    return grouped[worst][0]
+`,
+  "modules/parser.py": `from datetime import datetime, timezone
+
+TIMESTAMP_FORMAT = "%b %d %H:%M:%S"
+MAX_LINE_LENGTH = 2048
+
+
+class ParseError(Exception):
+    pass
+
+
+def parse_timestamp(raw, year):
+    try:
+        parsed = datetime.strptime(raw.strip(), TIMESTAMP_FORMAT)
+    except ValueError as error:
+        raise ParseError(f"bad timestamp: {raw!r}") from error
+    return parsed.replace(year=year, tzinfo=timezone.utc)
+
+
+def split_entry(line):
+    if len(line) > MAX_LINE_LENGTH:
+        raise ParseError("line too long")
+    head, _, message = line.partition(" kernel: ")
+    return head, message
+
+
+def read_entries(path, year):
+    entries = []
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            try:
+                head, message = split_entry(line.rstrip("\\n"))
+                entries.append((parse_timestamp(head[:15], year), message))
+            except ParseError:
+                continue
+    return entries
+
+
+def window_around(entries, index, size=5):
+    start = max(0, index - size)
+    return entries[start : index + size + 1]
+`,
+};

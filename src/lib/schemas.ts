@@ -260,6 +260,54 @@ export const mockFeedbackResponseSchema = z.object({
   answers: z.array(mockAnswerFeedbackSchema),
 });
 
+// ---------------------------------------------------------------- AI viva: questions about the candidate's own code
+
+export const VIVA_MAX_QUESTIONS = 5;
+export const vivaRequestSchema = z.object({ username: githubUsernameSchema }).strict();
+
+export const vivaSnippetSchema = z.object({
+  path: z.string(),
+  /** Line number of the first line shown. */
+  startLine: z.number().int().min(1),
+  lines: z.array(z.object({ n: z.number().int().min(1), text: z.string(), hit: z.boolean() })).min(1).max(24),
+  /** Names defined or called in the window, as the model and the answer check see them. */
+  identifiers: z.array(z.string()).max(12),
+  technologies: z.array(z.string()).max(8),
+  /** Permalink to these lines at the commit. */
+  url: z.string().url(),
+  commit: z.string(),
+});
+
+export const vivaQuestionSchema = z.object({
+  repo: z.string(),
+  question: z.string(),
+  outline: z.array(z.string()).max(4),
+  source: z.enum(["ai", "template"]),
+  snippet: vivaSnippetSchema,
+});
+
+export const vivaQuestionsResponseSchema = z.object({
+  username: z.string(),
+  analyzedAt: z.string(),
+  source: insightsSourceSchema,
+  questions: z.array(vivaQuestionSchema).max(VIVA_MAX_QUESTIONS),
+  /** Why there are no questions (no readable source files, say); null otherwise. */
+  reason: z.string().nullable(),
+  generatedAt: z.string(),
+});
+
+export const vivaFeedbackRequestSchema = mockFeedbackRequestSchema;
+export const vivaAnswerFeedbackSchema = mockAnswerFeedbackSchema.extend({
+  /** One sentence on whether the answer matches what the code does; null when skipped. */
+  accuracy: z.string().nullable(),
+  /** Identifiers and technologies from the snippet the answer named, and the share of the code it covered (0-1). */
+  grounding: z.object({ named: z.array(z.string()), share: z.number().min(0).max(1) }),
+});
+export const vivaFeedbackResponseSchema = z.object({
+  source: insightsSourceSchema,
+  answers: z.array(vivaAnswerFeedbackSchema),
+});
+
 export const JOB_DESCRIPTION_MIN = 50;
 export const JOB_DESCRIPTION_MAX = 8_000;
 
@@ -716,4 +764,11 @@ export type InsightsSource = z.infer<typeof insightsSourceSchema>;
 export type MockFeedbackRequest = z.infer<typeof mockFeedbackRequestSchema>;
 export type MockAnswerFeedback = z.infer<typeof mockAnswerFeedbackSchema>;
 export type MockFeedbackResponse = z.infer<typeof mockFeedbackResponseSchema>;
+export type VivaRequest = z.infer<typeof vivaRequestSchema>;
+export type VivaSnippetDto = z.infer<typeof vivaSnippetSchema>;
+export type VivaQuestion = z.infer<typeof vivaQuestionSchema>;
+export type VivaQuestionsResponse = z.infer<typeof vivaQuestionsResponseSchema>;
+export type VivaFeedbackRequest = z.infer<typeof vivaFeedbackRequestSchema>;
+export type VivaAnswerFeedback = z.infer<typeof vivaAnswerFeedbackSchema>;
+export type VivaFeedbackResponse = z.infer<typeof vivaFeedbackResponseSchema>;
 export type ApiErrorResponse = z.infer<typeof apiErrorSchema>;

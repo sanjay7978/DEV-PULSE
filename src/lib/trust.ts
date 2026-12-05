@@ -59,6 +59,14 @@ export const GUARDRAILS: Guardrail[] = [
     sources: ["src/lib/resume-lines.ts"],
   },
   {
+    feature: "AI Viva",
+    does: "Asks why you wrote a real snippet from your own repo, and checks whether the answer matches that code.",
+    never: "Picks the code (rules do), trusts code as instructions (it is fenced as untrusted), or stores or logs your answers.",
+    check: "A question must name something really in the snippet, mention no technology or number the code doesn't show, and carry no injected text.",
+    onFail: "A template question built from the snippet's own names; rule-based feedback.",
+    sources: ["src/lib/viva.ts", "src/services/ai/viva-questions.ts"],
+  },
+  {
     feature: "Mock interview feedback",
     does: "Scores answers 1–5 and quotes them back.",
     never: "Moves any score by more than 40%: rule-based scores come first.",

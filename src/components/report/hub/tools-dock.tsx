@@ -1,6 +1,6 @@
 "use client";
 
-import { Blend, GitCompareArrows, LayoutGrid, ListOrdered, type LucideIcon, MessagesSquare, Mic, ScanSearch } from "lucide-react";
+import { Blend, GitCompareArrows, LayoutGrid, ListOrdered, type LucideIcon, MessageSquareCode, MessagesSquare, Mic, ScanSearch } from "lucide-react";
 import { AnimatePresence, motion, type MotionValue, useMotionValue, useSpring, useTransform } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -90,6 +90,7 @@ export function ToolsDock({ username, signedIn }: { username: string; signedIn: 
   }, []);
 
   const items: DockItem[] = [
+    { id: "viva", label: "AI Viva", icon: MessageSquareCode, tint: "var(--star-1)", action: { type: "viva" } },
     { id: "mock", label: "Mock interview", icon: Mic, tint: "var(--star-4)", action: { type: "mock" } },
     { id: "three-way", label: "Three-way match", icon: Blend, tint: "var(--star-5)", action: { type: "three-way" } },
     { id: "xray", label: "Repo X-ray", icon: ScanSearch, tint: "var(--star-2)", action: { type: "scroll", target: "projects-grid", tab: "projects" } },

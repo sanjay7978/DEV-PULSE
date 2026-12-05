@@ -191,6 +191,22 @@ model ProofSet {
   @@index([expiresAt])
 }
 
+/// AI Viva questions: snippets of the candidate's own code (public repos, read at a commit) with the question for each.
+/// Never holds answers. `analyzedAt` ties a set to one report; an empty `questions` array is stored with a short TTL.
+model VivaSet {
+  username     String
+  version      String
+  analyzedAt   DateTime
+  commitByRepo Json
+  questions    Json
+  source       String
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+
+  @@id([username, version])
+  @@index([expiresAt])
+}
+
 /// Repo X-ray diagrams, read from GitHub at a commit; `descriptions` holds checked AI one-liners per box.
 model XraySet {
   username           String

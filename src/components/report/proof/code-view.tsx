@@ -17,7 +17,8 @@ const TOKEN_CLASSES: Record<TokenKind, string> = {
 };
 
 /** One proof snippet: the file, its line numbers, and the proving lines highlighted. */
-export function CodeView({ snippet }: { snippet: ProofSnippetDto }) {
+/** `bodyRef`/`bodyClassName` let a caller cap the height and scroll to a line (the viva does). */
+export function CodeView({ snippet, bodyRef, bodyClassName }: { snippet: ProofSnippetDto; bodyRef?: React.Ref<HTMLDivElement>; bodyClassName?: string }) {
   const [copied, setCopied] = useState(false);
   const language = languageForPath(snippet.path);
   const Icon = snippet.kind === "listing" ? FolderOpen : FileCode2;
@@ -48,7 +49,7 @@ export function CodeView({ snippet }: { snippet: ProofSnippetDto }) {
         </a>
       </figcaption>
 
-      <div className="overflow-x-auto">
+      <div ref={bodyRef} className={cn("overflow-x-auto", bodyClassName)}>
         <table className="w-full border-collapse font-mono text-[12.5px] leading-6">
           <tbody>
             {snippet.lines.map((line, index) => {
