@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { startNavigation } from "@/components/shell/navigation-progress";
 import { githubUsernameSchema } from "@/lib/schemas";
 import { prefersReducedMotion } from "@/lib/use-in-view";
 
@@ -48,6 +49,8 @@ export function LandingSearch({ signedIn }: { signedIn: boolean }) {
   const [value, setValue] = useState("");
   const [focused, setFocused] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Pending until the next page has rendered (its loading skeleton shows meanwhile).
+  const [pending, startTransition] = useTransition();
   const placeholder = useTypedPlaceholder(value === "" && !focused);
 
   function submit(event: React.FormEvent) {
@@ -57,7 +60,9 @@ export function LandingSearch({ signedIn }: { signedIn: boolean }) {
       setError("Enter a GitHub username, like torvalds");
       return;
     }
-    router.push(signedIn ? `/dashboard?u=${encodeURIComponent(parsed.data)}` : `/report/${encodeURIComponent(parsed.data.toLowerCase())}`);
+    const href = signedIn ? `/dashboard?u=${encodeURIComponent(parsed.data)}` : `/report/${encodeURIComponent(parsed.data.toLowerCase())}`;
+    startNavigation();
+    startTransition(() => router.push(href));
   }
 
   return (
@@ -92,9 +97,12 @@ export function LandingSearch({ signedIn }: { signedIn: boolean }) {
           </span>
           <button
             type="submit"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98]"
+            disabled={pending}
+            aria-busy={pending || undefined}
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98] disabled:opacity-80"
           >
-            {signedIn ? "Analyze" : "Open report"} <ArrowRight aria-hidden="true" className="size-4" />
+            {signedIn ? "Analyze" : "Open report"}
+            {pending ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : <ArrowRight aria-hidden="true" className="size-4" />}
           </button>
         </div>
       </div>

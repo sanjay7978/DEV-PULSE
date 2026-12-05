@@ -3,6 +3,8 @@
 import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useOpenedOnce } from "@/components/ui/use-opened-once";
+import { startNavigation } from "./navigation-progress";
 import { FeatureBrowser } from "@/components/features/feature-browser";
 import { toast } from "@/components/ui/toast";
 import { type Feature, FEATURE_SECTIONS, FEATURES, OPEN_LAUNCHER_EVENT, sectionOf } from "@/lib/features";
@@ -20,15 +22,17 @@ export function FeatureLauncher({ signedIn }: { signedIn: boolean }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [onReport, setOnReport] = useState(false);
+  const [opened, markOpened] = useOpenedOnce();
 
   useEffect(() => {
     const show = () => {
       setOnReport(reportOnPage());
+      markOpened();
       if (!dialog.current?.open) dialog.current?.showModal();
     };
     window.addEventListener(OPEN_LAUNCHER_EVENT, show);
     return () => window.removeEventListener(OPEN_LAUNCHER_EVENT, show);
-  }, []);
+  }, [markOpened]);
 
   const close = () => dialog.current?.close();
 
@@ -36,7 +40,10 @@ export function FeatureLauncher({ signedIn }: { signedIn: boolean }) {
     close();
     if (feature.kind === "page") {
       if (feature.requiresAuth && !signedIn) window.location.href = "/api/auth/login";
-      else router.push(feature.href);
+      else {
+        startNavigation();
+        router.push(feature.href);
+      }
       return;
     }
     if (onReport) {
@@ -63,6 +70,8 @@ export function FeatureLauncher({ signedIn }: { signedIn: boolean }) {
       data-testid="feature-launcher"
       className="m-0 mx-auto mt-[6vh] max-h-[88vh] w-[min(60rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-border bg-card p-0 text-foreground shadow-float backdrop:bg-black/55 open:animate-in open:fade-in-0 open:zoom-in-95"
     >
+      {opened && (
+      <>
       <div className="flex items-center justify-between border-b border-border px-5 py-4">
         <div>
           <p className="font-mono text-xs text-subtle-foreground">devpulse / features</p>
@@ -81,6 +90,8 @@ export function FeatureLauncher({ signedIn }: { signedIn: boolean }) {
           groups={SECTIONS.map((section) => ({ title: section.title, hint: section.hint, features: FEATURES.filter(section.pick).sort(byKind) }))}
         />
       </div>
+      </>
+      )}
     </dialog>
   );
 }

@@ -4,6 +4,7 @@ import { ArrowRight, Blend, WalletCards, Command as CommandIcon, FileText, Flame
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OPEN_TAB_EVENT } from "@/components/report/hub/report-tabs";
+import { startNavigation } from "@/components/shell/navigation-progress";
 import { OPEN_LAUNCHER_EVENT } from "@/lib/features";
 import { OPEN_THREE_WAY_EVENT } from "@/lib/report-tabs";
 import { type Command, paletteCommands } from "@/lib/command-palette";
@@ -94,6 +95,7 @@ export function CommandPalette() {
     dialog.current?.close();
     switch (command.kind) {
       case "go":
+        startNavigation();
         router.push(command.href);
         break;
       case "tab":
@@ -101,6 +103,7 @@ export function CommandPalette() {
         break;
       case "analyze":
         // The public report works signed in or out, and offers to analyze when there's no report yet.
+        startNavigation();
         router.push(`/report/${encodeURIComponent(command.username.toLowerCase())}`);
         break;
       case "theme":
@@ -113,6 +116,7 @@ export function CommandPalette() {
         openSymphony();
         break;
       case "story":
+        startNavigation();
         router.push(command.href);
         break;
       case "roast":
