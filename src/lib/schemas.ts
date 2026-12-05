@@ -781,3 +781,21 @@ export type VivaFeedbackRequest = z.infer<typeof vivaFeedbackRequestSchema>;
 export type VivaAnswerFeedback = z.infer<typeof vivaAnswerFeedbackSchema>;
 export type VivaFeedbackResponse = z.infer<typeof vivaFeedbackResponseSchema>;
 export type ApiErrorResponse = z.infer<typeof apiErrorSchema>;
+
+// ---------------------------------------------------------------- recruiter links
+
+export const recruiterLinkSummarySchema = z.object({
+  id: z.string(),
+  url: z.string(),
+  username: z.string(),
+  role: z.enum(["general", "frontend", "backend", "ml"]),
+  hasResume: z.boolean(),
+  createdAt: z.string(),
+  expiresAt: z.string(),
+  revoked: z.boolean(),
+});
+export type RecruiterLinkSummaryDto = z.infer<typeof recruiterLinkSummarySchema>;
+
+export const recruiterLinkListSchema = z.object({ links: z.array(recruiterLinkSummarySchema) });
+
+export const createRecruiterLinkResponseSchema = z.object({ id: z.string(), url: z.string(), expiresAt: z.string(), hasResume: z.boolean() });

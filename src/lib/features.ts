@@ -35,7 +35,8 @@ export type FeatureIcon =
   | "story"
   | "roast"
   | "viva"
-  | "fix";
+  | "fix"
+  | "recruiter";
 
 /** What opening a report feature does when a report is on the page. */
 export type ReportAction =
@@ -49,6 +50,7 @@ export type ReportAction =
   | { type: "mock" }
   | { type: "viva" }
   | { type: "three-way" }
+  | { type: "recruiter" }
   | { type: "scroll"; target: string; tab?: ReportTabId };
 
 interface BaseFeature {
@@ -279,6 +281,16 @@ export const FEATURES: Feature[] = [
   },
   {
     kind: "report",
+    id: "recruiter-link",
+    label: "Recruiter link",
+    icon: "recruiter",
+    action: { type: "recruiter" },
+    description: "A private one-page brief with proof links, to send with an application.",
+    keywords: "recruiter hiring manager share brief pdf one page application private link resume verified",
+    requiresAuth: true,
+  },
+  {
+    kind: "report",
     id: "viva",
     label: "AI Viva",
     icon: "viva",
@@ -344,6 +356,7 @@ const SECTION_OF: Record<string, FeatureSection> = {
   dashboard: "hire",
   "job-fit": "hire",
   "three-way": "hire",
+  "recruiter-link": "hire",
   "resume-check": "hire",
   shortlist: "hire",
   compare: "hire",

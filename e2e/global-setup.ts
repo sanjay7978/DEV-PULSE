@@ -16,7 +16,7 @@ import { analysisResultSchema } from "../src/lib/schemas";
 import { hashResumeText } from "../src/lib/resume-claims-cache";
 import { normalizeResumeText, redactContactDetails, stripInstructions } from "../src/lib/resume-text";
 import { RESUME_EXTRACTOR_VERSION } from "../src/services/ai/resume-claims";
-import { CACHED_USER, E2E_DATABASE_URL, E2E_PORT, OTHER_ROADMAP_ID, RESUME_TEXT_FIXTURE, SECOND_USER, STORAGE_STATE } from "./config";
+import { CACHED_USER, E2E_DATABASE_URL, E2E_PORT, EXPIRED_RECRUITER_TOKEN, OTHER_RECRUITER_LINK_ID, OTHER_ROADMAP_ID, RESUME_TEXT_FIXTURE, SECOND_USER, STORAGE_STATE } from "./config";
 
 /** Resets the e2e database, seeds a signed-in user and two cached reports, and writes the session cookie. */
 export default async function globalSetup() {
@@ -51,6 +51,14 @@ export default async function globalSetup() {
         source: "job",
         requirements: [{ name: "Rust", kind: "language", importance: "required", onResume: false, target: true }],
       },
+    });
+
+    // Someone else's recruiter link, and an expired one.
+    await prisma.recruiterLink.create({
+      data: { id: OTHER_RECRUITER_LINK_ID, token: "e2eOtherRecruiterLink0", userId: other.id, username: CACHED_USER, expiresAt: new Date(Date.now() + 86_400_000) },
+    });
+    await prisma.recruiterLink.create({
+      data: { token: EXPIRED_RECRUITER_TOKEN, userId: other.id, username: CACHED_USER, expiresAt: new Date(Date.now() - 1_000) },
     });
 
     const token = randomBytes(32).toString("base64url");

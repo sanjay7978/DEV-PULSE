@@ -22,6 +22,7 @@ export type Command =
   | { id: string; kind: "three-way"; label: string; hint: string }
   | { id: string; kind: "fix"; label: string; hint: string }
   | { id: string; kind: "timeline"; label: string; hint: string }
+  | { id: string; kind: "recruiter"; label: string; hint: string }
   | { id: string; kind: "features"; label: string; hint: string };
 
 // The pages come from the feature registry, so ⌘K and the sidebar can't drift.
@@ -47,6 +48,7 @@ export function paletteCommands(
     threeWay = false,
     fix = false,
     timeline = false,
+    recruiter = false,
   }: {
     onReport: boolean;
     wrapped?: boolean;
@@ -59,6 +61,7 @@ export function paletteCommands(
     threeWay?: boolean;
     fix?: boolean;
     timeline?: boolean;
+    recruiter?: boolean;
   },
 ): Command[] {
   const trimmed = query.trim().replace(/^@/, "");
@@ -100,6 +103,9 @@ export function paletteCommands(
   }
   if (timeline && (!query.trim() || matches(query, "score timeline history progress what changed over time trend"))) {
     commands.push({ id: "timeline", kind: "timeline", label: "Score timeline", hint: "What changed and why" });
+  }
+  if (recruiter && (!query.trim() || matches(query, "recruiter link brief share hiring manager application pdf one page"))) {
+    commands.push({ id: "recruiter", kind: "recruiter", label: "Make a recruiter link", hint: "Private one-page brief" });
   }
   for (const page of PAGES) {
     if (!query.trim() || matches(query, page.label, page.keywords)) {

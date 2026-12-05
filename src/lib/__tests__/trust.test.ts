@@ -14,7 +14,7 @@ describe("retention", () => {
     expect(duration(60 * 60 * 1_000)).toBe("1 hour");
     expect(duration(24 * 60 * 60 * 1_000)).toBe("1 day");
     expect(duration(7 * 24 * 60 * 60 * 1_000)).toBe("7 days");
-    const rows = retentionRows({ analysisAiHours: 24, analysisRulesMs: 3_600_000, proofMs: 86_400_000, xrayMs: 86_400_000, resumeClaimsMs: 604_800_000, resumeLinesMs: 604_800_000, roadmapsPerUser: 10 });
+    const rows = retentionRows({ analysisAiHours: 24, analysisRulesMs: 3_600_000, proofMs: 86_400_000, xrayMs: 86_400_000, resumeClaimsMs: 604_800_000, resumeLinesMs: 604_800_000, roadmapsPerUser: 10, recruiterLinkDays: 90 });
     expect(rows[0].kept).toBe("1 day (1 hour without AI)");
     expect(rows.find((row) => row.what === "Resume claims")?.kept).toBe("7 days");
   });

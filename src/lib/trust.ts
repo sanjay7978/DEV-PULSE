@@ -103,6 +103,7 @@ export interface RetentionInput {
   resumeClaimsMs: number;
   resumeLinesMs: number;
   roadmapsPerUser: number;
+  recruiterLinkDays: number;
 }
 
 const HOUR = 60 * 60 * 1_000;
@@ -126,6 +127,7 @@ export function retentionRows(input: RetentionInput): RetentionRow[] {
     { what: "Resume claims", kept: duration(input.resumeClaimsMs), detail: "The extracted list only, keyed by a hash of the text. The resume itself is never stored." },
     { what: "Suggested resume lines", kept: duration(input.resumeLinesMs), detail: "Keyed by a hash of the projects; no resume text." },
     { what: "Roadmaps", kept: `Until you delete them (${input.roadmapsPerUser} per account)`, detail: "Requirement names only, never the job description or resume." },
+    { what: "Recruiter links", kept: `${input.recruiterLinkDays} days, or until you revoke them`, detail: "With a resume check, only its result (which skills and projects the code backs). Revoking deletes it." },
     { what: "Sessions", kept: "Until you log out or they expire", detail: "Only a SHA-256 hash of the cookie is stored." },
   ];
 }

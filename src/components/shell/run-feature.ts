@@ -8,6 +8,7 @@ import { OPEN_THREE_WAY_EVENT } from "@/lib/report-tabs";
 import { prefersReducedMotion } from "@/lib/use-in-view";
 import { openReadmeCards } from "@/components/report/readme-cards";
 import { toast } from "@/components/ui/toast";
+import { openRecruiterLink } from "@/components/brief/recruiter-links";
 import { openCard } from "@/lib/dev-card";
 import { openRoast } from "@/lib/roast";
 import { openSymphony } from "@/lib/symphony";
@@ -67,6 +68,11 @@ export function runReportAction(action: ReportAction): void {
     case "three-way":
       openTab("job-fit");
       window.dispatchEvent(new Event(OPEN_THREE_WAY_EVENT));
+      break;
+    case "recruiter":
+      // Mounted only on your own signed-in report view.
+      if (document.querySelector('[data-testid="recruiter-link-dialog"]')) openRecruiterLink();
+      else toast("Sign in and open a report, then make a recruiter link from Share");
       break;
     case "scroll":
       if (action.tab) openTab(action.tab);

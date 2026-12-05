@@ -1,3 +1,4 @@
+import { RECRUITER_LINK_DAYS } from "@/lib/recruiter-brief";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { Metadata } from "next";
@@ -91,6 +92,7 @@ export default async function TrustPage() {
     resumeClaimsMs: RESUME_CLAIMS_TTL_MS,
     resumeLinesMs: RESUME_LINES_TTL_MS,
     roadmapsPerUser: ROADMAPS_PER_USER,
+    recruiterLinkDays: RECRUITER_LINK_DAYS,
   });
   const stats = [
     { value: TECH_RULES.length, label: "technologies detected from files" },

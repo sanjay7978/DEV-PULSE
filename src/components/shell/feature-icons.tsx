@@ -60,6 +60,7 @@ export const FEATURE_ICONS: Record<FeatureIcon, LucideIcon> = {
   roast: Flame,
   viva: MessageSquareCode,
   fix: Wrench,
+  recruiter: BriefcaseBusiness,
 };
 
 /** One accent per feature, from the star palette, for icon tiles. */
@@ -92,6 +93,7 @@ export const FEATURE_TINTS: Record<FeatureIcon, string> = {
   roast: "var(--star-4)",
   viva: "var(--star-1)",
   fix: "var(--star-2)",
+  recruiter: "var(--star-1)",
 };
 
 export function FeatureGlyph({ icon, className = "size-9", iconClassName = "size-4" }: { icon: FeatureIcon; className?: string; iconClassName?: string }) {

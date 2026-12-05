@@ -421,6 +421,28 @@ function TimelinePreview() {
   );
 }
 
+function RecruiterPreview() {
+  return (
+    <Svg viewBox="0 0 220 120">
+      <rect x="40" y="8" width="140" height="106" rx="6" {...NIGHT} />
+      <circle cx="58" cy="26" r="8" fill="var(--star-1)" />
+      <rect x="72" y="20" width="54" height="5" rx="2.5" fill="var(--night-muted)" />
+      <rect x="72" y="29" width="34" height="4" rx="2" fill="var(--star-5)" />
+      <text x="146" y="32" fontSize="14" fontWeight="600" fill="var(--primary)">
+        82
+      </text>
+      {[0, 1, 2].map((index) => (
+        <g key={index}>
+          <rect x="52" y={44 + index * 18} width="116" height="13" rx="3" fill="none" stroke="var(--night-muted)" strokeOpacity="0.5" />
+          <rect x="58" y={49 + index * 18} width={50 - index * 8} height="3" rx="1.5" fill="var(--night-muted)" />
+          <rect x="138" y={48 + index * 18} width="24" height="5" rx="2.5" fill="var(--accent)" />
+        </g>
+      ))}
+      <path d="M188 92 l8 8 l14 -16" fill="none" stroke="var(--primary)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
 function ReadmePreview() {
   return (
     <Svg viewBox="0 0 220 120">
@@ -467,6 +489,7 @@ export const FEATURE_PREVIEWS: Record<string, () => ReactNode> = {
   roadmaps: RoadmapPreview,
   "job-fit": JobFitPreview,
   "three-way": VennPreview,
+  "recruiter-link": RecruiterPreview,
   constellation: SkyPreview,
   proofs: CodePreview,
   xray: XrayPreview,
