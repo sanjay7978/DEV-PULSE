@@ -3,6 +3,7 @@ import { ArrowDown, ArrowRight, CircleAlert, CircleCheck, GitMerge, ShieldCheck 
 import Image from "next/image";
 import { CommitTimeline, type TimelineStep } from "@/components/landing/commit-timeline";
 import { FeatureShowcase } from "@/components/landing/feature-showcase";
+import { DemoVideo } from "@/components/landing/demo-video";
 import { LandingSearch } from "@/components/landing-search";
 import { StaticDevCard, TIER_COLORS } from "@/components/card/dev-card";
 import { Medallion } from "@/components/achievements/medallion";
@@ -177,6 +178,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
               </ul>
             </div>
           </a>
+        </div>
+      </section>
+
+      {/* The one-minute tour. */}
+      <section id="demo" aria-labelledby="demo-heading" className="scroll-mt-20 border-b border-border">
+        <div className="mx-auto max-w-5xl px-4 py-20 sm:px-6">
+          <SectionIntro id="demo-heading" title="See it in 60 seconds." body="From a username to the score, the code behind a skill, Year in code, the developer card and a battle. Recorded from the real app." />
+          <div className="mt-10">
+            <DemoVideo />
+          </div>
         </div>
       </section>
 

@@ -197,3 +197,26 @@ test.describe("code constellation", () => {
     expect(response.headers()["content-type"]).toContain("image/png");
   });
 });
+
+test.describe("landing demo video", () => {
+  test("loads nothing until it's near, then plays muted on screen", async ({ page }) => {
+    await page.goto("/");
+    const video = page.getByTestId("demo-video");
+    await expect(video).toHaveAttribute("poster", "/demo/poster.jpg");
+    await expect(video).toHaveAttribute("preload", "none");
+    expect(await video.evaluate((element: HTMLVideoElement) => element.muted)).toBe(true);
+    await video.scrollIntoViewIfNeeded();
+    await expect.poll(() => video.evaluate((element: HTMLVideoElement) => !element.paused)).toBe(true);
+    expect((await page.request.get("/demo/devpulse-demo.mp4")).ok()).toBe(true);
+  });
+
+  test("with reduced motion it doesn't autoplay and shows controls", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const video = page.getByTestId("demo-video");
+    await video.scrollIntoViewIfNeeded();
+    await expect(video).toHaveAttribute("controls", "");
+    await page.waitForTimeout(500);
+    expect(await video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(true);
+  });
+});

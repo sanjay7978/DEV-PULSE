@@ -17,6 +17,7 @@
     "demo:generate": "tsx --tsconfig tsconfig.json scripts/generate-demo.mts",
     "test:e2e": "playwright test",
     "screenshots": "SCREENSHOTS=1 playwright test e2e/screenshots.spec.ts",
+    "demo:video": "DEMO=1 playwright test e2e/demo.spec.ts && node scripts/make-demo.mjs",
     "eval:chat": "tsx --tsconfig tsconfig.json scripts/eval-chat.mts",
     "eval:resume": "tsx --tsconfig tsconfig.json scripts/eval-resume.mts",
     "eval:lines": "tsx --tsconfig tsconfig.json scripts/eval-resume-lines.mts",

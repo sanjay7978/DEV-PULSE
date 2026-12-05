@@ -1,0 +1,133 @@
+import { type Locator, type Page, test } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+import { CACHED_USER, SECOND_USER } from "./config";
+
+/**
+ * Records the ~60-second product demo against the seeded production build
+ * (offline, like every e2e run). Skipped in normal runs; `npm run demo:video`
+ * records it and `scripts/make-demo.mjs` turns it into the MP4, WebM, poster
+ * and README GIF.
+ */
+test.skip(!process.env.DEMO, "set DEMO=1 to record the demo video");
+
+const SIZE = { width: 1280, height: 800 };
+export const RAW_VIDEO = "test-results/demo/raw.webm";
+
+test.use({ viewport: SIZE, video: { mode: "on", size: SIZE }, colorScheme: "dark" });
+test.setTimeout(180_000);
+
+/** A visible cursor, since recorded video doesn't show the real one. */
+async function addCursor(page: Page) {
+  await page.addInitScript(() => {
+    window.addEventListener("DOMContentLoaded", () => {
+      const dot = document.createElement("div");
+      dot.setAttribute("aria-hidden", "true");
+      dot.style.cssText =
+        "position:fixed;left:0;top:0;z-index:2147483647;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:rgb(255 255 255/0.85);box-shadow:0 0 0 2px rgb(46 160 67/0.9),0 4px 12px rgb(0 0 0/0.5);pointer-events:none;transition:transform 120ms";
+      document.body.append(dot);
+      window.addEventListener("mousemove", (event) => (dot.style.translate = `${event.clientX}px ${event.clientY}px`), { passive: true });
+      window.addEventListener("mousedown", () => (dot.style.transform = "scale(0.7)"));
+      window.addEventListener("mouseup", () => (dot.style.transform = ""));
+    });
+  });
+}
+
+const pause = (page: Page, ms: number) => page.waitForTimeout(ms);
+
+/** Glides the cursor to an element, then clicks it. */
+async function glideClick(page: Page, target: Locator) {
+  await target.scrollIntoViewIfNeeded();
+  // Let smooth scrolling settle before measuring where to click.
+  await pause(page, 500);
+  const box = await target.boundingBox();
+  if (!box) throw new Error("target not visible");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 25 });
+  await pause(page, 250);
+  await page.mouse.down();
+  await page.mouse.up();
+}
+
+/** Scrolls by `dy` pixels over about `ms`. */
+async function glideScroll(page: Page, dy: number, ms = 1_200) {
+  const steps = 30;
+  for (let index = 0; index < steps; index++) {
+    await page.mouse.wheel(0, dy / steps);
+    await pause(page, ms / steps);
+  }
+  await pause(page, 400);
+}
+
+test("demo", async ({ page }) => {
+  await addCursor(page);
+  await page.mouse.move(SIZE.width / 2, SIZE.height / 2);
+
+  // 1. The landing hero and its live sky.
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  await pause(page, 2_500);
+
+  // 2. Type a username and open the report.
+  const search = page.getByRole("search", { name: "Analyze a GitHub profile" });
+  await glideClick(page, search.getByLabel("GitHub username"));
+  await page.keyboard.type(CACHED_USER, { delay: 110 });
+  await pause(page, 400);
+  await glideClick(page, search.getByRole("button", { name: /Analyze/ }));
+  await page.waitForURL(`**/report/${CACHED_USER}`);
+  await page.getByTestId("report-tabs").waitFor();
+
+  // 3. The score gauge counts up; then the code constellation.
+  await pause(page, 3_000);
+  await glideScroll(page, 620, 1_600);
+  await pause(page, 1_500);
+  const sky = page.getByTestId("constellation");
+  const star = sky.getByTestId("constellation-star-button").first();
+  await star.focus();
+  await pause(page, 2_000);
+  await page.keyboard.press("Escape");
+
+  // 4. Skills, and the code behind a claim (this proof is seeded, so it shows real code offline).
+  await glideClick(page, page.getByRole("tab", { name: /^Skills/ }));
+  await pause(page, 1_800);
+  const proof = page.getByRole("button", { name: "Show the code that proves React" });
+  await glideClick(page, proof);
+  await pause(page, 3_500);
+  await page.keyboard.press("Escape");
+  await pause(page, 600);
+
+  // 5. Share mode: Year in code.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" }));
+  await pause(page, 1_200);
+  await glideClick(page, page.getByTestId("report-modes").getByRole("radio", { name: "Share" }));
+  await pause(page, 1_200);
+  await glideClick(page, page.getByTestId("wrapped-button"));
+  await pause(page, 2_400);
+  for (let slide = 0; slide < 3; slide++) {
+    await page.keyboard.press("ArrowRight");
+    await pause(page, 2_000);
+  }
+  await page.keyboard.press("Escape");
+  await pause(page, 600);
+
+  // 6. The developer card.
+  await glideClick(page, page.getByTestId("card-button"));
+  await pause(page, 1_500);
+  // "Open pack" has focus and floats (never "stable" enough to click), so press it with the keyboard.
+  await page.keyboard.press("Enter");
+  await pause(page, 4_500);
+  await page.keyboard.press("Escape");
+  await pause(page, 600);
+
+  // 7. Achievements.
+  await glideClick(page, page.getByRole("tab", { name: /^Achievements/ }));
+  await pause(page, 2_500);
+
+  // 8. Battle another developer.
+  await page.goto(`/versus/${CACHED_USER}/${SECOND_USER}`);
+  await page.getByTestId("arena").waitFor();
+  await pause(page, 9_000);
+
+  mkdirSync("test-results/demo", { recursive: true });
+  const video = page.video();
+  await page.close();
+  await video?.saveAs(RAW_VIDEO);
+});
