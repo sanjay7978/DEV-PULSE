@@ -39,7 +39,7 @@ test("the lab refuses each attack and counts real evidence", async ({ page }) =>
   await expect(verdict).toContainText("4 of 4 engineering practices");
 
   await expect(page.getByTestId("score-anatomy").locator("details")).toHaveCount(5);
-  await expect(page.getByTestId("guardrail")).toHaveCount(8);
+  await expect(page.getByTestId("guardrail")).toHaveCount(9);
   await expect(page.getByTestId("eval-card")).toHaveCount(4);
   await expect(page.getByTestId("data-ledger")).toContainText("Resume claims");
   expect(errors).toEqual([]);
