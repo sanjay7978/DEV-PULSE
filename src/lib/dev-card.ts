@@ -1,3 +1,4 @@
+import { levelRange, scoreLevel, type ScoreLevelId } from "@/lib/score-level";
 import { ROLE_PRESETS, scoreForRole } from "@/engine/roles";
 import { achievements, achievementSummary } from "@/lib/achievements";
 import type { ScoreCategoryId } from "@/engine/types";
@@ -24,7 +25,7 @@ export const RARITY_LABELS: Record<RarityTier, string> = {
   legendary: "Legendary",
 };
 
-/** Legendary needs this many original repos with both tests and CI, on top of a 90+ score. */
+/** Legendary needs this many original repos with both tests and CI, on top of an Exceptional score. */
 export const LEGENDARY_PRACTICE_REPOS = 3;
 
 const STAT_LABELS: Record<ScoreCategoryId, { short: string; label: string }> = {
@@ -82,14 +83,25 @@ export function practiceRepos(report: Pick<CardReport, "projects">): number {
   return report.projects.filter((project) => project.classification === "original" && project.practices.tests && project.practices.ci).length;
 }
 
+/** Rarity tier per score level, Beginner → Exceptional. */
+export const RARITY_BY_LEVEL: Record<ScoreLevelId, RarityTier> = {
+  beginner: "common",
+  developing: "uncommon",
+  intermediate: "rare",
+  strong: "epic",
+  exceptional: "legendary",
+};
+
+/** The tier follows the score level (`scoreLevel`); Legendary also needs tests with CI in a few original repos. */
 export function rarityFor(score: number, practices: number): { tier: RarityTier; label: string; reason: string } {
+  const level = scoreLevel(score);
   const tier = (t: RarityTier, reason: string) => ({ tier: t, label: RARITY_LABELS[t], reason });
-  if (score >= 90 && practices >= LEGENDARY_PRACTICE_REPOS) return tier("legendary", `Score 90+ and tests with CI in ${practices} original repos`);
-  if (score >= 90) return tier("epic", `Score 90+; Legendary also needs tests with CI in ${LEGENDARY_PRACTICE_REPOS} original repos`);
-  if (score >= 75) return tier("epic", "Score 75–89");
-  if (score >= 60) return tier("rare", "Score 60–74");
-  if (score >= 40) return tier("uncommon", "Score 40–59");
-  return tier("common", "Score under 40");
+  const range = `${level.label}, ${levelRange(level).toLowerCase()}`;
+  if (RARITY_BY_LEVEL[level.id] === "legendary" && practices < LEGENDARY_PRACTICE_REPOS) {
+    return tier("epic", `${range}; Legendary also needs tests with CI in ${LEGENDARY_PRACTICE_REPOS} original repos`);
+  }
+  if (RARITY_BY_LEVEL[level.id] === "legendary") return tier("legendary", `${range} and tests with CI in ${practices} original repos`);
+  return tier(RARITY_BY_LEVEL[level.id], range);
 }
 
 /** A short, stable id from the username and the analysis time: a new analysis is a new card. */

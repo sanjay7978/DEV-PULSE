@@ -1,5 +1,5 @@
 import { CountUp } from "@/components/ui/count-up";
-import { scoreBand } from "@/lib/score-band";
+import { scoreBand } from "@/lib/score-level";
 import { cn } from "@/lib/utils";
 
 export { scoreBand };

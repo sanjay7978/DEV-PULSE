@@ -1,4 +1,4 @@
-import { scoreBand } from "@/lib/score-band";
+import { scoreBand } from "@/lib/score-level";
 
 /**
  * SVG badges for READMEs. Two styles: a shields.io-style "flat" pill and a
