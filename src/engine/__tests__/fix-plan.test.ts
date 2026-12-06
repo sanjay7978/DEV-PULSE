@@ -124,9 +124,12 @@ describe("fixPlan", () => {
   it("stays within its time budget on a large profile", () => {
     const repos = Array.from({ length: 100 }, (_, index) => (index < 24 ? bareRepo(`repo-${index}`) : bareRepo(`repo-${index}`, { files: null, rootEntries: null })));
     const big = profile(repos, { contributions: weeklyContributions(40) });
-    const start = performance.now();
+    // CPU time of this test process, not wall time: other test files running
+    // in parallel would otherwise push a fast run over the budget.
+    const start = process.cpuUsage();
     fixPlan(big, NOW);
-    expect(performance.now() - start).toBeLessThan(1_500);
+    const used = process.cpuUsage(start);
+    expect((used.user + used.system) / 1_000).toBeLessThan(1_500);
   });
 });
 
