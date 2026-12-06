@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import demoReport from "@/demo/demo-report.json";
-import { CARD_WEEKS, cardId, devCard, LEGENDARY_PRACTICE_REPOS, practiceRepos, rarityFor } from "@/lib/dev-card";
+import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
+import { CARD_WEEKS, cardId, devCard, LEGENDARY_PRACTICE_REPOS, practiceRepos, RARITY_BY_LEVEL, rarityFor } from "@/lib/dev-card";
+import { scoreLevel } from "@/lib/score-level";
 import { analysisResultSchema } from "@/lib/schemas";
 
 const demo = analysisResultSchema.parse(demoReport);
@@ -11,6 +12,15 @@ describe("rarity", () => {
     expect(rarityFor(40, 0).tier).toBe("uncommon");
     expect(rarityFor(60, 0).tier).toBe("rare");
     expect(rarityFor(75, 0).tier).toBe("epic");
+  });
+
+  it("uses the same boundaries as the score levels", () => {
+    for (let score = 0; score <= 100; score += 1) {
+      const level = scoreLevel(score);
+      const expected = RARITY_BY_LEVEL[level.id] === "legendary" ? "epic" : RARITY_BY_LEVEL[level.id];
+      expect(rarityFor(score, 0).tier).toBe(expected);
+      expect(rarityFor(score, 0).reason.startsWith(level.label)).toBe(true);
+    }
   });
 
   it("makes Legendary need tests with CI in several original repos, not just a 90+ score", () => {

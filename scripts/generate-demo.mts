@@ -1,6 +1,12 @@
 /**
- * Regenerates the static demo report shown on the landing page, so visitors
- * can see a full report without signing in and without spending API quota.
+ * Regenerates the landing-page sample, so visitors can see a full report
+ * without signing in and without spending API quota.
+ *
+ * It saves two files, never a finished score:
+ *   src/demo/demo-profile.json   the public GitHub snapshot the engine reads
+ *   src/demo/demo-insights.json  the AI-written text
+ * src/demo/demo-report.ts re-scores the snapshot with the current engine, so
+ * the sample always follows the live scoring rules.
  *
  * Usage: npm run demo:generate [-- <username>]   (default: the project author)
  * Needs GITHUB_TOKEN and an LLM key (falls back to rule-based insights).
@@ -11,12 +17,27 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 config({ path: ".env", quiet: true });
 
-const { runAnalysis } = await import("@/services/analysis");
-const { analysisResultSchema } = await import("@/lib/schemas");
+const { analyzeProfile } = await import("@/engine");
+const { fetchGitHubProfile } = await import("@/services/github/profile");
+const { generateInsights } = await import("@/services/ai");
+const { demoSnapshotSchema, demoInsightsSchema } = await import("@/demo/demo-schema");
 
 const username = process.argv[2] ?? "sanjay7978";
-const { result, outcome } = await runAnalysis(username, { aiAllowed: true });
-const validated = analysisResultSchema.parse(result);
+const now = new Date();
+const { profile, stats } = await fetchGitHubProfile(username);
+const engine = analyzeProfile(profile, now);
+const outcome = await generateInsights({ profile, engine }, { aiAllowed: true });
 
-writeFileSync("src/demo/demo-report.json", `${JSON.stringify(validated, null, 2)}\n`);
-console.log(`Wrote src/demo/demo-report.json for @${username}: score ${validated.score}, insights from ${outcome.source}`);
+const snapshot = demoSnapshotSchema.parse({ analyzedAt: now.toISOString(), profile });
+const insights = demoInsightsSchema.parse({
+  summary: outcome.summary,
+  experienceLevel: outcome.experienceLevel,
+  source: outcome.source,
+  insights: outcome.insights,
+});
+
+writeFileSync("src/demo/demo-profile.json", `${JSON.stringify(snapshot, null, 2)}\n`);
+writeFileSync("src/demo/demo-insights.json", `${JSON.stringify(insights, null, 2)}\n`);
+console.log(
+  `Wrote the demo snapshot for @${username}: score ${engine.score} (scoring ${engine.version}), ${stats.requests} GitHub requests, insights from ${outcome.source}`,
+);

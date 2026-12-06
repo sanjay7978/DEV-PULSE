@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import demoReport from "@/demo/demo-report.json";
+import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
 import { ACHIEVEMENTS, achievements, achievementSummary, earnedKeys, newlyUnlocked, tierFor } from "@/lib/achievements";
 import { analysisResultSchema } from "@/lib/schemas";
 

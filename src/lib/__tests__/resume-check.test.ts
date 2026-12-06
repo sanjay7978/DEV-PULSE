@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import demo from "@/demo/demo-report.json";
+import demo from "@/lib/__tests__/fixtures/sample-report.json";
 import { authorshipFor, checkResume, checkSkill, matchProjects, nameTokens, timelineFor } from "@/lib/resume-check";
 import { type AnalysisResult, analysisResultSchema, type ResumeClaims, type ResumeProjectClaim } from "@/lib/schemas";
 

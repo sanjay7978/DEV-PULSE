@@ -1,0 +1,55 @@
+import { z } from "zod";
+import type { ProfileInput } from "@/engine";
+
+/**
+ * zod schema for the engine's raw input (`ProfileInput`), for snapshots kept
+ * on disk: the landing sample and the score calibration cache. Validating
+ * them means a hand-edited or outdated file fails loudly instead of being
+ * cast.
+ */
+const repoInputSchema = z.object({
+  name: z.string(),
+  url: z.string(),
+  description: z.string().nullable(),
+  homepageUrl: z.string().nullable(),
+  isFork: z.boolean(),
+  isArchived: z.boolean(),
+  isTemplate: z.boolean(),
+  isEmpty: z.boolean(),
+  diskUsageKb: z.number(),
+  stars: z.number(),
+  forks: z.number(),
+  createdAt: z.string(),
+  pushedAt: z.string().nullable(),
+  primaryLanguage: z.string().nullable(),
+  license: z.string().nullable(),
+  topics: z.array(z.string()),
+  languages: z.record(z.string(), z.number()),
+  rootEntries: z.array(z.object({ name: z.string(), type: z.enum(["blob", "tree"]) })).nullable(),
+  commitCount: z.number().nullable(),
+  authoredCommitCount: z.number().nullable(),
+  files: z
+    .object({
+      readme: z.string().optional(),
+      packageJson: z.string().optional(),
+      requirementsTxt: z.string().optional(),
+      pyprojectToml: z.string().optional(),
+      workflows: z.record(z.string(), z.string()).optional(),
+    })
+    .nullable(),
+  defaultBranch: z.string().nullable().optional(),
+});
+
+export const profileInputSchema = z.object({
+  login: z.string(),
+  name: z.string().nullable(),
+  bio: z.string().nullable(),
+  avatarUrl: z.string(),
+  url: z.string(),
+  createdAt: z.string(),
+  followers: z.number(),
+  following: z.number(),
+  publicRepoCount: z.number(),
+  repos: z.array(repoInputSchema),
+  contributions: z.array(z.object({ date: z.string(), count: z.number() })).nullable(),
+}) satisfies z.ZodType<ProfileInput>;

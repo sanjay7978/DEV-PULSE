@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import demoReport from "@/demo/demo-report.json";
+import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
 import { achievements, achievementSummary } from "@/lib/achievements";
 import { placeholderCard, README_CARD_KINDS, readmeCardData, renderReadmeCard, type ReadmeCardTheme } from "@/lib/readme-cards";
 import { analysisResultSchema } from "@/lib/schemas";

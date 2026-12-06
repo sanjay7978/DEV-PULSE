@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import demoReport from "@/demo/demo-report.json";
+import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
 import { allTexts, lineFor, MAX_LINE, pickLine, roastLines, roastPath, RULES, shortName } from "@/lib/roast";
 import { analysisResultSchema, type AnalysisResult } from "@/lib/schemas";
 

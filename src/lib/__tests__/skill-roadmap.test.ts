@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TECH_RULES } from "@/engine/rules";
-import demo from "@/demo/demo-report.json";
+import demo from "@/lib/__tests__/fixtures/sample-report.json";
 import { canonicalizeRequirement, extractRequirementsByRules, matchJob } from "@/lib/job-match";
 import { analysisResultSchema, type AnalysisResult, type JobRequirement } from "@/lib/schemas";
 import { buildRoadmap, markTargets, proofRule, profileEcosystem, roadmapMarkdown, simulateDone, upgradeTarget } from "@/lib/skill-roadmap";

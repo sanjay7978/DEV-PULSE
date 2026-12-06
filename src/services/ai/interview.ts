@@ -1,3 +1,4 @@
+import { scoreLevel } from "@/lib/score-level";
 import { z } from "zod";
 import { findUngroundedTechnologies } from "@/engine";
 import type { AnalysisResult, InterviewQuestion, InsightsSource } from "@/lib/schemas";
@@ -143,7 +144,7 @@ export function buildInterviewPrompt(report: AnalysisResult): string {
   const facts = {
     developer: report.profile.username,
     score: report.score,
-    experience_level: report.experienceLevel,
+    level: scoreLevel(report.score).label,
     languages: report.languageShare,
     technologies_with_code_evidence: report.techByCategory,
     limited_evidence: report.insights.limitedEvidence,

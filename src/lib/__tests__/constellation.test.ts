@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import demoReport from "@/demo/demo-report.json";
+import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
 import { buildConstellation, constellationSummary, MAX_LINKS, MAX_LINKS_PER_STAR, MAX_STARS, project as projectPoint, skyStats, starGlow, starRadius, visibleAt } from "@/lib/constellation";
 import { type AnalysisResult, analysisResultSchema } from "@/lib/schemas";
 

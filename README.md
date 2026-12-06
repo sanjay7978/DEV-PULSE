@@ -281,7 +281,7 @@ Browser ──► POST /api/analyze          (cache miss → NDJSON stream of st
 | `src/lib/score-history.ts`, `src/lib/score-diff.ts`, `src/app/api/score-history/` | Score snapshots per analysis and "what changed" |
 | `src/app/shortlist/`, `src/lib/shortlist.ts`, `src/app/api/job-requirements/` | Shortlist mode: parsing, deterministic ranking, CSV export; JD requirements extracted once per shortlist |
 | `src/components/report/` | The report UI (gauge, evidence breakdown, cited insights, radar), shared by dashboard, share page, and landing demo |
-| `src/demo/demo-report.json` | Static sample report for the landing page (`npm run demo:generate`) |
+| `src/demo/` | Landing-page sample: a saved GitHub snapshot + AI text (`npm run demo:generate`), re-scored by the current engine in `demo-report.ts` |
 | `src/lib/` | Auth/sessions, rate limiter, analysis cache, env validation, shared API schemas, structured logger |
 | `scripts/eval-insights.mts` | Eval harness for the AI layer |
 | `e2e/` | Playwright tests and the seeded-database global setup |

@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { SCORING_VERSION } from "../src/engine";
-import demoReport from "../src/demo/demo-report.json";
+import demoReport from "../src/demo/demo-report";
 import { locateProof, PROOF_VERSION, type ProofClaim, type ProofFiles, snippetUrl } from "../src/lib/proof";
 import { PROOF_TTL_MS } from "../src/lib/proof-cache";
 import { buildXray, XRAY_VERSION } from "../src/lib/xray";
@@ -129,7 +129,7 @@ export default async function globalSetup() {
         },
       });
     }
-    if (base.profile.username.toLowerCase() !== CACHED_USER) throw new Error("demo-report.json no longer matches CACHED_USER");
+    if (base.profile.username.toLowerCase() !== CACHED_USER) throw new Error("the demo report no longer matches CACHED_USER");
 
     // The sample resume's claims, as a grounded LLM extraction would cache them.
     const resumeText = redactContactDetails(stripInstructions(normalizeResumeText(readFileSync(RESUME_TEXT_FIXTURE, "utf8"))).text);
@@ -228,7 +228,7 @@ export default async function globalSetup() {
     ];
     for (const proof of proofs) {
       const project = base.projects.find((item) => item.name === proof.repo);
-      if (!project) throw new Error(`demo-report.json no longer has ${proof.repo}`);
+      if (!project) throw new Error(`the demo report no longer has ${proof.repo}`);
       const located = locateProof(proof.claim, proof.files);
       await prisma.proofSet.create({
         data: {
@@ -256,7 +256,7 @@ export default async function globalSetup() {
     ];
     for (const item of xrays) {
       const project = base.projects.find((entry) => entry.name === item.repo);
-      if (!project) throw new Error(`demo-report.json no longer has ${item.repo}`);
+      if (!project) throw new Error(`the demo report no longer has ${item.repo}`);
       const xray = buildXray({ commit, paths: item.paths.map((path) => ({ path, type: "blob" as const })), texts: item.texts }, project.technologies);
       await prisma.xraySet.create({
         data: {
@@ -272,7 +272,7 @@ export default async function globalSetup() {
 
     // AI Viva: two template questions about real-looking Python from kernel-log-root-cause-analyzer, as if read at the commit above.
     const vivaProject = base.projects.find((item) => item.name === "kernel-log-root-cause-analyzer");
-    if (!vivaProject) throw new Error("demo-report.json no longer has kernel-log-root-cause-analyzer");
+    if (!vivaProject) throw new Error("the demo report no longer has kernel-log-root-cause-analyzer");
     const vivaQuestions = Object.entries(VIVA_SOURCES).map(([path, text]) => {
       const snippet = pickSnippet(path, text, vivaProject.technologies);
       if (!snippet) throw new Error(`The viva fixture ${path} produced no snippet`);

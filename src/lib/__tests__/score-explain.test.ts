@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import demoReport from "@/demo/demo-report.json";
+import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
 import { NOW, profile, repo, weeklyContributions } from "@/engine/__tests__/fixtures";
 import { applyFix } from "@/engine/fix-plan";
 import { analyzeProfile } from "@/engine";

@@ -7,7 +7,7 @@ import { Lab } from "@/components/trust/lab";
 import { DataLedger, Evals, Guardrails, ScoreAnatomy, SectionHeading } from "@/components/trust/sections";
 import { AppShell } from "@/components/shell/app-shell";
 import { CountUp } from "@/components/ui/count-up";
-import demoReport from "@/demo/demo-report.json";
+import demoReport from "@/demo/demo-report";
 import { SCORING_VERSION } from "@/engine";
 import { TECH_RULES } from "@/engine/rules";
 import { RULES_TTL_MS } from "@/lib/analysis-cache";
