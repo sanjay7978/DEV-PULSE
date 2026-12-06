@@ -57,7 +57,8 @@ describe("try to fool it", () => {
       { name: "Vitest", source: "dependency" },
     ]);
     expect(result.practices.every((practice) => practice.points > 0)).toBe(true);
-    expect(result.delta).toBeGreaterThan(20);
+    // One real repo: the stricter targets (config.ts) still give it a clear lead over the empty state.
+    expect(result.delta).toBeGreaterThanOrEqual(15);
   });
 
   it("each toggle maps to the engine rule it claims", () => {

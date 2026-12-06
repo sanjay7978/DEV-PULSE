@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import demoReport from "@/demo/demo-report.json";
+import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
 import { CARD_WEEKS, cardId, devCard, LEGENDARY_PRACTICE_REPOS, practiceRepos, RARITY_BY_LEVEL, rarityFor } from "@/lib/dev-card";
 import { scoreLevel } from "@/lib/score-level";
 import { analysisResultSchema } from "@/lib/schemas";

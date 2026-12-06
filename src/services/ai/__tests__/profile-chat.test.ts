@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import demoReport from "@/demo/demo-report.json";
+import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
 import { analysisResultSchema } from "@/lib/schemas";
 import { answerProfileQuestion, buildChatPrompt, checkAnswer, NO_EVIDENCE_PREFIX, toChatSources } from "@/services/ai/profile-chat";
 import type { LlmProvider, LlmStreamChunk } from "@/services/ai/types";

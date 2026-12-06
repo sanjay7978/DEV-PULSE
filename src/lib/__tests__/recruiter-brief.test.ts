@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import demoReport from "@/demo/demo-report.json";
+import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
 import { scoreForRole } from "@/engine/roles";
 import { allowedClaim, parseClaim } from "@/lib/proof";
 import { briefData, briefProjects, briefTrend, recruiterResumeSchema, resumeEvidence } from "@/lib/recruiter-brief";

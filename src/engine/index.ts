@@ -7,6 +7,7 @@ import type { EngineResult, ProfileInput, ProjectFacts, RepoAssessment, RepoStat
 
 export * from "./types";
 export { CATEGORY_MAX } from "./scoring";
+export { curve, SCORING_CONFIG } from "./config";
 export { findUngroundedTechnologies, groundingVocabulary } from "./grounding";
 export * from "./roles";
 export { MAX_ACTIVITY_DAYS, normalizeActivity } from "./activity";
@@ -15,7 +16,7 @@ export { MAX_ACTIVITY_DAYS, normalizeActivity } from "./activity";
  * Bump whenever scoring logic changes in a way that changes results.
  * Cached analyses are keyed by this, so a bump invalidates them.
  */
-export const SCORING_VERSION = "2026.10.3";
+export const SCORING_VERSION = "2026.12.1";
 
 function rankRepos(facts: RepoFacts[], assessments: Map<string, RepoAssessment>): string[] {
   const value = (item: RepoFacts) => {

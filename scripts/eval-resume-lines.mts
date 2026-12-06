@@ -1,7 +1,7 @@
 /**
  * Eval for suggested resume lines. For each case in
  * src/lib/__tests__/fixtures/resume-lines/cases.json, checks the case's
- * project claims against the demo report (src/demo/demo-report.json), picks
+ * project claims against the demo report (src/demo/demo-report.ts), picks
  * the candidates exactly like /api/resume-lines, and makes one real AI call
  * (Gemini, then OpenRouter). Reports:
  *   - pass rate: lines the model wrote that passed the evidence check
@@ -25,7 +25,6 @@ const { scoreResumeLines, summarizeResumeLinesEval } = await import("@/services/
 const { configuredProviders } = await import("@/services/ai/fallback");
 const { checkResume } = await import("@/lib/resume-check");
 const { candidateProjects } = await import("@/lib/resume-lines");
-const { analysisResultSchema } = await import("@/lib/schemas");
 
 if (configuredProviders().length === 0) {
   console.error("The resume lines eval needs GEMINI_API_KEY or OPENROUTER_API_KEY.");
@@ -37,7 +36,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 type Case = { name: string; injected?: string[]; projects: Array<{ name: string; summary: string; technologies: string[] }> };
 const { cases } = JSON.parse(readFileSync("src/lib/__tests__/fixtures/resume-lines/cases.json", "utf8")) as { cases: Case[] };
-const report = analysisResultSchema.parse(JSON.parse(readFileSync("src/demo/demo-report.json", "utf8")));
+const { default: report } = await import("@/demo/demo-report");
 const practiced = new Set(report.projects.filter((project) => project.practices.tests || project.practices.ci).map((project) => project.name));
 
 const rows = [];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import demoReport from "@/demo/demo-report.json";
+import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
 import { analysisResultSchema, type AnalysisResult } from "@/lib/schemas";
 import { DRAW_DAMAGE, damageFor, MAX_DAMAGE, MIN_DAMAGE, ROUND_IDS, START_HP, versus, versusPath } from "@/lib/versus";
 
