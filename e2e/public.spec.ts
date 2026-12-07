@@ -10,8 +10,9 @@ test.describe("signed out", () => {
     const sample = page.locator("#sample");
     await expect(sample.getByRole("meter", { name: "Developer Intelligence Score" })).toBeVisible();
     await expect(sample.getByRole("radiogroup", { name: "Score for role" })).toBeVisible();
-    await expect(sample.getByRole("heading", { name: "Next steps to strengthen this profile" })).toBeVisible();
-    await expect(sample.getByRole("heading", { name: /Add descriptions and topics/ })).toBeVisible();
+    // The sample is re-scored live, so it carries an exact fix plan rather than estimated next steps.
+    await expect(sample.getByRole("heading", { name: "Fix my profile" })).toBeVisible();
+    await expect(sample.getByTestId("fix-step").first()).toBeVisible();
   });
 
   test("dark is the default, and the theme toggle switches and persists", async ({ page }) => {
@@ -64,7 +65,7 @@ test.describe("signed out", () => {
 
   test("the landing demo has no score history", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("#sample").getByRole("heading", { name: "Next steps to strengthen this profile" })).toBeVisible();
+    await expect(page.locator("#sample").getByRole("heading", { name: "Fix my profile" })).toBeVisible();
     await expect(page.getByTestId("score-timeline")).toHaveCount(0);
   });
 

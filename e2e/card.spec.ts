@@ -23,7 +23,7 @@ test("the report's card button shows the card with its rarity and a download", a
   const card = reveal.getByTestId("dev-card").first();
   await expect(card.getByTestId("dev-card-score")).toHaveText(/^\d{1,3}$/);
   await expect(card.getByTestId("dev-card-rarity")).toHaveText(/Common|Uncommon|Rare|Epic|Legendary/);
-  await expect(reveal.getByTestId("card-rarity-reason")).toContainText(/Score/);
+  await expect(reveal.getByTestId("card-rarity-reason")).toContainText(/score/i);
   await expect(reveal.getByTestId("card-download")).toHaveAttribute("href", `/api/card/${CACHED_USER}`);
 
   // The card flips over to its stats back with the keyboard, and back again.
