@@ -34,6 +34,7 @@ const STAT_LABELS: Record<ScoreCategoryId, { short: string; label: string }> = {
   skillDiversity: { short: "Diversity", label: "Skill diversity" },
   activity: { short: "Activity", label: "Activity" },
   engineeringPractices: { short: "Practices", label: "Engineering practices" },
+  collaboration: { short: "Teamwork", label: "Collaboration" },
 };
 
 /** Weeks of the calendar shown in the card's contribution strip. */

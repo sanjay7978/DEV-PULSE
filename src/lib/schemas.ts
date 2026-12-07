@@ -47,6 +47,7 @@ export const scoreCategoryIdSchema = z.enum([
   "skillDiversity",
   "activity",
   "engineeringPractices",
+  "collaboration",
 ]);
 
 const evidenceSchema = z.object({ repo: z.string(), detail: z.string() });

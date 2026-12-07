@@ -5,6 +5,18 @@
  * results: bump SCORING_VERSION in index.ts.
  */
 export const SCORING_CONFIG = {
+  /**
+   * Points per signal, by category. Category maximums are the sums (100 in
+   * all; a unit test checks it).
+   */
+  points: {
+    repositoryQuality: { "readme-coverage": 7, "readme-depth": 5, "live-demo": 4, license: 3, metadata: 3 },
+    projectComplexity: { "multi-layer": 10, "integration-breadth": 6, "substantial-code": 4 },
+    skillDiversity: { categories: 8, technologies: 5 },
+    activity: { consistency: 6, stretch: 3, recency: 2, lifespan: 4 },
+    engineeringPractices: { tests: 4, ci: 3, "type-safety": 2, containers: 1, "commit-messages": 3, maintenance: 2 },
+    collaboration: { "external-prs": 12, reach: 3 },
+  },
   curve: {
     /** Steepness of 1 − e^(−k·v/T). Higher k pays more for the first few repos. */
     k: 1,
@@ -37,6 +49,14 @@ export const SCORING_CONFIG = {
     activeStretch: 12,
     /** Longest run of consecutive months with a push, when the calendar is unavailable. */
     activeStretchMonthsFallback: 4,
+    /** Repos whose authored commits span `LIFESPAN_DAYS` or more. */
+    lifespan: 3,
+    /** Repos with releases/tags or closed issues. */
+    maintenance: 3,
+    /** Distinct repos of others with a merged pull request (well-starred ones count fully). */
+    externalPrs: 3,
+    /** Stars + forks on the user's own original repos. */
+    reach: 20,
     tests: 4,
     ci: 4,
     typed: 4,
@@ -51,10 +71,23 @@ export const SCORING_CONFIG = {
     substantialCodeBytes: 40_000,
     /** Repos below this weight don't add to integration breadth. */
     breadthMinWeight: 0.5,
+    /** A target repo needs this many stars for a merged PR to count fully (else 0.3, all such together at most 1). */
+    externalPrMinStars: 5,
+    /** Authored commits this long before the last push that prove a long-lived project. */
+    lifespanEarlyCommits: 3,
+    /** Releases, or this many tags, mark a maintained repo; so do this many closed issues. */
+    maintenanceTags: 2,
+    maintenanceClosedIssues: 3,
+    /** Share of descriptive commit messages that earns full points, and the sample size judged fully. */
+    descriptiveShare: 0.8,
+    commitSample: 10,
   },
 } as const;
 
 export type ScoringTarget = keyof typeof SCORING_CONFIG.targets;
+
+/** Authored commits must reach back this far before the last push for a project to count as long-lived. */
+export const LIFESPAN_DAYS = 90;
 
 /**
  * Diminishing returns: 1 − e^(−k·v/T), normalized so it reaches 1 at

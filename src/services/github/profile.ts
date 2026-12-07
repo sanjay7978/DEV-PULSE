@@ -1,5 +1,5 @@
 import { AppError } from "@/lib/errors";
-import type { ContributionDay, ProfileInput, RecentCommit, RepoFiles, RepoInput, RootEntry, TreeFile } from "@/engine";
+import { LIFESPAN_DAYS, type ContributionDay, type MergedPullRequest, type ProfileInput, type RecentCommit, type RepoFiles, type RepoInput, type RootEntry, type TreeFile } from "@/engine";
 import { getAccountType, githubGraphQL } from "./client";
 import { fetchSamples, fetchTreesResilient, proofRepos, samplePicks } from "./proof-sample";
 import { checkHomepages, MAX_HOMEPAGE_CHECKS } from "@/services/homepage-check";
@@ -57,6 +57,9 @@ const PROFILE_QUERY = /* GraphQL */ `
           defaultBranchRef { name }
           repositoryTopics(first: 10) { nodes { topic { name } } }
           languages(first: 10, orderBy: { field: SIZE, direction: DESC }) { edges { size node { name } } }
+          releases(first: 0) { totalCount }
+          tags: refs(refPrefix: "refs/tags/", first: 0) { totalCount }
+          closedIssues: issues(states: CLOSED, first: 0) { totalCount }
         }
       }
     }
@@ -64,22 +67,44 @@ const PROFILE_QUERY = /* GraphQL */ `
   }
 `;
 
+/** Merged pull requests read per profile (newest first). */
+const MAX_MERGED_PRS = 50;
+
 const CALENDAR_QUERY = /* GraphQL */ `
   query Calendar($login: String!) {
     user(login: $login) {
       contributionsCollection {
         contributionCalendar { weeks { contributionDays { date contributionCount } } }
       }
+      pullRequests(states: MERGED, first: ${MAX_MERGED_PRS}, orderBy: { field: CREATED_AT, direction: DESC }) {
+        nodes { mergedAt mergedBy { login } repository { nameWithOwner stargazerCount isPrivate owner { login } } }
+      }
     }
   }
 `;
+
+interface PullRequestNode {
+  mergedAt: string | null;
+  mergedBy: { login: string } | null;
+  repository: { nameWithOwner: string; stargazerCount: number; isPrivate: boolean; owner: { login: string } } | null;
+}
 
 interface CalendarQuery {
   user: {
     contributionsCollection: {
       contributionCalendar: { weeks: Array<{ contributionDays: Array<{ date: string; contributionCount: number }> }> };
     } | null;
+    pullRequests?: { nodes: Array<PullRequestNode | null> } | null;
   } | null;
+}
+
+function toMergedPullRequests(nodes: Array<PullRequestNode | null> | undefined): MergedPullRequest[] | null {
+  if (!nodes) return null;
+  return nodes.flatMap((node) =>
+    node?.repository && node.mergedAt && !node.repository.isPrivate
+      ? [{ repo: node.repository.nameWithOwner, owner: node.repository.owner.login, stars: node.repository.stargazerCount, mergedAt: node.mergedAt, mergedBy: node.mergedBy?.login ?? null }]
+      : [],
+  );
 }
 
 interface ProfileQuery {
@@ -117,6 +142,9 @@ interface RepoNode {
   defaultBranchRef?: { name: string } | null;
   repositoryTopics: { nodes: Array<{ topic: { name: string } } | null> };
   languages: { edges: Array<{ size: number; node: { name: string } } | null> } | null;
+  releases?: { totalCount: number } | null;
+  tags?: { totalCount: number } | null;
+  closedIssues?: { totalCount: number } | null;
 }
 
 interface BlobNode {
@@ -129,7 +157,7 @@ interface DetailNode {
   readmeLower?: BlobNode | null;
   readmeRst?: BlobNode | null;
   defaultBranchRef: {
-    target: { all?: { totalCount: number }; mine?: { totalCount: number }; recent?: { nodes: Array<CommitNode | null> } } | null;
+    target: { all?: { totalCount: number }; mine?: { totalCount: number }; early?: { totalCount: number }; recent?: { nodes: Array<CommitNode | null> } } | null;
   } | null;
   packageJson?: BlobNode | null;
   requirementsTxt?: BlobNode | null;
@@ -188,6 +216,9 @@ function toRepoInput(node: RepoNode): RepoInput {
     authoredCommitCount: null,
     files: null,
     defaultBranch: node.defaultBranchRef?.name ?? null,
+    releases: node.releases?.totalCount ?? null,
+    tags: node.tags?.totalCount ?? null,
+    closedIssues: node.closedIssues?.totalCount ?? null,
   };
 }
 
@@ -208,12 +239,19 @@ function blobField(alias: string, path: string): string {
   return `${alias}: object(expression: ${JSON.stringify(`HEAD:${path}`)}) { ... on Blob { text } }`;
 }
 
+/** Authored commits at least LIFESPAN_DAYS before the last push. */
+function earlyField(repo: RepoInput): string {
+  if (!repo.pushedAt) return "";
+  const until = new Date(Date.parse(repo.pushedAt) - LIFESPAN_DAYS * 86_400_000).toISOString();
+  return `early: history(first: 0, author: { id: $userId }, until: ${JSON.stringify(until)}) { totalCount }`;
+}
+
 function detailQuery(repos: RepoInput[], { withHistory }: { withHistory: boolean }): string {
   const fields = repos.map((repo, index) => {
     const parts = [
       `rootTree: object(expression: "HEAD:") { ... on Tree { entries { name type } } }`,
       withHistory
-        ? `defaultBranchRef { target { ... on Commit { all: history(first: 0) { totalCount } mine: history(first: 0, author: { id: $userId }) { totalCount } ${RECENT_FIELD} } } }`
+        ? `defaultBranchRef { target { ... on Commit { all: history(first: 0) { totalCount } mine: history(first: 0, author: { id: $userId }) { totalCount } ${earlyField(repo)} ${RECENT_FIELD} } } }`
         : `defaultBranchRef { target { ... on Commit { ${RECENT_FIELD} } } }`,
       blobField("readmeMd", "README.md"),
       blobField("readmeLower", "readme.md"),
@@ -258,6 +296,7 @@ function applyDetails(repo: RepoInput, detail: DetailNode | null | undefined): R
     authoredCommitCount: target?.mine?.totalCount ?? null,
     files,
     recentCommits: toRecentCommits(target?.recent?.nodes),
+    earlyAuthoredCommits: target?.early?.totalCount ?? null,
   };
 }
 
@@ -347,6 +386,7 @@ export async function fetchGitHubProfile(username: string): Promise<FetchedProfi
       publicRepoCount: user.repositories.totalCount,
       repos,
       contributions,
+      mergedPullRequests: calendar ? toMergedPullRequests(calendar.data.user?.pullRequests?.nodes) : null,
     },
     stats: { requests: 2 + batches.length + proof.requests, detailedRepos: detailed.length, graphqlCost: data.rateLimit?.cost ?? 0 },
   };

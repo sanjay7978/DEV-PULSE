@@ -16,8 +16,9 @@ const CATEGORY_DESCRIPTIONS: Record<CategoryScoreDto["id"], string> = {
   repositoryQuality: "READMEs with real content, setup docs, deployed demos, licenses, descriptions.",
   projectComplexity: "Apps combining auth, databases, APIs, realtime, payments, or AI, detected from dependencies.",
   skillDiversity: "Engineering areas and distinct technologies backed by code.",
-  activity: "Weeks with contributions in the last year, the longest run of active weeks, and recency.",
-  engineeringPractices: "Automated tests, CI that runs, static typing, containers.",
+  activity: "Weeks with contributions in the last year, the longest run of active weeks, recency, and projects kept going for months.",
+  engineeringPractices: "Tests with real test cases, CI that passes, static typing, containers, descriptive commit messages, releases and closed issues.",
+  collaboration: "Pull requests merged into other people's repositories, and stars and forks from others.",
 };
 
 /** Category bars, each with an expandable list of the signals and repos behind every point. */

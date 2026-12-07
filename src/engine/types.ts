@@ -85,6 +85,22 @@ export interface RepoInput {
   recentCommits?: RecentCommit[] | null;
   /** Whether `homepageUrl` answered; absent when it wasn't checked. */
   homepageCheck?: HomepageCheck | null;
+  /** Releases, tags and closed issues; absent on older snapshots. */
+  releases?: number | null;
+  tags?: number | null;
+  closedIssues?: number | null;
+  /** The owner's commits made at least `LIFESPAN_DAYS` before the last push: proof the project lived for months. */
+  earlyAuthoredCommits?: number | null;
+}
+
+/** A pull request the user opened that someone else merged into a repo the user doesn't own. */
+export interface MergedPullRequest {
+  /** "owner/name" of the target repository. */
+  repo: string;
+  owner: string;
+  stars: number;
+  mergedAt: string;
+  mergedBy: string | null;
 }
 
 export interface ContributionDay {
@@ -112,6 +128,8 @@ export interface ProfileInput {
   repos: RepoInput[];
   /** Last ~365 days of the contribution calendar; null if unavailable. */
   contributions: ContributionDay[] | null;
+  /** The user's most recent merged pull requests (any repo); absent or null when not fetched. */
+  mergedPullRequests?: MergedPullRequest[] | null;
 }
 
 // ---------------------------------------------------------------- output
@@ -166,6 +184,7 @@ export const SCORE_CATEGORY_IDS = [
   "skillDiversity",
   "activity",
   "engineeringPractices",
+  "collaboration",
 ] as const;
 export type ScoreCategoryId = (typeof SCORE_CATEGORY_IDS)[number];
 

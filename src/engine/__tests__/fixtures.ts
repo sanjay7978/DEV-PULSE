@@ -142,3 +142,25 @@ export function provenRepo(name: string, overrides: Partial<RepoInput> = {}): Re
     ...overrides,
   });
 }
+
+/**
+ * A genuinely strong developer: eight proven, long-lived, released projects
+ * with descriptive commits, PRs merged into well-known repos, and a steady
+ * year. Asserted to score 75+.
+ */
+export function strongProfile(): ProfileInput {
+  const names = ["inventory-service", "billing-api", "chat-server", "ledger", "scheduler", "search-api", "media-pipeline", "notify-hub"];
+  return profile(
+    names.map((name) =>
+      provenRepo(name, { releases: 3, closedIssues: 12, earlyAuthoredCommits: 15, commitCount: 120, authoredCommitCount: 110, stars: 4, forks: 1 }),
+    ),
+    {
+      contributions: weeklyContributions(44),
+      mergedPullRequests: [
+        { repo: "vitest-dev/vitest", owner: "vitest-dev", stars: 13_000, mergedAt: "2026-08-01T00:00:00Z", mergedBy: "maintainer" },
+        { repo: "prisma/prisma", owner: "prisma", stars: 40_000, mergedAt: "2026-06-01T00:00:00Z", mergedBy: "maintainer" },
+        { repo: "fastify/fastify", owner: "fastify", stars: 32_000, mergedAt: "2026-03-01T00:00:00Z", mergedBy: "maintainer" },
+      ],
+    },
+  );
+}

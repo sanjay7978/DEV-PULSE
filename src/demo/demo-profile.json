@@ -1,5 +1,5 @@
 {
-  "analyzedAt": "2026-12-07T15:25:17.512Z",
+  "analyzedAt": "2026-12-07T15:30:48.839Z",
   "profile": {
     "login": "sanjay7978",
     "name": "R Sanjay",
@@ -1879,10 +1879,14 @@
           }
         ],
         "homepageCheck": {
-          "ok": true,
-          "status": 200,
-          "reason": "HTTP 200"
-        }
+          "ok": false,
+          "status": null,
+          "reason": "timed out"
+        },
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 6,
+        "earlyAuthoredCommits": 35
       },
       {
         "name": "FileGuard",
@@ -2498,7 +2502,11 @@
             "author": "sanjay7978",
             "ci": null
           }
-        ]
+        ],
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "sanjay7978",
@@ -2639,7 +2647,11 @@
             "author": "sanjay7978",
             "ci": null
           }
-        ]
+        ],
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 15
       },
       {
         "name": "ai-iot-dsl-compiler",
@@ -3318,7 +3330,11 @@
             "author": "sanjay7978",
             "ci": null
           }
-        ]
+        ],
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "kernel-log-root-cause-analyzer",
@@ -3748,7 +3764,11 @@
             "author": "sanjay7978",
             "ci": null
           }
-        ]
+        ],
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "DriveEase",
@@ -4144,7 +4164,11 @@
             "author": "sanjay7978",
             "ci": null
           }
-        ]
+        ],
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "portfolio",
@@ -4350,7 +4374,11 @@
           "ok": true,
           "status": 302,
           "reason": "HTTP 302"
-        }
+        },
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "voice-assistant",
@@ -4585,7 +4613,11 @@
             "author": "sanjay7978",
             "ci": null
           }
-        ]
+        ],
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 1,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "Snake-Water-and-Gun-game",
@@ -4666,7 +4698,11 @@
             "author": "sanjay7978",
             "ci": null
           }
-        ]
+        ],
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "bakery-ai-agent",
@@ -4866,7 +4902,11 @@
             "author": null,
             "ci": null
           }
-        ]
+        ],
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "Notes-Keeper",
@@ -5036,7 +5076,11 @@
           "ok": true,
           "status": 200,
           "reason": "HTTP 200"
-        }
+        },
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "DevPulse",
@@ -5107,7 +5151,11 @@
             "author": "sanjay7978",
             "ci": null
           }
-        ]
+        ],
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "iris-logistic-regression",
@@ -5181,7 +5229,11 @@
             "author": null,
             "ci": null
           }
-        ]
+        ],
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "Travel-Planner",
@@ -5262,7 +5314,11 @@
             "author": "sanjay7978",
             "ci": null
           }
-        ]
+        ],
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "Family-Travel-Tracket",
@@ -5362,7 +5418,11 @@
           "ok": false,
           "status": null,
           "reason": "timed out"
-        }
+        },
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "stripe_pricing_page",
@@ -5432,7 +5492,11 @@
             "author": "sanjay7978",
             "ci": null
           }
-        ]
+        ],
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "Secrets-Project",
@@ -5519,7 +5583,11 @@
             "author": "sanjay7978",
             "ci": null
           }
-        ]
+        ],
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "Environment-Variables",
@@ -5593,7 +5661,11 @@
             "author": "sanjay7978",
             "ci": null
           }
-        ]
+        ],
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "authentication-system",
@@ -5667,7 +5739,11 @@
             "author": null,
             "ci": null
           }
-        ]
+        ],
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "FitMart",
@@ -5698,7 +5774,10 @@
         "commitCount": null,
         "authoredCommitCount": null,
         "files": null,
-        "defaultBranch": "main"
+        "defaultBranch": "main",
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0
       },
       {
         "name": "Netflix-Clone",
@@ -5777,7 +5856,11 @@
             "author": null,
             "ci": null
           }
-        ]
+        ],
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "Game-Verse",
@@ -5889,7 +5972,11 @@
           "ok": true,
           "status": 200,
           "reason": "HTTP 200"
-        }
+        },
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "qr-code-generator",
@@ -5966,7 +6053,11 @@
             "author": null,
             "ci": null
           }
-        ]
+        ],
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "Fin-Track",
@@ -6055,7 +6146,11 @@
             "author": null,
             "ci": null
           }
-        ]
+        ],
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "StudySync",
@@ -6084,7 +6179,10 @@
         "commitCount": null,
         "authoredCommitCount": null,
         "files": null,
-        "defaultBranch": "main"
+        "defaultBranch": "main",
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0
       },
       {
         "name": "Fin",
@@ -6108,7 +6206,10 @@
         "commitCount": null,
         "authoredCommitCount": null,
         "files": null,
-        "defaultBranch": null
+        "defaultBranch": null,
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0
       },
       {
         "name": "ai-study-planner",
@@ -6183,7 +6284,11 @@
             "author": null,
             "ci": null
           }
-        ]
+        ],
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0,
+        "earlyAuthoredCommits": 0
       },
       {
         "name": "Expenditure-Tracker",
@@ -6207,7 +6312,10 @@
         "commitCount": null,
         "authoredCommitCount": null,
         "files": null,
-        "defaultBranch": null
+        "defaultBranch": null,
+        "releases": 0,
+        "tags": 0,
+        "closedIssues": 0
       }
     ],
     "contributions": [
@@ -7674,6 +7782,358 @@
       {
         "date": "2026-12-07",
         "count": 2
+      }
+    ],
+    "mergedPullRequests": [
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-12-07T15:12:11Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-12-05T19:15:53Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-12-05T18:28:46Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-12-05T15:42:30Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-12-05T08:41:57Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-12-05T08:26:04Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-12-05T08:01:42Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-12-04T13:43:19Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-11-30T09:48:22Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-11-21T19:49:37Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-11-05T19:55:28Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-11-05T16:29:42Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-11-05T11:55:10Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-11-05T08:01:18Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-11-05T07:33:35Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-11-05T07:35:55Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-11-05T06:41:54Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-11-04T20:28:20Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-11-04T19:41:42Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-11-04T17:49:12Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-31T17:58:59Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-31T17:20:46Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-31T16:57:26Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-31T16:39:18Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-30T22:53:20Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-29T18:27:33Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-29T12:13:24Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-28T10:31:23Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-28T09:01:38Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-26T10:37:43Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-24T19:37:21Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-24T19:37:01Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-24T10:46:06Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-22T18:30:32Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-22T17:56:46Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/kernel-log-root-cause-analyzer",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-21T19:14:31Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/kernel-log-root-cause-analyzer",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-21T18:50:48Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/kernel-log-root-cause-analyzer",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-21T18:50:33Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/kernel-log-root-cause-analyzer",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-21T17:34:43Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/kernel-log-root-cause-analyzer",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-21T16:48:39Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/kernel-log-root-cause-analyzer",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-21T16:04:55Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/kernel-log-root-cause-analyzer",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-21T15:25:39Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/kernel-log-root-cause-analyzer",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-21T15:07:25Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DriveEase",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-21T08:44:38Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DriveEase",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-20T19:36:50Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-21T09:59:07Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-19T06:26:37Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-19T06:12:10Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-18T18:14:33Z",
+        "mergedBy": "sanjay7978"
+      },
+      {
+        "repo": "sanjay7978/DEV-PULSE",
+        "owner": "sanjay7978",
+        "stars": 0,
+        "mergedAt": "2026-10-18T19:33:58Z",
+        "mergedBy": "sanjay7978"
       }
     ]
   }

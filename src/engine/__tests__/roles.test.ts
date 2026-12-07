@@ -47,4 +47,20 @@ describe("scoreForRole", () => {
   it("is deterministic", () => {
     expect(scoreForRole(fullStack, "backend")).toEqual(scoreForRole(structuredClone(fullStack), "backend"));
   });
+
+  it("reads an older report back unchanged as general, and scales other roles to 100", () => {
+    const old = {
+      categories: [
+        { id: "repositoryQuality" as const, label: "Repository quality", score: 22, max: 30 },
+        { id: "projectComplexity" as const, label: "Project complexity", score: 15, max: 25 },
+        { id: "skillDiversity" as const, label: "Skill diversity", score: 12, max: 20 },
+        { id: "activity" as const, label: "Activity", score: 8, max: 15 },
+        { id: "engineeringPractices" as const, label: "Engineering practices", score: 4, max: 10 },
+      ],
+      skillCoverage: [],
+    };
+    expect(scoreForRole(old, "general").score).toBe(61);
+    const frontend = scoreForRole(old, "frontend");
+    expect(frontend.components.reduce((sum, component) => sum + component.max, 0)).toBeCloseTo(100, 0);
+  });
 });
