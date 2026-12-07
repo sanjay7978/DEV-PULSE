@@ -47,6 +47,7 @@ export const scoreCategoryIdSchema = z.enum([
   "skillDiversity",
   "activity",
   "engineeringPractices",
+  "collaboration",
 ]);
 
 const evidenceSchema = z.object({ repo: z.string(), detail: z.string() });
@@ -63,6 +64,8 @@ export const categoryScoreSchema = z.object({
       points: z.number(),
       maxPoints: z.number(),
       evidence: z.array(evidenceSchema),
+      /** Items checked and not counted, with the reason (dead link, failing CI…). Absent on older reports. */
+      notes: z.array(evidenceSchema).optional(),
     }),
   ),
 });

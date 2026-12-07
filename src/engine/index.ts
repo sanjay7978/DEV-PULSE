@@ -1,5 +1,6 @@
 import { normalizeActivity } from "./activity";
 import { classifyRepo, isAuthorshipReliable } from "./classify";
+import { ciProof } from "./evidence";
 import { extractRepoFacts, type RepoFacts } from "./facts";
 import { scoreProfile } from "./scoring";
 import { computeLanguageShare, computeSkillCoverage, detectTechnologies, groupByCategory } from "./technology";
@@ -7,7 +8,7 @@ import type { EngineResult, ProfileInput, ProjectFacts, RepoAssessment, RepoStat
 
 export * from "./types";
 export { CATEGORY_MAX } from "./scoring";
-export { curve, SCORING_CONFIG } from "./config";
+export { curve, LIFESPAN_DAYS, SCORING_CONFIG } from "./config";
 export { findUngroundedTechnologies, groundingVocabulary } from "./grounding";
 export * from "./roles";
 export { MAX_ACTIVITY_DAYS, normalizeActivity } from "./activity";
@@ -16,14 +17,14 @@ export { MAX_ACTIVITY_DAYS, normalizeActivity } from "./activity";
  * Bump whenever scoring logic changes in a way that changes results.
  * Cached analyses are keyed by this, so a bump invalidates them.
  */
-export const SCORING_VERSION = "2026.12.1";
+export const SCORING_VERSION = "2026.12.3";
 
 function rankRepos(facts: RepoFacts[], assessments: Map<string, RepoAssessment>): string[] {
   const value = (item: RepoFacts) => {
     const weight = assessments.get(item.repo.name)?.weight ?? 0;
     const readme = item.readme && item.readme.contentLength >= 300 && !item.readme.isBoilerplate ? 1 : 0;
     const demo = item.repo.homepageUrl ? 1 : 0;
-    const practices = (item.tests.length > 0 ? 1 : 0) + (item.ci.length > 0 ? 1 : 0);
+    const practices = (item.testProof.value > 0 ? 1 : 0) + (item.ci.length > 0 ? 1 : 0);
     const stars = Math.log10(1 + item.repo.stars);
     return weight * (1 + readme + demo + practices + item.capabilities.size * 0.5 + stars);
   };
@@ -41,6 +42,7 @@ function projectFacts(
   topRepos: string[],
   languages: Set<string>,
   authorshipReliable: boolean,
+  now: Date,
 ): ProjectFacts[] {
   const rank = new Map(topRepos.map((name, index) => [name, index]));
   return facts
@@ -62,7 +64,7 @@ function projectFacts(
             ? Math.round(Math.min(1, repo.authoredCommitCount / repo.commitCount) * 100) / 100
             : null,
         technologies: [...item.strongTech.keys()].filter((name) => !languages.has(name)).sort(),
-        practices: { tests: item.tests.length > 0, ci: item.ci.length > 0 },
+        practices: { tests: item.testProof.value > 0, ci: ciProof(repo, item.ci, now).state === "passing" },
       };
     });
 }
@@ -97,8 +99,17 @@ export function analyzeProfile(profile: ProfileInput, now: Date): EngineResult {
 
   const topRepos = rankRepos(facts, assessments);
   const categories = scoreProfile(
-    { facts, assessments, technologies, techByCategory, contributions: profile.contributions, now },
-    authorshipReliable,
+    {
+      facts,
+      assessments,
+      technologies,
+      techByCategory,
+      contributions: profile.contributions,
+      now,
+      login: profile.login,
+      authorshipReliable,
+      mergedPullRequests: profile.mergedPullRequests,
+    },
   );
 
   return {
@@ -112,7 +123,7 @@ export function analyzeProfile(profile: ProfileInput, now: Date): EngineResult {
     repos: assessmentList,
     repoStats: repoStats(assessmentList),
     topRepos,
-    projects: projectFacts(facts, assessments, topRepos, new Set(technologies.filter((item) => item.category === "language").map((item) => item.name)), authorshipReliable),
+    projects: projectFacts(facts, assessments, topRepos, new Set(technologies.filter((item) => item.category === "language").map((item) => item.name)), authorshipReliable, now),
     activity: normalizeActivity(profile.contributions),
   };
 }

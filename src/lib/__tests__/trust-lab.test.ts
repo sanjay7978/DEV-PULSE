@@ -42,7 +42,7 @@ describe("try to fool it", () => {
 
   it("a repo mostly written by others is discounted", () => {
     const { result, verdict } = attack("borrowed");
-    expect(result).toMatchObject({ classification: "low-authorship", weight: 0.5 });
+    expect(result).toMatchObject({ classification: "low-authorship", weight: 0.1 });
     expect(verdict).toContain("authored 2 of 40 commits");
   });
 
@@ -58,7 +58,7 @@ describe("try to fool it", () => {
     ]);
     expect(result.practices.every((practice) => practice.points > 0)).toBe(true);
     // One real repo: the stricter targets (config.ts) still give it a clear lead over the empty state.
-    expect(result.delta).toBeGreaterThanOrEqual(15);
+    expect(result.delta).toBeGreaterThanOrEqual(12);
   });
 
   it("each toggle maps to the engine rule it claims", () => {

@@ -16,8 +16,9 @@ const CATEGORY_DESCRIPTIONS: Record<CategoryScoreDto["id"], string> = {
   repositoryQuality: "READMEs with real content, setup docs, deployed demos, licenses, descriptions.",
   projectComplexity: "Apps combining auth, databases, APIs, realtime, payments, or AI, detected from dependencies.",
   skillDiversity: "Engineering areas and distinct technologies backed by code.",
-  activity: "Weeks with contributions in the last year, recency, sustained projects.",
-  engineeringPractices: "Automated tests, CI that runs, static typing, containers.",
+  activity: "Weeks with contributions in the last year, the longest run of active weeks, recency, and projects kept going for months.",
+  engineeringPractices: "Tests with real test cases, CI that passes, static typing, containers, descriptive commit messages, releases and closed issues.",
+  collaboration: "Pull requests merged into other people's repositories, and stars and forks from others.",
 };
 
 /** Category bars, each with an expandable list of the signals and repos behind every point. */
@@ -85,6 +86,18 @@ export function ScoreBreakdown({ categories, owner }: { categories: CategoryScor
                       </ul>
                     ) : (
                       <p className="mt-1 text-subtle-foreground">No evidence found.</p>
+                    )}
+                    {signal.notes && signal.notes.length > 0 && (
+                      <ul className="mt-1 space-y-0.5 text-subtle-foreground" aria-label={`${signal.label}: not counted`} data-testid="signal-notes">
+                        {signal.notes.slice(0, 4).map((item, index) => (
+                          <li key={`${item.repo}-${index}`} className="break-words">
+                            Not counted: {item.repo !== "(profile)" && <span className="font-mono">{item.repo}</span>}
+                            {item.repo !== "(profile)" && " — "}
+                            {item.detail}
+                          </li>
+                        ))}
+                        {signal.notes.length > 4 && <li>+{signal.notes.length - 4} more not counted</li>}
+                      </ul>
                     )}
                   </li>
                 ))}

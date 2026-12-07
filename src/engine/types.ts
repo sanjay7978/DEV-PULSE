@@ -18,6 +18,32 @@ export interface RepoFiles {
   workflows?: Record<string, string>;
 }
 
+/** A file in the repo's tree; `size` in bytes when known. */
+export interface TreeFile {
+  path: string;
+  size: number | null;
+}
+
+/** A commit on the default branch, newest first. */
+export interface RecentCommit {
+  /** ISO date the commit was made. */
+  at: string;
+  message: string;
+  /** GitHub login of the author, when the commit is linked to an account. */
+  author: string | null;
+  /** GitHub Actions result for this commit; null when no workflow concluded on it. */
+  ci: "success" | "failure" | null;
+}
+
+/** Result of requesting the repo's homepage URL during analysis. */
+export interface HomepageCheck {
+  ok: boolean;
+  /** HTTP status, or null when there was no answer. */
+  status: number | null;
+  /** Short reason, e.g. "HTTP 404", "timed out", "private address". */
+  reason: string;
+}
+
 export interface RepoInput {
   name: string;
   url: string;
@@ -46,6 +72,35 @@ export interface RepoInput {
   files: RepoFiles | null;
   /** Name of the default branch, for links; not used in scoring. */
   defaultBranch?: string | null;
+  /**
+   * Proof fields. Absent or null means "not read" (an older snapshot, a repo
+   * outside the inspected set, or a failed request): the engine then gives
+   * the old name-based evidence half credit instead of treating it as false.
+   */
+  /** Files up to four levels deep, generated folders skipped. */
+  tree?: TreeFile[] | null;
+  /** Contents of the test and source files chosen by `pickSampleFiles`, keyed by path. */
+  samples?: Record<string, string> | null;
+  /** The latest commits on the default branch, with their CI result. */
+  recentCommits?: RecentCommit[] | null;
+  /** Whether `homepageUrl` answered; absent when it wasn't checked. */
+  homepageCheck?: HomepageCheck | null;
+  /** Releases, tags and closed issues; absent on older snapshots. */
+  releases?: number | null;
+  tags?: number | null;
+  closedIssues?: number | null;
+  /** The owner's commits made at least `LIFESPAN_DAYS` before the last push: proof the project lived for months. */
+  earlyAuthoredCommits?: number | null;
+}
+
+/** A pull request the user opened that someone else merged into a repo the user doesn't own. */
+export interface MergedPullRequest {
+  /** "owner/name" of the target repository. */
+  repo: string;
+  owner: string;
+  stars: number;
+  mergedAt: string;
+  mergedBy: string | null;
 }
 
 export interface ContributionDay {
@@ -73,6 +128,8 @@ export interface ProfileInput {
   repos: RepoInput[];
   /** Last ~365 days of the contribution calendar; null if unavailable. */
   contributions: ContributionDay[] | null;
+  /** The user's most recent merged pull requests (any repo); absent or null when not fetched. */
+  mergedPullRequests?: MergedPullRequest[] | null;
 }
 
 // ---------------------------------------------------------------- output
@@ -117,6 +174,8 @@ export interface Signal {
   points: number;
   maxPoints: number;
   evidence: Evidence[];
+  /** Checked but not counted, with the reason: shown under the evidence, never scored. */
+  notes?: Evidence[];
 }
 
 export const SCORE_CATEGORY_IDS = [
@@ -125,6 +184,7 @@ export const SCORE_CATEGORY_IDS = [
   "skillDiversity",
   "activity",
   "engineeringPractices",
+  "collaboration",
 ] as const;
 export type ScoreCategoryId = (typeof SCORE_CATEGORY_IDS)[number];
 

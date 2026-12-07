@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ciProof } from "../evidence";
 import { extractRepoFacts } from "../facts";
 import { applyFix, ecosystemOf, FIX_KINDS, fixCandidates, fixPlan, MAX_FIX_STEPS } from "../fix-plan";
 import { analyzeProfile } from "../index";
@@ -173,5 +174,29 @@ describe("applyFix", () => {
     const patch = applyFix("readme", bareRepo("notes", { files: { readme: text } }));
     expect(patch?.file?.mode).toBe("append");
     expect(patch?.repo.files?.readme?.startsWith(text)).toBe(true);
+  });
+
+  it("simulates the proof the score now asks for: a passing run, a live link, a second real test file", () => {
+    const sources = Array.from({ length: 4 }, (_, index) => ({ path: `src/m${index}.ts`, size: 900 }));
+    const base = bareRepo("shop", {
+      files: { packageJson: packageJson(["react"], ["vitest"]) },
+      tree: [...sources, { path: "tests/cart.test.ts", size: 400 }],
+      samples: { "tests/cart.test.ts": 'it("adds", () => expect(1).toBe(1));' },
+      recentCommits: [{ at: "2026-10-01T00:00:00Z", message: "work", author: "dev", ci: null }],
+      homepageUrl: "https://shop.example.com",
+      homepageCheck: { ok: false, status: 404, reason: "HTTP 404" },
+    });
+    const ci = applyFix("ci", base, extractRepoFacts(base), NOW)!;
+    expect(ci.repo.recentCommits?.[0]).toMatchObject({ ci: "success", at: NOW.toISOString() });
+    expect(ciProof(ci.repo, extractRepoFacts(ci.repo).ci, NOW).state).toBe("passing");
+
+    const demo = applyFix("demo", base)!;
+    expect(demo.repo.homepageUrl).toBe("https://shop.example.com");
+    expect(demo.repo.homepageCheck?.ok).toBe(true);
+
+    expect(extractRepoFacts(base).testProof.value).toBe(0);
+    const tests = applyFix("tests", base)!;
+    expect(tests.repo.tree?.some((file) => file.path === tests.file?.path)).toBe(true);
+    expect(extractRepoFacts(tests.repo).testProof.value).toBeGreaterThan(0);
   });
 });

@@ -38,6 +38,17 @@ const repoInputSchema = z.object({
     })
     .nullable(),
   defaultBranch: z.string().nullable().optional(),
+  tree: z.array(z.object({ path: z.string(), size: z.number().nullable() })).nullable().optional(),
+  samples: z.record(z.string(), z.string()).nullable().optional(),
+  recentCommits: z
+    .array(z.object({ at: z.string(), message: z.string(), author: z.string().nullable(), ci: z.enum(["success", "failure"]).nullable() }))
+    .nullable()
+    .optional(),
+  homepageCheck: z.object({ ok: z.boolean(), status: z.number().nullable(), reason: z.string() }).nullable().optional(),
+  releases: z.number().nullable().optional(),
+  tags: z.number().nullable().optional(),
+  closedIssues: z.number().nullable().optional(),
+  earlyAuthoredCommits: z.number().nullable().optional(),
 });
 
 export const profileInputSchema = z.object({
@@ -52,4 +63,8 @@ export const profileInputSchema = z.object({
   publicRepoCount: z.number(),
   repos: z.array(repoInputSchema),
   contributions: z.array(z.object({ date: z.string(), count: z.number() })).nullable(),
+  mergedPullRequests: z
+    .array(z.object({ repo: z.string(), owner: z.string(), stars: z.number(), mergedAt: z.string(), mergedBy: z.string().nullable() }))
+    .nullable()
+    .optional(),
 }) satisfies z.ZodType<ProfileInput>;

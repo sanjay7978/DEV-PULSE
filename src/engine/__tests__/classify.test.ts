@@ -24,10 +24,34 @@ describe("classifyRepo", () => {
   it("discounts repos mostly written by others, but only when authorship data is reliable", () => {
     expect(classify({ commitCount: 100, authoredCommitCount: 5 })).toMatchObject({
       classification: "low-authorship",
-      weight: 0.5,
-      reasons: ["@dev authored 5 of 100 commits"],
+      weight: 0.1,
+      reasons: ["@dev authored 5 of 100 commits (counted at 10%)"],
     });
     expect(classify({ commitCount: 100, authoredCommitCount: 5 }, false)).toMatchObject({ classification: "original", weight: 1 });
+  });
+
+  it("weights a repo by the owner's share of commits, full from 60%", () => {
+    expect(classify({ commitCount: 100, authoredCommitCount: 60 })).toMatchObject({ classification: "original", weight: 1 });
+    expect(classify({ commitCount: 100, authoredCommitCount: 30 })).toMatchObject({
+      classification: "original",
+      weight: 0.5,
+      reasons: ["@dev authored 30 of 100 commits (counted at 50%)"],
+    });
+  });
+
+  it("leaves bot commits out of the total, and says so", () => {
+    const sample = Array.from({ length: 20 }, (_, index) => ({
+      at: "2026-09-01T00:00:00Z",
+      message: "chore",
+      author: index < 10 ? "dependabot[bot]" : "dev",
+      ci: null,
+    }));
+    // 100 commits, half of them by bots: 50 human commits, 40 of them the owner's.
+    const result = classify({ commitCount: 100, authoredCommitCount: 40, recentCommits: sample });
+    expect(result.weight).toBe(1);
+    expect(result.reasons).toEqual(["10 of the latest 20 commits are by bots; about 50 bot commits left out of the total"]);
+    // Bots can't inflate a share either: the owner never counts for more than their own commits.
+    expect(classify({ commitCount: 100, authoredCommitCount: 10, recentCommits: sample }).weight).toBe(0.33);
   });
 
   it("discounts single-commit bulk uploads", () => {

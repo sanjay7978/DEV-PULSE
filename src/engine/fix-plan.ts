@@ -237,10 +237,13 @@ function withRootEntry(repo: RepoInput, entry: RootEntry): RootEntry[] {
   return entries.some((item) => item.name === entry.name) ? entries : [...entries, entry];
 }
 
+/** The repo with one more file: in the root listing, and in the tree and the files read when those were fetched. */
 function addFile(repo: RepoInput, path: string, content: string): Patch {
   const [top, ...rest] = path.split("/");
+  const tree = repo.tree ? [...repo.tree.filter((file) => file.path !== path), { path, size: content.length }] : repo.tree;
+  const samples = repo.tree ? { ...(repo.samples ?? {}), [path]: content } : repo.samples;
   return {
-    repo: { ...repo, rootEntries: withRootEntry(repo, { name: top, type: rest.length > 0 ? "tree" : "blob" }) },
+    repo: { ...repo, rootEntries: withRootEntry(repo, { name: top, type: rest.length > 0 ? "tree" : "blob" }), tree, samples },
     file: { path, content, mode: "create" },
   };
 }
@@ -252,14 +255,18 @@ function isDeepReadme(facts: RepoFacts): boolean {
   );
 }
 
-/** The patched repo and the file to commit, or null when this fix doesn't apply to this repo. */
-export function applyFix(kind: FixKind, repo: RepoInput, facts: RepoFacts = extractRepoFacts(repo)): Patch | null {
+/**
+ * The patched repo and the file to commit, or null when this fix doesn't apply to this repo.
+ * A workflow is simulated as passing at `now`, a homepage as answering: the step says so.
+ */
+export function applyFix(kind: FixKind, repo: RepoInput, facts: RepoFacts = extractRepoFacts(repo), now: Date = new Date(repo.pushedAt ?? repo.createdAt)): Patch | null {
   const ecosystem = ecosystemOf(repo);
   switch (kind) {
     case "tests": {
-      if (facts.tests.length > 0) return null;
+      // A repo whose tests already count needs no starter file; one with a test folder but no real tests does.
+      if (facts.testProof.value > 0 || (!facts.testProof.known && facts.tests.length > 0)) return null;
       const file = testFile(ecosystem, repo);
-      return file ? addFile(repo, file.path, file.content) : null;
+      return file && !repo.tree?.some((item) => item.path === file.path) ? addFile(repo, file.path, file.content) : null;
     }
     case "test-runner": {
       if ([...facts.strongTech.keys()].some((name) => name === "Vitest" || name === "pytest" || name === "Jest")) return null;
@@ -271,8 +278,13 @@ export function applyFix(kind: FixKind, repo: RepoInput, facts: RepoFacts = extr
       const content = ciWorkflow(ecosystem, repo);
       if (!content) return null;
       const patched = addFile(repo, ".github/workflows/ci.yml", content);
+      const passing = { at: now.toISOString(), message: "Add CI", author: null, ci: "success" as const };
       return {
-        repo: { ...patched.repo, files: { ...repo.files, workflows: { ...(repo.files?.workflows ?? {}), "ci.yml": content } } },
+        repo: {
+          ...patched.repo,
+          files: { ...repo.files, workflows: { ...(repo.files?.workflows ?? {}), "ci.yml": content } },
+          recentCommits: repo.recentCommits ? [passing, ...repo.recentCommits] : repo.recentCommits,
+        },
         file: patched.file,
       };
     }
@@ -301,9 +313,14 @@ export function applyFix(kind: FixKind, repo: RepoInput, facts: RepoFacts = extr
       };
     }
     case "demo": {
-      if (/^https?:\/\/\S+\.\S+/.test(repo.homepageUrl ?? "")) return null;
+      const linked = /^https?:\/\/\S+\.\S+/.test(repo.homepageUrl ?? "");
+      // A linked demo that answers needs nothing; a dead one is worth redeploying.
+      if (linked && repo.homepageCheck?.ok !== false) return null;
       if (![...facts.strongTech.keys()].some((name) => FRONTEND_TECH.has(name))) return null;
-      return { repo: { ...repo, homepageUrl: `https://${repo.name.toLowerCase()}.example.app` }, file: null };
+      return {
+        repo: { ...repo, homepageUrl: linked ? repo.homepageUrl : `https://${repo.name.toLowerCase()}.example.app`, homepageCheck: { ok: true, status: 200, reason: "HTTP 200 (once deployed)" } },
+        file: null,
+      };
     }
     case "about": {
       if ((repo.description?.trim().length ?? 0) >= 15 && repo.topics.length > 0) return null;
@@ -372,7 +389,7 @@ export function fixPlan(profile: ProfileInput, now: Date, baseline: EngineResult
       for (const kind of FIX_KINDS) {
         const key = `${name}:${kind}`;
         if (used.has(key)) continue;
-        const patch = applyFix(kind, repo, facts);
+        const patch = applyFix(kind, repo, facts, now);
         if (!patch) continue;
         const nextProfile = { ...current, repos: current.repos.map((item) => (item.name === name ? patch.repo : item)) };
         const result = analyzeProfile(nextProfile, now);

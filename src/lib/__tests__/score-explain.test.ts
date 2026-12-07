@@ -54,7 +54,8 @@ describe("explainChange", () => {
     const after = snapshotOf(patched(patched(base, "DriveEase", "tests"), "Fin-Track", "ci"), "2026-10-01T00:00:00.000Z");
     const headline = changeHeadline(explainChange(before, after)!);
     expect(headline).toContain(" and ");
-    expect(headline).toMatch(/added tests to DriveEase|set up CI in Fin-Track/);
+    // The two biggest gains lead: with unread trees and run status at half credit, the new engineering areas outweigh the practices.
+    expect(headline).toMatch(/added tests to DriveEase|set up CI in Fin-Track|the profile now covers/);
   });
 
   it("says plainly what was lost", () => {

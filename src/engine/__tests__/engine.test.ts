@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { analyzeProfile, CATEGORY_MAX, type EngineResult, SCORING_VERSION } from "../index";
-import { GOOD_README, NOW, profile, repo, strongRepo, weeklyContributions } from "./fixtures";
+import { analyzeProfile, CATEGORY_MAX, type EngineResult, SCORING_CONFIG, SCORING_VERSION } from "../index";
+import { GOOD_README, NOW, profile, repo, strongProfile, strongRepo, weeklyContributions } from "./fixtures";
 
 const categoryScore = (result: EngineResult, id: string) => result.categories.find((item) => item.id === id)?.score ?? -1;
 
@@ -10,7 +10,7 @@ describe("analyzeProfile — structure", () => {
     NOW,
   );
 
-  it("returns five categories whose maxima sum to 100", () => {
+  it("returns six categories whose maxima sum to 100", () => {
     expect(result.categories.map((item) => item.id)).toEqual(Object.keys(CATEGORY_MAX));
     expect(result.categories.reduce((sum, item) => sum + item.max, 0)).toBe(100);
   });
@@ -41,10 +41,8 @@ describe("analyzeProfile — structure", () => {
     expect(result.score).toBeLessThan(75);
   });
 
-  it("scores a broad, active profile of real projects as strong", () => {
-    const names = ["inventory-service", "billing-api", "chat-server", "ledger", "scheduler", "search-api", "media-pipeline", "notify-hub"];
-    const broad = analyzeProfile(profile(names.map((name) => strongRepo(name)), { contributions: weeklyContributions(44) }), NOW);
-    expect(broad.score).toBeGreaterThanOrEqual(75);
+  it("scores a genuinely strong profile as strong", () => {
+    expect(analyzeProfile(strongProfile(), NOW).score).toBeGreaterThanOrEqual(75);
   });
 });
 
@@ -102,10 +100,10 @@ describe("analyzeProfile — resistance to gaming", () => {
     expect(many - few).toBeLessThanOrEqual(3);
   });
 
-  it("ignores star counts in the score (no star-farming)", () => {
+  it("caps what stars can add (no star-farming)", () => {
     const plain = analyzeProfile(profile([strongRepo("app")]), NOW).score;
-    const starred = analyzeProfile(profile([strongRepo("app", { stars: 50_000 })]), NOW).score;
-    expect(starred).toBe(plain);
+    const starred = analyzeProfile(profile([strongRepo("app", { stars: 50_000, forks: 9_000 })]), NOW).score;
+    expect(starred - plain).toBeLessThanOrEqual(SCORING_CONFIG.points.collaboration.reach);
   });
 });
 

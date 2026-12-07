@@ -1,0 +1,177 @@
+import { describe, expect, it } from "vitest";
+import { ciProof, hasTestCases, importCheck, isSourcePath, isTestPath, pickSampleFiles, testProof } from "../evidence";
+import { extractRepoFacts } from "../facts";
+import { analyzeProfile } from "../index";
+import { TECH_RULES } from "../rules";
+import { NOW, profile, provenRepo, REAL_TEST, repo, STRONG_SOURCES, strongRepo } from "./fixtures";
+
+const rule = (name: string) => TECH_RULES.find((item) => item.name === name)!;
+const signalOf = (result: ReturnType<typeof analyzeProfile>, id: string) =>
+  result.categories.flatMap((category) => category.signals).find((item) => item.id === id)!;
+
+describe("paths", () => {
+  it("tells tests from source, and skips generated folders and configs", () => {
+    expect(isTestPath("src/cart.test.ts")).toBe(true);
+    expect(isTestPath("tests/test_cart.py")).toBe(true);
+    expect(isTestPath("src/__tests__/cart.ts")).toBe(true);
+    expect(isTestPath("pkg/cart_test.go")).toBe(true);
+    expect(isSourcePath("src/cart.ts")).toBe(true);
+    expect(isSourcePath("node_modules/react/index.js")).toBe(false);
+    expect(isSourcePath("vite.config.ts")).toBe(false);
+    expect(isSourcePath("src/types.d.ts")).toBe(false);
+    expect(isSourcePath("README.md")).toBe(false);
+  });
+
+  it("reads files named like tests before helpers in a test folder", () => {
+    const picked = pickSampleFiles([
+      { path: "tests/arduino_stub.h", size: 700 },
+      { path: "tests/test_ai.py", size: 900 },
+      { path: "tests/test_server.py", size: 900 },
+    ]);
+    expect(picked.tests).toEqual(["tests/test_ai.py", "tests/test_server.py", "tests/arduino_stub.h"]);
+  });
+
+  it("picks test files from different folders and wiring files first, deterministically", () => {
+    const tree = [
+      { path: "tests/a.test.ts", size: 500 },
+      { path: "tests/b.test.ts", size: 500 },
+      { path: "src/__tests__/c.test.ts", size: 500 },
+      { path: "src/deep/nested/helper.ts", size: 500 },
+      { path: "src/lib/db.ts", size: 500 },
+      { path: "src/huge.ts", size: 900_000 },
+    ];
+    const picked = pickSampleFiles(tree);
+    expect(picked.tests).toEqual(["src/__tests__/c.test.ts", "tests/a.test.ts", "tests/b.test.ts"]);
+    expect(picked.sources[0]).toBe("src/lib/db.ts");
+    expect(picked.sources).not.toContain("src/huge.ts");
+    expect(pickSampleFiles([...tree].reverse())).toEqual(picked);
+  });
+});
+
+describe("tests need real test cases", () => {
+  it("recognizes test cases in several languages", () => {
+    expect(hasTestCases(REAL_TEST)).toBe(true);
+    expect(hasTestCases("def test_total():\n    assert total([1]) == 1\n")).toBe(true);
+    expect(hasTestCases("#[test]\nfn adds() {}")).toBe(true);
+    expect(hasTestCases("// TODO: write tests\nexport {};\n")).toBe(false);
+  });
+
+  it("gives an empty tests folder nothing", () => {
+    const empty = repo({ rootEntries: [{ name: "tests", type: "tree" }], tree: [{ path: "src/app.ts", size: 900 }], samples: {} });
+    expect(testProof(empty, ["tests/ directory"])).toMatchObject({ value: 0, note: "test folder or runner, but no test files" });
+  });
+
+  it("gives a single sample test nothing", () => {
+    const one = repo({ tree: [{ path: "tests/smoke.test.ts", size: 300 }, { path: "src/app.ts", size: 900 }], samples: { "tests/smoke.test.ts": REAL_TEST } });
+    expect(testProof(one, []).value).toBe(0);
+  });
+
+  it("gives test files without test cases nothing", () => {
+    const hollow = repo({
+      tree: [{ path: "tests/a.test.ts", size: 300 }, { path: "tests/b.test.ts", size: 300 }, { path: "src/app.ts", size: 900 }],
+      samples: { "tests/a.test.ts": "export {};\n", "tests/b.test.ts": "// soon\n" },
+    });
+    expect(testProof(hollow, []).value).toBe(0);
+  });
+
+  it("scores a suite by its test-to-source ratio", () => {
+    const proof = extractRepoFacts(provenRepo("shop")).testProof;
+    expect(proof).toMatchObject({ testFiles: 3, sourceFiles: 12, value: 1 });
+    const thin = provenRepo("thin", { tree: [...provenRepo("x").tree!, ...Array.from({ length: 24 }, (_, index) => ({ path: `src/more/m${index}.ts`, size: 900 }))] });
+    expect(extractRepoFacts(thin).testProof.value).toBeCloseTo(3 / 36 / 0.25, 5);
+  });
+
+  it("falls back to name-based signs at half credit when the tree wasn't read", () => {
+    expect(testProof(repo({ tree: null }), ["tests/ directory"]).value).toBe(0.5);
+  });
+});
+
+describe("CI must be passing and recent", () => {
+  const commit = (at: string, ci: "success" | "failure" | null) => ({ at, message: "work", author: "dev", ci });
+
+  it("counts a recent passing run", () => {
+    expect(ciProof(repo({ recentCommits: [commit("2026-10-01T00:00:00Z", "success")] }), ["ci.yml"], NOW)).toMatchObject({ state: "passing", value: 1 });
+  });
+
+  it("gives failing, stale and never-run CI nothing", () => {
+    expect(ciProof(repo({ recentCommits: [commit("2026-10-01T00:00:00Z", "failure"), commit("2026-09-01T00:00:00Z", "success")] }), ["ci.yml"], NOW).state).toBe("failing");
+    expect(ciProof(repo({ recentCommits: [commit("2026-05-01T00:00:00Z", "success")] }), ["ci.yml"], NOW)).toMatchObject({ state: "stale", value: 0 });
+    expect(ciProof(repo({ recentCommits: [commit("2026-10-01T00:00:00Z", null)] }), ["ci.yml"], NOW)).toMatchObject({ state: "never-ran", value: 0 });
+  });
+
+  it("judges by the latest commit that has a run", () => {
+    expect(ciProof(repo({ recentCommits: [commit("2026-10-10T00:00:00Z", null), commit("2026-10-01T00:00:00Z", "success")] }), ["ci.yml"], NOW).state).toBe("passing");
+  });
+
+  it("counts unknown run status at half", () => {
+    expect(ciProof(repo({ recentCommits: null }), ["ci.yml"], NOW)).toMatchObject({ state: "unknown", value: 0.5 });
+  });
+});
+
+describe("dependencies must be imported", () => {
+  const sources = { "src/a.ts": "export const a = 1;\n", "src/b.ts": "export const b = 2;\n", "src/c.ts": "export const c = 3;\n" };
+
+  it("finds ES, CommonJS, dynamic and Python imports", () => {
+    const withSources = (extra: Record<string, string>) => repo({ samples: { ...sources, ...extra } });
+    expect(importCheck(rule("Stripe"), { npm: ["stripe"], python: [] }, withSources({ "src/pay.ts": 'import Stripe from "stripe";' })).imported).toBe(true);
+    expect(importCheck(rule("Express.js"), { npm: ["express"], python: [] }, withSources({ "src/s.js": "const express = require('express');" })).imported).toBe(true);
+    expect(importCheck(rule("OpenAI"), { npm: ["openai"], python: [] }, withSources({ "src/ai.ts": 'const m = await import("openai/resources");' })).imported).toBe(true);
+    expect(importCheck(rule("scikit-learn"), { npm: [], python: ["scikit-learn"] }, withSources({ "train.py": "from sklearn.linear_model import Ridge" })).imported).toBe(true);
+  });
+
+  it("doesn't count a name in a comment or a string", () => {
+    const check = importCheck(rule("Stripe"), { npm: ["stripe"], python: [] }, repo({ samples: { ...sources, "src/pay.ts": "// TODO: add stripe\nconst label = 'stripe';" } }));
+    expect(check).toMatchObject({ checked: true, imported: false });
+  });
+
+  it("doesn't judge with too few source files read", () => {
+    expect(importCheck(rule("Stripe"), { npm: ["stripe"], python: [] }, repo({ samples: { "src/a.ts": "" } }))).toMatchObject({ checked: false, imported: true });
+  });
+
+  it("accepts a file only that technology uses as proof", () => {
+    expect(importCheck(rule("React"), { npm: ["react"], python: [] }, repo({ tree: [{ path: "src/App.tsx", size: 900 }], samples: sources })).imported).toBe(true);
+  });
+
+  it("turns an unused dependency into a mention with a note, and drops its capability", () => {
+    const padded = strongRepo("padded", {
+      tree: Object.keys(STRONG_SOURCES).map((path) => ({ path, size: 900 })),
+      samples: { ...sources, "src/x.ts": "export const x = 1;" },
+    });
+    const facts = extractRepoFacts(padded);
+    expect(facts.strongTech.has("Stripe")).toBe(false);
+    expect(facts.weakTech.get("Stripe")).toBe("dependency");
+    expect(facts.capabilities.has("payments")).toBe(false);
+    expect(facts.unusedDependencies.get("Stripe")).toMatch(/declared but not imported/);
+    // Next.js is still proven by its config file? Not here: strongRepo has no next.config, so it's a mention too.
+    expect(facts.strongTech.has("Next.js")).toBe(false);
+  });
+});
+
+describe("scoring with proof", () => {
+  it("shows dead demos, failing CI and hollow tests as not counted", () => {
+    const shaky = provenRepo("shaky", {
+      homepageCheck: { ok: false, status: 404, reason: "HTTP 404" },
+      recentCommits: [{ at: "2026-10-10T00:00:00Z", message: "wip", author: "dev", ci: "failure" }],
+      samples: { ...STRONG_SOURCES, "tests/stock.test.ts": "export {};", "tests/orders.test.ts": "export {};" },
+    });
+    const result = analyzeProfile(profile([shaky]), NOW);
+    expect(signalOf(result, "live-demo")).toMatchObject({ points: 0, notes: [{ repo: "shaky", detail: expect.stringContaining("HTTP 404") }] });
+    expect(signalOf(result, "ci")).toMatchObject({ points: 0, notes: [{ repo: "shaky", detail: expect.stringContaining("failed") }] });
+    expect(signalOf(result, "tests").points).toBe(0);
+    expect(signalOf(result, "tests").notes?.[0]?.detail).toMatch(/none of the 2 read contain a test case/);
+    expect(result.projects[0].practices).toEqual({ tests: false, ci: false });
+  });
+
+  it("gives proven practices full repo credit", () => {
+    const result = analyzeProfile(profile([provenRepo("shop")]), NOW);
+    expect(signalOf(result, "tests").evidence[0].detail).toMatch(/3 test files for 12 source files/);
+    expect(signalOf(result, "ci").evidence[0].detail).toMatch(/Latest run passed/);
+    expect(result.projects[0].practices).toEqual({ tests: true, ci: true });
+  });
+
+  it("measures the longest run of active weeks", () => {
+    const days = [0, 1, 2, 3, 10, 11].map((week) => ({ date: new Date(NOW.getTime() - (week * 7 + 1) * 86_400_000).toISOString().slice(0, 10), count: 1 }));
+    const result = analyzeProfile(profile([provenRepo("shop")], { contributions: days }), NOW);
+    expect(signalOf(result, "stretch").evidence[0].detail).toBe("4 week(s) in a row with contributions");
+  });
+});

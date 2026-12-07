@@ -1,3 +1,4 @@
+import { CATEGORY_MAX } from "./scoring";
 import type { ScoreCategoryId, TechCategory } from "./types";
 
 /**
@@ -26,28 +27,28 @@ export const ROLE_PRESETS: Record<RoleId, RolePreset> = {
     id: "general",
     label: "General",
     description: "Balanced weighting across all categories (the default score).",
-    weights: { repositoryQuality: 30, projectComplexity: 25, skillDiversity: 20, activity: 15, engineeringPractices: 10, stackFit: 0 },
+    weights: { ...CATEGORY_MAX, stackFit: 0 },
     focus: [],
   },
   frontend: {
     id: "frontend",
     label: "Frontend",
     description: "Emphasizes frontend and testing stack, documentation, and engineering practices.",
-    weights: { repositoryQuality: 25, projectComplexity: 15, skillDiversity: 10, activity: 15, engineeringPractices: 15, stackFit: 20 },
+    weights: { repositoryQuality: 18, projectComplexity: 12, skillDiversity: 8, activity: 12, engineeringPractices: 15, collaboration: 15, stackFit: 20 },
     focus: ["frontend", "testing"],
   },
   backend: {
     id: "backend",
     label: "Backend",
     description: "Emphasizes multi-layer applications and backend, database, and DevOps stack.",
-    weights: { repositoryQuality: 20, projectComplexity: 25, skillDiversity: 10, activity: 15, engineeringPractices: 10, stackFit: 20 },
+    weights: { repositoryQuality: 15, projectComplexity: 20, skillDiversity: 8, activity: 12, engineeringPractices: 10, collaboration: 15, stackFit: 20 },
     focus: ["backend", "database", "devops"],
   },
   ml: {
     id: "ml",
     label: "ML / AI",
     description: "Emphasizes AI/ML stack (model libraries, LLM SDKs, data tooling).",
-    weights: { repositoryQuality: 20, projectComplexity: 15, skillDiversity: 10, activity: 15, engineeringPractices: 10, stackFit: 30 },
+    weights: { repositoryQuality: 15, projectComplexity: 12, skillDiversity: 7, activity: 11, engineeringPractices: 10, collaboration: 15, stackFit: 30 },
     focus: ["ai"],
   },
 };
@@ -79,20 +80,27 @@ export function scoreForRole(input: RoleScoreInput, role: RoleId): RoleScore {
   const preset = ROLE_PRESETS[role];
   const round1 = (value: number) => Math.round(value * 10) / 10;
 
-  const components: RoleScoreComponent[] = input.categories
-    .filter((category) => preset.weights[category.id] > 0)
-    .map((category) => {
-      const max = preset.weights[category.id];
-      const fraction = category.max > 0 ? category.score / category.max : 0;
-      return { id: category.id, label: category.label, max, score: round1(fraction * max) };
-    });
+  // General is the report's own score: each category keeps its own maximum, so a
+  // report from an older scoring version (other categories or weights) reads back unchanged.
+  const weightOf = (category: RoleScoreInput["categories"][number]) => (role === "general" ? category.max : (preset.weights[category.id] ?? 0));
+  const present = input.categories.filter((category) => weightOf(category) > 0);
+  // A category the report doesn't have (older versions had no "collaboration") is
+  // left out and the rest scaled up, so every role still reads out of 100.
+  const presentWeight = present.reduce((sum, category) => sum + weightOf(category), 0) + preset.weights.stackFit;
+  const scale = role === "general" || presentWeight === 0 ? 1 : 100 / presentWeight;
+
+  const components: RoleScoreComponent[] = present.map((category) => {
+    const max = round1(weightOf(category) * scale);
+    const fraction = category.max > 0 ? category.score / category.max : 0;
+    return { id: category.id, label: category.label, max, score: round1(fraction * max) };
+  });
 
   if (preset.weights.stackFit > 0) {
     const coverage = preset.focus.map(
       (area) => input.skillCoverage.find((item) => item.category === area)?.value ?? 0,
     );
     const fraction = coverage.reduce((sum, value) => sum + value, 0) / (coverage.length * 100);
-    const max = preset.weights.stackFit;
+    const max = round1(preset.weights.stackFit * scale);
     components.push({ id: "stackFit", label: `${preset.label} stack fit`, max, score: round1(fraction * max) });
   }
 

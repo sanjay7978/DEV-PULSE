@@ -1,4 +1,7 @@
 import { SCORING_CONFIG, toward } from "./config";
+import { isBotLogin } from "./classify";
+import { ciProof } from "./evidence";
+import { LIFESPAN_DAYS } from "./config";
 import type { RepoFacts } from "./facts";
 import { categoryLabel } from "./technology";
 import type {
@@ -6,6 +9,7 @@ import type {
   ContributionDay,
   DetectedTechnology,
   Evidence,
+  MergedPullRequest,
   RepoAssessment,
   ScoreCategoryId,
   Signal,
@@ -25,13 +29,12 @@ import type {
  *   has diminishing returns.
  */
 
-export const CATEGORY_MAX: Record<ScoreCategoryId, number> = {
-  repositoryQuality: 30,
-  projectComplexity: 25,
-  skillDiversity: 20,
-  activity: 15,
-  engineeringPractices: 10,
-};
+const POINTS = SCORING_CONFIG.points;
+
+/** Each category's maximum: the sum of its signals' points in SCORING_CONFIG. */
+export const CATEGORY_MAX = Object.fromEntries(
+  (Object.keys(POINTS) as ScoreCategoryId[]).map((id) => [id, Object.values(POINTS[id] as Record<string, number>).reduce((sum, value) => sum + value, 0)]),
+) as Record<ScoreCategoryId, number>;
 
 const CATEGORY_LABELS: Record<ScoreCategoryId, string> = {
   repositoryQuality: "Repository quality",
@@ -39,6 +42,7 @@ const CATEGORY_LABELS: Record<ScoreCategoryId, string> = {
   skillDiversity: "Skill diversity",
   activity: "Activity",
   engineeringPractices: "Engineering practices",
+  collaboration: "Collaboration",
 };
 
 const DAY_MS = 86_400_000;
@@ -54,6 +58,10 @@ export interface ScoringContext {
   techByCategory: Record<TechCategory, string[]>;
   contributions: ContributionDay[] | null;
   now: Date;
+  login: string;
+  authorshipReliable: boolean;
+  /** Absent or null when GitHub didn't return them. */
+  mergedPullRequests?: MergedPullRequest[] | null;
 }
 
 interface WeightedRepo {
@@ -61,8 +69,15 @@ interface WeightedRepo {
   weight: number;
 }
 
-function signal(id: string, label: string, maxPoints: number, fraction: number, evidence: Evidence[]): Signal {
-  return { id, label, maxPoints, points: round1(maxPoints * fraction), evidence };
+function signal(id: string, label: string, maxPoints: number, fraction: number, evidence: Evidence[], notes: Evidence[] = []): Signal {
+  return { id, label, maxPoints, points: round1(maxPoints * fraction), evidence, ...(notes.length > 0 ? { notes } : {}) };
+}
+
+/** A homepage that answered counts fully, a dead one not at all, an unchecked one at half. */
+function demoValue(repo: WeightedRepo): number {
+  const check = repo.facts.repo.homepageCheck;
+  if (check === undefined || check === null) return 0.5;
+  return check.ok ? 1 : 0;
 }
 
 /**
@@ -106,7 +121,9 @@ function repositoryQuality(counted: WeightedRepo[]): CategoryScore {
   const deep = readmes.filter(
     (repo) => (repo.facts.readme?.headingCount ?? 0) >= LIMIT.docsHeadings && (repo.facts.readme?.hasSetupSection || repo.facts.readme?.hasCodeBlock),
   );
-  const demos = counted.filter((repo) => /^https?:\/\/\S+\.\S+/.test(repo.facts.repo.homepageUrl ?? ""));
+  const withHomepage = counted.filter((repo) => /^https?:\/\/\S+\.\S+/.test(repo.facts.repo.homepageUrl ?? ""));
+  const demos = withHomepage.filter((repo) => demoValue(repo) > 0);
+  const deadDemos = withHomepage.filter((repo) => demoValue(repo) === 0);
   const licensed = counted.filter((repo) => repo.facts.repo.license !== null);
   const described = counted.filter(
     (repo) => (repo.facts.repo.description?.trim().length ?? 0) >= LIMIT.describedChars && repo.facts.repo.topics.length > 0,
@@ -116,35 +133,40 @@ function repositoryQuality(counted: WeightedRepo[]): CategoryScore {
     signal(
       "readme-coverage",
       "Substantive READMEs",
-      10,
+      POINTS.repositoryQuality["readme-coverage"],
       coverage * toward(weightedSum(readmes), "readmes"),
       evidenceFor(readmes, (repo) => `README with ~${repo.facts.readme?.contentLength.toLocaleString("en-US")} characters of content${weightNote(repo)}`),
     ),
     signal(
       "readme-depth",
       "Structured docs with setup/usage",
-      6,
+      POINTS.repositoryQuality["readme-depth"],
       toward(weightedSum(deep), "docs"),
       evidenceFor(deep, (repo) => `${repo.facts.readme?.headingCount} sections, ${repo.facts.readme?.hasSetupSection ? "setup/usage instructions" : "code examples"}${weightNote(repo)}`),
     ),
     signal(
       "live-demo",
       "Deployed demos",
-      5,
-      toward(weightedSum(demos), "demos"),
-      evidenceFor(demos, (repo) => `Homepage: ${repo.facts.repo.homepageUrl}${weightNote(repo)}`),
+      POINTS.repositoryQuality["live-demo"],
+      toward(weightedSum(demos, demoValue), "demos"),
+      evidenceFor(demos, (repo) => {
+        const check = repo.facts.repo.homepageCheck;
+        const status = check ? `answered ${check.reason}` : "not checked, counted at half";
+        return `Homepage ${repo.facts.repo.homepageUrl} ${status}${weightNote(repo)}`;
+      }),
+      evidenceFor(deadDemos, (repo) => `Homepage ${repo.facts.repo.homepageUrl} did not answer: ${repo.facts.repo.homepageCheck?.reason ?? "no response"}`),
     ),
     signal(
       "license",
       "Licensed projects",
-      4,
+      POINTS.repositoryQuality.license,
       toward(weightedSum(licensed), "licenses"),
       evidenceFor(licensed, (repo) => `${repo.facts.repo.license} license${weightNote(repo)}`),
     ),
     signal(
       "metadata",
       "Descriptions and topics",
-      5,
+      POINTS.repositoryQuality.metadata,
       toward(weightedSum(described), "metadata"),
       evidenceFor(described, (repo) => `Description and ${repo.facts.repo.topics.length} topic(s)${weightNote(repo)}`),
     ),
@@ -173,14 +195,14 @@ function projectComplexity(counted: WeightedRepo[]): CategoryScore {
     signal(
       "multi-layer",
       "Multi-layer applications",
-      12,
+      POINTS.projectComplexity["multi-layer"],
       toward(layeredValue, "multiLayer"),
       evidenceFor(layered, (repo) => `Combines ${capabilitiesOf(repo).join(", ")} (from dependencies)${weightNote(repo)}`),
     ),
     signal(
       "integration-breadth",
       "Breadth of integrations",
-      8,
+      POINTS.projectComplexity["integration-breadth"],
       toward(breadth.size, "integrationBreadth"),
       [...breadth.entries()]
         .sort(([a], [b]) => a.localeCompare(b))
@@ -189,14 +211,14 @@ function projectComplexity(counted: WeightedRepo[]): CategoryScore {
     signal(
       "substantial-code",
       "Substantial codebases",
-      5,
+      POINTS.projectComplexity["substantial-code"],
       toward(weightedSum(substantial), "substantialCode"),
       evidenceFor(substantial, (repo) => `~${Math.round(repo.facts.codeBytes / 1_000)} KB of source code${weightNote(repo)}`),
     ),
   ]);
 }
 
-function skillDiversity(technologies: DetectedTechnology[], techByCategory: Record<TechCategory, string[]>): CategoryScore {
+function skillDiversity(counted: WeightedRepo[], technologies: DetectedTechnology[], techByCategory: Record<TechCategory, string[]>): CategoryScore {
   const covered = (Object.entries(techByCategory) as Array<[TechCategory, string[]]>).filter(([, names]) => names.length > 0);
   const strong = technologies.filter((technology) => technology.strength === "strong");
 
@@ -204,24 +226,39 @@ function skillDiversity(technologies: DetectedTechnology[], techByCategory: Reco
     signal(
       "categories",
       "Engineering areas covered",
-      12,
+      POINTS.skillDiversity.categories,
       Math.min(1, covered.length / SCORING_CONFIG.engineeringAreas),
       covered.map(([key, names]) => ({ repo: PROFILE, detail: `${categoryLabel(key)}: ${names.join(", ")}` })),
     ),
     signal(
       "technologies",
       "Distinct technologies (code-backed)",
-      8,
+      POINTS.skillDiversity.technologies,
       toward(strong.length, "technologies"),
       strong.map((technology) => ({
         repo: technology.evidence[0]?.repo ?? PROFILE,
         detail: `${technology.name} — ${technology.evidence.length} repo(s)`,
       })),
+      counted.flatMap((repo) =>
+        [...repo.facts.unusedDependencies].sort(([a], [b]) => a.localeCompare(b)).map(([name, reason]) => ({ repo: repo.facts.repo.name, detail: `${name}: ${reason}` })),
+      ),
     ),
   ]);
 }
 
-function activity(counted: WeightedRepo[], contributions: ContributionDay[] | null, now: Date, authorshipReliable: boolean): CategoryScore {
+/** Longest run of consecutive indices in a set (weeks or months, newest = 0). */
+function longestRun(indices: Set<number>): number {
+  let best = 0;
+  for (const index of indices) {
+    if (indices.has(index - 1)) continue;
+    let length = 1;
+    while (indices.has(index + length)) length += 1;
+    best = Math.max(best, length);
+  }
+  return best;
+}
+
+function activity(counted: WeightedRepo[], contributions: ContributionDay[] | null, now: Date, authorshipReliable: boolean, login: string): CategoryScore {
   const signals: Signal[] = [];
 
   if (contributions && contributions.length > 0) {
@@ -229,10 +266,12 @@ function activity(counted: WeightedRepo[], contributions: ContributionDay[] | nu
     const active = contributions.filter((day) => day.count > 0 && Date.parse(day.date) >= cutoff);
     const weeks = new Set(active.map((day) => Math.floor((now.getTime() - Date.parse(day.date)) / (7 * DAY_MS))));
     const total = active.reduce((sum, day) => sum + day.count, 0);
+    const stretch = longestRun(weeks);
     signals.push(
-      signal("consistency", "Consistent contributions", 8, toward(weeks.size, "activeWeeks"), [
+      signal("consistency", "Consistent contributions", POINTS.activity.consistency, toward(weeks.size, "activeWeeks"), [
         { repo: PROFILE, detail: `${weeks.size} of the last 52 weeks with contributions (${total.toLocaleString("en-US")} total)` },
       ]),
+      signal("stretch", "Longest active stretch", POINTS.activity.stretch, toward(stretch, "activeStretch"), stretch > 0 ? [{ repo: PROFILE, detail: `${stretch} week(s) in a row with contributions` }] : []),
     );
     const latest = active.map((day) => Date.parse(day.date)).sort((a, b) => b - a)[0];
     const daysSince = latest === undefined ? Infinity : Math.max(0, Math.floor((now.getTime() - latest) / DAY_MS));
@@ -240,63 +279,219 @@ function activity(counted: WeightedRepo[], contributions: ContributionDay[] | nu
       signal(
         "recency",
         "Recent activity",
-        4,
+        POINTS.activity.recency,
         daysSince <= 30 ? 1 : daysSince <= 90 ? 0.75 : daysSince <= 180 ? 0.5 : daysSince <= 365 ? 0.25 : 0,
         latest === undefined ? [] : [{ repo: PROFILE, detail: `Last contribution ${daysSince} day(s) ago` }],
       ),
     );
   } else {
     // Fallback when the calendar is unavailable: months with a push in the last year.
+    const monthIndex = (date: string) => {
+      const then = new Date(date);
+      return (now.getUTCFullYear() - then.getUTCFullYear()) * 12 + now.getUTCMonth() - then.getUTCMonth();
+    };
     const months = new Set(
       counted
         .map((repo) => repo.facts.repo.pushedAt)
         .filter((date): date is string => date !== null && now.getTime() - Date.parse(date) <= 365 * DAY_MS)
-        .map((date) => date.slice(0, 7)),
+        .map(monthIndex),
     );
+    const stretch = longestRun(months);
     signals.push(
-      signal("consistency", "Consistent contributions", 8, toward(months.size, "activeMonthsFallback"), [
+      signal("consistency", "Consistent contributions", POINTS.activity.consistency, toward(months.size, "activeMonthsFallback"), [
         { repo: PROFILE, detail: `Pushes in ${months.size} of the last 12 months (contribution calendar unavailable)` },
       ]),
-      signal("recency", "Recent activity", 4, months.size > 0 ? 0.5 : 0, []),
+      signal(
+        "stretch",
+        "Longest active stretch",
+        POINTS.activity.stretch,
+        toward(stretch, "activeStretchMonthsFallback"),
+        stretch > 0 ? [{ repo: PROFILE, detail: `${stretch} month(s) in a row with pushes (contribution calendar unavailable)` }] : [],
+      ),
+      signal("recency", "Recent activity", POINTS.activity.recency, months.size > 0 ? 0.5 : 0, []),
     );
   }
 
-  const sustained = counted.filter((repo) => {
-    const { authoredCommitCount, commitCount, pushedAt } = repo.facts.repo;
-    const commits = authorshipReliable ? authoredCommitCount : commitCount;
-    return (commits ?? 0) >= LIMIT.sustainedCommits && pushedAt !== null && now.getTime() - Date.parse(pushedAt) <= 365 * DAY_MS;
-  });
-  signals.push(
-    signal(
-      "sustained",
-      "Sustained projects",
-      3,
-      toward(weightedSum(sustained), "sustained"),
-      evidenceFor(sustained, (repo) => {
-        const commits = authorshipReliable ? repo.facts.repo.authoredCommitCount : repo.facts.repo.commitCount;
-        return `${commits} ${authorshipReliable ? "authored " : ""}commits, pushed in the last year${weightNote(repo)}`;
-      }),
-    ),
-  );
-
+  signals.push(lifespan(counted, authorshipReliable, login));
   return category("activity", signals);
 }
 
-function engineeringPractices(counted: WeightedRepo[]): CategoryScore {
-  const tested = counted.filter((repo) => repo.facts.tests.length > 0);
-  const ci = counted.filter((repo) => repo.facts.ci.length > 0);
+/**
+ * Long-lived projects: the owner still committed to a repo at least
+ * LIFESPAN_DAYS before its last push, and after. When authored commits are
+ * unknown, a repo with 10+ commits spanning creation to last push counts at half.
+ */
+function lifespanValue(repo: WeightedRepo, authorshipReliable: boolean): number {
+  const { earlyAuthoredCommits: early, authoredCommitCount: authored, commitCount, createdAt, pushedAt } = repo.facts.repo;
+  if (authorshipReliable && early !== undefined && early !== null && authored !== null) {
+    if (authored - early < 1) return 0;
+    return early >= LIMIT.lifespanEarlyCommits ? 1 : early >= 1 ? 0.5 : 0;
+  }
+  const span = pushedAt ? (Date.parse(pushedAt) - Date.parse(createdAt)) / DAY_MS : 0;
+  return span >= LIFESPAN_DAYS && (commitCount ?? 0) >= 10 ? 0.5 : 0;
+}
+
+function lifespan(counted: WeightedRepo[], authorshipReliable: boolean, login: string): Signal {
+  // The profile README repo (named after the user) is edited for years by design; it isn't a project.
+  const value = (repo: WeightedRepo) => (repo.facts.repo.name.toLowerCase() === login.toLowerCase() ? 0 : lifespanValue(repo, authorshipReliable));
+  const lived = counted.filter((repo) => value(repo) > 0);
+  return signal(
+    "lifespan",
+    "Long-lived projects",
+    POINTS.activity.lifespan,
+    toward(weightedSum(lived, value), "lifespan"),
+    evidenceFor(lived, (repo) => {
+      const early = repo.facts.repo.earlyAuthoredCommits;
+      return early !== undefined && early !== null && authorshipReliable
+        ? `${early} of your commits ${LIFESPAN_DAYS}+ days before the last push, and more after${value(repo) < 1 ? " (counted at half)" : ""}${weightNote(repo)}`
+        : `Commits from creation to last push span ${LIFESPAN_DAYS}+ days (authorship unknown, counted at half)${weightNote(repo)}`;
+    }),
+  );
+}
+
+/** Messages that say nothing: one word, GitHub's web-editor defaults, keyboard mashing. */
+const LOW_EFFORT_MESSAGE =
+  /^(?:update|updates|updated|fix|fixes|fixed|bugfix|final|final commit|done|asdf+|test|testing|wip|changes|change|commit|minor|misc|stuff|tmp|temp|save|edit|edits|\.+|-+|initial commit|first commit|init|add files via upload|(?:update|create|delete|add) [\w./-]+)$/i;
+
+/** A commit message that describes the change: at least 3 words and 12 characters, and not a default or filler. */
+export function isDescriptiveMessage(message: string): boolean {
+  const text = message.trim().replace(/\s+/g, " ");
+  return text.length >= 12 && text.split(" ").length >= 3 && !LOW_EFFORT_MESSAGE.test(text) && !/^merge (?:branch|pull request)/i.test(text);
+}
+
+function commitMessages(counted: WeightedRepo[], login: string): Signal {
+  const own = counted
+    .filter((repo) => repo.weight >= LIMIT.breadthMinWeight)
+    .flatMap((repo) => (repo.facts.repo.recentCommits ?? []).map((commit) => ({ ...commit, repo: repo.facts.repo.name })))
+    .filter((commit) => commit.author !== null && commit.author.toLowerCase() === login.toLowerCase() && !/^merge /i.test(commit.message));
+  const descriptive = own.filter((commit) => isDescriptiveMessage(commit.message));
+  const share = own.length > 0 ? descriptive.length / own.length : 0;
+  // A small sample is judged in proportion: 3 good messages don't prove a habit.
+  const fraction = Math.min(1, share / LIMIT.descriptiveShare) * Math.min(1, own.length / LIMIT.commitSample);
+  const vague = own.filter((commit) => !isDescriptiveMessage(commit.message)).slice(0, 3);
+  return signal(
+    "commit-messages",
+    "Descriptive commit messages",
+    POINTS.engineeringPractices["commit-messages"],
+    fraction,
+    own.length > 0 ? [{ repo: PROFILE, detail: `${descriptive.length} of your latest ${own.length} commit messages describe the change` }] : [],
+    vague.map((commit) => ({ repo: commit.repo, detail: `"${commit.message.slice(0, 60)}" says little about the change` })),
+  );
+}
+
+function maintenanceValue(repo: WeightedRepo): number {
+  const { releases, tags, closedIssues } = repo.facts.repo;
+  const released = (releases ?? 0) >= 1 || (tags ?? 0) >= LIMIT.maintenanceTags ? 0.6 : 0;
+  const triaged = (closedIssues ?? 0) >= LIMIT.maintenanceClosedIssues ? 0.4 : 0;
+  return released + triaged;
+}
+
+function maintenance(counted: WeightedRepo[]): Signal {
+  const maintained = counted.filter((repo) => maintenanceValue(repo) > 0);
+  return signal(
+    "maintenance",
+    "Releases and closed issues",
+    POINTS.engineeringPractices.maintenance,
+    toward(weightedSum(maintained, maintenanceValue), "maintenance"),
+    evidenceFor(maintained, (repo) => {
+      const { releases, tags, closedIssues } = repo.facts.repo;
+      const parts = [
+        (releases ?? 0) > 0 ? `${releases} release(s)` : (tags ?? 0) > 0 ? `${tags} tag(s)` : "",
+        (closedIssues ?? 0) >= LIMIT.maintenanceClosedIssues ? `${closedIssues} closed issues` : "",
+      ].filter(Boolean);
+      return `${parts.join(", ")}${weightNote(repo)}`;
+    }),
+  );
+}
+
+function engineeringPractices(counted: WeightedRepo[], now: Date, login: string): CategoryScore {
+  const tested = counted.filter((repo) => repo.facts.testProof.value > 0);
+  const untested = counted.filter((repo) => repo.facts.testProof.value === 0 && repo.facts.testProof.note !== "");
+  const ciOf = new Map(counted.map((repo) => [repo.facts.repo.name, ciProof(repo.facts.repo, repo.facts.ci, now)]));
+  const ciValue = (repo: WeightedRepo) => ciOf.get(repo.facts.repo.name)?.value ?? 0;
+  const ci = counted.filter((repo) => ciValue(repo) > 0);
+  const brokenCi = counted.filter((repo) => repo.facts.ci.length > 0 && ciValue(repo) === 0);
   const typed = counted.filter((repo) => repo.facts.typeSafety.length > 0);
   const containers = counted.filter((repo) => repo.facts.containers.length > 0);
 
   return category("engineeringPractices", [
-    signal("tests", "Automated tests", 4, toward(weightedSum(tested), "tests"), evidenceFor(tested, (repo) => `${repo.facts.tests.join(", ")}${weightNote(repo)}`)),
-    signal("ci", "Continuous integration", 3, toward(weightedSum(ci), "ci"), evidenceFor(ci, (repo) => `Workflows: ${repo.facts.ci.join(", ")}${weightNote(repo)}`)),
-    signal("type-safety", "Static typing", 2, toward(weightedSum(typed), "typed"), evidenceFor(typed, (repo) => `${repo.facts.typeSafety.join(", ")}${weightNote(repo)}`)),
-    signal("containers", "Containerization", 1, toward(weightedSum(containers), "containers"), evidenceFor(containers, (repo) => `${repo.facts.containers.join(", ")}${weightNote(repo)}`)),
+    signal(
+      "tests",
+      "Automated tests",
+      POINTS.engineeringPractices.tests,
+      toward(weightedSum(tested, (repo) => repo.facts.testProof.value), "tests"),
+      evidenceFor(tested, (repo) => `${repo.facts.testProof.note}${weightNote(repo)}`),
+      evidenceFor(untested, (repo) => repo.facts.testProof.note),
+    ),
+    signal(
+      "ci",
+      "Continuous integration",
+      POINTS.engineeringPractices.ci,
+      toward(weightedSum(ci, ciValue), "ci"),
+      evidenceFor(ci, (repo) => `${ciOf.get(repo.facts.repo.name)?.note}${weightNote(repo)}`),
+      evidenceFor(brokenCi, (repo) => ciOf.get(repo.facts.repo.name)?.note ?? ""),
+    ),
+    signal("type-safety", "Static typing", POINTS.engineeringPractices["type-safety"], toward(weightedSum(typed), "typed"), evidenceFor(typed, (repo) => `${repo.facts.typeSafety.join(", ")}${weightNote(repo)}`)),
+    signal("containers", "Containerization", POINTS.engineeringPractices.containers, toward(weightedSum(containers), "containers"), evidenceFor(containers, (repo) => `${repo.facts.containers.join(", ")}${weightNote(repo)}`)),
+    commitMessages(counted, login),
+    maintenance(counted),
   ]);
 }
 
-export function scoreProfile(context: ScoringContext, authorshipReliable: boolean): CategoryScore[] {
+/**
+ * Work other people accepted or picked up. Merged pull requests into repos
+ * the user doesn't own, merged by someone else, are the hardest signal to
+ * fake and the strongest one open to a student. Repos under
+ * `externalPrMinStars` stars count at 0.3, all of them together at most one
+ * full repo, so PRs into a friend's throwaway repo add little.
+ */
+function collaboration(counted: WeightedRepo[], login: string, pullRequests: MergedPullRequest[] | null | undefined): CategoryScore {
+  const me = login.toLowerCase();
+  const byRepo = new Map<string, { stars: number; count: number }>();
+  const selfMerged = new Set<string>();
+  for (const pr of pullRequests ?? []) {
+    if (pr.owner.toLowerCase() === me) continue;
+    if (pr.mergedBy === null || pr.mergedBy.toLowerCase() === me || isBotLogin(pr.mergedBy)) {
+      selfMerged.add(pr.repo);
+      continue;
+    }
+    const entry = byRepo.get(pr.repo) ?? { stars: pr.stars, count: 0 };
+    entry.count += 1;
+    byRepo.set(pr.repo, entry);
+  }
+  const repos = [...byRepo].sort(([a, x], [b, y]) => y.stars - x.stars || a.localeCompare(b));
+  const established = repos.filter(([, item]) => item.stars >= LIMIT.externalPrMinStars).length;
+  const small = repos.length - established;
+  const value = established + Math.min(DISCOUNTED_REPOS_CAP, small * 0.3);
+
+  const reachRepos = counted.filter((repo) => repo.weight >= LIMIT.breadthMinWeight && repo.facts.repo.stars + repo.facts.repo.forks > 0);
+  const reach = reachRepos.reduce((sum, repo) => sum + repo.facts.repo.stars + repo.facts.repo.forks, 0);
+
+  return category("collaboration", [
+    signal(
+      "external-prs",
+      "Merged pull requests to others' repos",
+      POINTS.collaboration["external-prs"],
+      toward(value, "externalPrs"),
+      repos.map(([name, item]) => ({
+        repo: PROFILE,
+        detail: `${name}: ${item.count} merged PR(s), ${item.stars.toLocaleString("en-US")} stars${item.stars < LIMIT.externalPrMinStars ? " (small repo, counted at 30%)" : ""}`,
+      })),
+      pullRequests === null || pullRequests === undefined
+        ? [{ repo: PROFILE, detail: "Pull requests could not be read" }]
+        : [...selfMerged].sort().slice(0, 3).map((name) => ({ repo: PROFILE, detail: `${name}: merged by you or a bot, not counted` })),
+    ),
+    signal(
+      "reach",
+      "Stars and forks from others",
+      POINTS.collaboration.reach,
+      toward(reach, "reach"),
+      reachRepos.map((repo) => ({ repo: repo.facts.repo.name, detail: `${repo.facts.repo.stars} star(s), ${repo.facts.repo.forks} fork(s)` })),
+    ),
+  ]);
+}
+
+export function scoreProfile(context: ScoringContext): CategoryScore[] {
   const counted: WeightedRepo[] = context.facts
     .map((facts) => ({ facts, weight: context.assessments.get(facts.repo.name)?.weight ?? 0 }))
     .filter((repo) => repo.weight > 0);
@@ -304,8 +499,9 @@ export function scoreProfile(context: ScoringContext, authorshipReliable: boolea
   return [
     repositoryQuality(counted),
     projectComplexity(counted),
-    skillDiversity(context.technologies, context.techByCategory),
-    activity(counted, context.contributions, context.now, authorshipReliable),
-    engineeringPractices(counted),
+    skillDiversity(counted, context.technologies, context.techByCategory),
+    activity(counted, context.contributions, context.now, context.authorshipReliable, context.login),
+    engineeringPractices(counted, context.now, context.login),
+    collaboration(counted, context.login, context.mergedPullRequests),
   ];
 }

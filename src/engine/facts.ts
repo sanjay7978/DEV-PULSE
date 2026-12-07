@@ -1,3 +1,4 @@
+import { importCheck, needsImport, testProof, type TestProof } from "./evidence";
 import { type Capability, MARKUP_LANGUAGES, TECH_RULES, type TechRule } from "./rules";
 import type { EvidenceSource, RepoInput } from "./types";
 
@@ -13,7 +14,13 @@ export interface RepoFacts {
   strongTech: Map<string, EvidenceSource>;
   weakTech: Map<string, EvidenceSource>;
   capabilities: Set<Capability>;
+  /** Declared dependencies that the source files read never import: shown, not scored. Technology → reason. */
+  unusedDependencies: Map<string, string>;
+  /** Code-backed technologies proven by an import or a file only they use. Technology → file. */
+  importedIn: Map<string, string>;
+  /** Name-based test signs (test folders, runners, an npm test script); `testProof` decides the score. */
   tests: string[];
+  testProof: TestProof;
   ci: string[];
   typeSafety: string[];
   containers: string[];
@@ -151,13 +158,33 @@ export function extractRepoFacts(repo: RepoInput): RepoFacts {
   const strongTech = new Map<string, EvidenceSource>();
   const weakTech = new Map<string, EvidenceSource>();
   const capabilities = new Set<Capability>();
+  const unusedDependencies = new Map<string, string>();
+  const importedIn = new Map<string, string>();
 
   for (const rule of TECH_RULES) {
     let source: EvidenceSource | undefined;
-    if (npm.dependencies.some((dependency) => npmMatches(rule, dependency))) source = "dependency";
-    else if (python.some((dependency) => (rule.python ?? []).includes(dependency))) source = "dependency";
+    const declared = {
+      npm: npm.dependencies.filter((dependency) => npmMatches(rule, dependency)),
+      python: python.filter((dependency) => (rule.python ?? []).includes(dependency)),
+    };
+    if (declared.npm.length > 0 || declared.python.length > 0) source = "dependency";
     else if (rootNames.some((name) => fileMatches(rule, name))) source = "config-file";
     else if (rule.workflow?.some((pattern) => pattern.test(workflowText))) source = "workflow";
+
+    if (source === "dependency" && needsImport(rule)) {
+      const check = importCheck(rule, declared, repo);
+      if (check.checked && check.imported) importedIn.set(rule.name, check.detail);
+      if (!check.imported) {
+        // A dependency nothing imports is a mention, not a skill, unless a config file or workflow proves it.
+        if (rootNames.some((name) => fileMatches(rule, name))) source = "config-file";
+        else if (rule.workflow?.some((pattern) => pattern.test(workflowText))) source = "workflow";
+        else {
+          unusedDependencies.set(rule.name, check.detail);
+          weakTech.set(rule.name, "dependency");
+          continue;
+        }
+      }
+    }
 
     if (source) {
       strongTech.set(rule.name, source);
@@ -197,7 +224,10 @@ export function extractRepoFacts(repo: RepoInput): RepoFacts {
     strongTech,
     weakTech,
     capabilities,
+    unusedDependencies,
+    importedIn,
     tests: [...new Set(tests)],
+    testProof: testProof(repo, [...new Set(tests)]),
     ci,
     typeSafety: [...new Set(typeSafety)],
     containers,

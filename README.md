@@ -62,7 +62,7 @@ Enter a GitHub username and DevPulse produces a recruiter-ready report:
   - **Honest:** every number comes from GitHub's contribution calendar and the inspected repos, with the source under each slide. There's no AI and it costs no quota. A quiet year skips the slides it has nothing to say on, rather than celebrating a one-day streak.
   - **Made to share:** it ends on a card you can download as a 1080×1920 story image, and `/report/<username>/wrapped` is a link straight into the story, with its own preview image.
   - **Controls:** tap or arrow keys to move, hold or Space to pause, Esc to close. Under reduced motion every slide shows finished and nothing auto-advances.
-- **Trust page: try to fool it.** `/trust` runs the real scoring engine in the browser on a fake repository you build: stuff the README with buzzwords, install lookalike packages, fork a famous repo, rename it `todo-app`, keep npm's placeholder test script, or put your name on someone else's commits, and watch it refuse to count each one, with the engine's own reason. Then add a real dependency or workflow and see the points appear. Around it: the score's five categories from the engine's output, what each AI feature may and may not do (and the file that checks it), the latest committed eval results with their bad runs left in, and what's stored and for how long, read from the code's own constants.
+- **Trust page: try to fool it.** `/trust` runs the real scoring engine in the browser on a fake repository you build: stuff the README with buzzwords, install lookalike packages, fork a famous repo, rename it `todo-app`, keep npm's placeholder test script, or put your name on someone else's commits, and watch it refuse to count each one, with the engine's own reason. Then add a real dependency or workflow and see the points appear. Around it: the score's six categories from the engine's output, what each AI feature may and may not do (and the file that checks it), the latest committed eval results with their bad runs left in, and what's stored and for how long, read from the code's own constants.
 - **Skill-gap roadmap.** "Turn this into a roadmap" on any job match turns what's missing into a few ordered milestones (make a repo production-ready, build a small AI tool, back up a resume claim, learn a language), each with steps and **the exact rule DevPulse uses to detect it** ("`langchain` in package.json", "a workflow in `.github/workflows/`"). A metro-style line climbs with the projected job fit after each milestone (a real re-run of the job match, not a guess). Milestones turn green on their own when a re-check finds the code: nothing to tick off by hand. Saved at `/roadmap`; only requirement names are kept, never the job description or resume. No AI.
 - **Three-way match.** In the Job fit tab, add a resume next to the job description and every requirement lands in a Venn diagram of Job, Resume and GitHub: **proven** (on the resume and in code: lead with it), **hidden strengths** (in code but missing from the resume: add them), **unbacked claims** (on the resume, not in public code: with the interview question to expect) and **gaps** (neither). Three scores (GitHub fit, resume coverage, evidence-backed fit), suggested resume lines for the hidden strengths, and a copyable checklist. No new AI calls: it reuses the cached JD and resume extractions, and the match is deterministic.
 - **Repo X-ray.** **X-ray** on any project card (or a star in the constellation) draws the repo's architecture: Frontend → API & server → Data, plus AI, core code, tests, CI and deploy, with arrows for how they connect and pulses running along them as a scan line "develops" the diagram.
@@ -290,25 +290,29 @@ Browser ──► POST /api/analyze          (cache miss → NDJSON stream of st
 
 ## How scoring works
 
-Five capped categories sum to 100. Each category is a set of signals; each signal has a maximum, a value, and the evidence that produced it.
+Six capped categories sum to 100. Each category is a set of signals; each signal has a maximum, a value, and the evidence that produced it. Every target and weight is in `SCORING_CONFIG` (`src/engine/config.ts`). Count signals follow a diminishing curve, 1 − e^(−v/T), which earns ~81% at the target and full points at 1.5× it. The score maps to one level everywhere: 0–39 Beginner, 40–59 Developing, 60–74 Intermediate, 75–89 Strong, 90–100 Exceptional.
 
-| Category | Max | Signals |
+| Category | Max | Signals (points · target) |
 |---|---:|---|
-| Repository quality | 30 | Substantive READMEs (10) · structured docs with setup/usage (6) · deployed demos via the repo homepage field (5) · licenses (4) · descriptions + topics (5) |
-| Project complexity | 25 | Multi-layer apps combining auth/database/API/realtime/payments/AI/queues/cloud, from dependencies (12) · breadth of those integrations (8) · substantial codebases (5) |
-| Skill diversity | 20 | Engineering areas with code-backed technologies (12) · distinct code-backed technologies (8) |
-| Activity | 15 | Weeks with contributions in the last year (8) · recency (4) · projects with ≥10 authored commits pushed this year (3) |
-| Engineering practices | 10 | Automated tests (4) · CI workflows that run something (3) · static typing (2) · containerization (1) |
+| Repository quality | 22 | Substantive READMEs (7 · 8 repos) · structured docs with setup/usage (5 · 6) · demos whose homepage answers when requested (4 · 5) · licenses (3 · 6) · descriptions + topics (3 · 8) |
+| Project complexity | 20 | Multi-layer apps combining auth/database/API/realtime/payments/AI/queues/cloud, from dependencies that are imported (10 · 5) · breadth of those integrations (6 · 8) · substantial codebases (4 · 5) |
+| Skill diversity | 13 | Engineering areas with code-backed technologies (8) · distinct code-backed technologies (5 · 15) |
+| Activity | 15 | Weeks with contributions in the last year (6 · 40) · longest run of active weeks (3 · 12) · recency (2) · long-lived projects: your commits 90+ days before the last push and after (4 · 3) |
+| Engineering practices | 15 | Tests by test-to-source file ratio, with real test cases (4) · CI whose latest run passed within 90 days (3) · static typing (2) · containers (1) · descriptive commit messages (3) · releases/tags and closed issues (2) |
+| Collaboration | 15 | Pull requests merged by someone else into repos you don't own (12 · 3 repos; repos under 5 stars count 30%, together at most one) · stars and forks on your own originals (3) |
 
-**Repo weights.** Each repo's contribution is multiplied by a weight: original work 1.0, single-commit bulk uploads ×0.6, repos where the user authored <25% of commits 0.5, tutorial names (`todo`, `*-clone`, `weather-app`…) or unmodified CRA/Vite/Next boilerplate READMEs 0.3, forks and empty repos 0. All discounted repos together count as at most one full repo.
+**Proof, not names.** A test folder, a workflow file, a homepage URL or a dependency in `package.json` is not enough on its own. DevPulse reads each top repo's file tree and a few test and source files: tests need at least two test files with real test cases; CI counts only if the latest GitHub Actions result passed; demo links are requested (a dead one earns 0 and says why); a framework counts only if a source file imports it. What was checked and not counted is listed under "Not counted" in the score breakdown.
+
+**Repo weights.** Each repo's contribution is multiplied by a weight: original work 1.0, single-commit bulk uploads ×0.6, tutorial names (`todo`, `*-clone`, `weather-app`…) or unmodified CRA/Vite/Next boilerplate READMEs 0.3, forks and empty repos 0. Authorship scales the weight by your share of the human commits (full from 60%, floor 10%; bot commits are left out of the total). All discounted repos together count as at most one full repo.
 
 **Anti-gaming properties** (each covered by a unit test):
 
-- Keywords in a README earn nothing: complexity comes from dependencies, not prose.
+- Keywords in a README earn nothing: complexity comes from imported dependencies, not prose.
 - 30 empty repos, or a forks-only profile, score 0.
-- Ten polished-looking tutorial clones score ~30 vs ~75 for two real projects.
-- Count-based signals saturate: 50 copies of a good repo score within 3 points of 4 copies.
-- Stars are not scored, so they can't be farmed.
+- Ten polished-looking tutorial clones score well below two real projects.
+- Diminishing returns: 50 copies of a good repo score within 3 points of 12.
+- An empty tests folder, one sample test, a failing or abandoned workflow, a dead demo link and an unused dependency each earn 0.
+- Stars can add at most 3 points; PRs you merged yourself, or into tiny repos, add little.
 - Results are deterministic and independent of input order; the scoring version is stamped on every report and keys the cache.
 
 **Role weighting.** The default ("General") weights are shown above. Role presets keep each category's achieved fraction and re-weight it, and add a **stack fit** component (coverage of the role's technology areas):
