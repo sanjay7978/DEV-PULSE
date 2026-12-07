@@ -1,0 +1,2 @@
+username,human_level,labeler,notes
+# One row per profile judged by a person who looked at it (not the score): human_level is Beginner, Developing, Intermediate, Strong or Exceptional; several labelers per username are combined by median. Never add labels for people without a real judgement; then run npm run eval:score.

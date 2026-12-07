@@ -21,12 +21,20 @@ const { analyzeProfile } = await import("@/engine");
 const { fetchGitHubProfile } = await import("@/services/github/profile");
 const { generateInsights } = await import("@/services/ai");
 const { demoSnapshotSchema, demoInsightsSchema } = await import("@/demo/demo-schema");
+const { findSecrets } = await import("@/engine/evidence");
 
 const username = process.argv[2] ?? "sanjay7978";
 const now = new Date();
 const githubStart = Date.now();
 const { profile, stats } = await fetchGitHubProfile(username);
 const githubMs = Date.now() - githubStart;
+// The snapshot is committed to this repo: never write one that holds a key.
+// (An .env file's name is harmless to store; its contents are never read.)
+const leaks = profile.repos.flatMap((repo) => findSecrets(repo).filter((finding) => finding.kind !== "environment file").map((finding) => `${repo.name}/${finding.file} (${finding.kind})`));
+if (leaks.length > 0) {
+  console.error(`Not writing the snapshot: key patterns found in ${leaks.join(", ")}. Remove and rotate them, then run again.`);
+  process.exit(1);
+}
 const engine = analyzeProfile(profile, now);
 const outcome = await generateInsights({ profile, engine }, { aiAllowed: true });
 

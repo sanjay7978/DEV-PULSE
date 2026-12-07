@@ -100,7 +100,7 @@ function weightedSum(repos: WeightedRepo[], value: (repo: WeightedRepo) => numbe
 function category(id: ScoreCategoryId, signals: Signal[]): CategoryScore {
   const max = CATEGORY_MAX[id];
   const total = signals.reduce((sum, item) => sum + item.points, 0);
-  return { id, label: CATEGORY_LABELS[id], max, score: Math.min(max, Math.round(total)), signals };
+  return { id, label: CATEGORY_LABELS[id], max, score: Math.max(0, Math.min(max, Math.round(total))), signals };
 }
 
 function evidenceFor(repos: WeightedRepo[], detail: (repo: WeightedRepo) => string): Evidence[] {
@@ -404,6 +404,25 @@ function maintenance(counted: WeightedRepo[]): Signal {
   );
 }
 
+/**
+ * A deduction, not a signal to earn: secrets committed to a repo the user
+ * owns cost practice points, `SECRET_PENALTY` per repo up to the cap,
+ * whatever the repo's weight (a leaked key is as bad in a tutorial).
+ */
+function secretsDeduction(counted: WeightedRepo[]): Signal {
+  const leaking = counted.filter((repo) => repo.facts.secrets.length > 0);
+  const points = leaking.length === 0 ? 0 : -Math.min(SCORING_CONFIG.secrets.cap, leaking.length * SCORING_CONFIG.secrets.perRepo);
+  return {
+    id: "secrets",
+    label: "Committed secrets (deduction)",
+    maxPoints: 0,
+    points,
+    evidence: leaking.flatMap((repo) =>
+      repo.facts.secrets.slice(0, 3).map((finding) => ({ repo: repo.facts.repo.name, detail: `${finding.kind} in ${finding.file}` })),
+    ),
+  };
+}
+
 function engineeringPractices(counted: WeightedRepo[], now: Date, login: string): CategoryScore {
   const tested = counted.filter((repo) => repo.facts.testProof.value > 0);
   const untested = counted.filter((repo) => repo.facts.testProof.value === 0 && repo.facts.testProof.note !== "");
@@ -435,6 +454,7 @@ function engineeringPractices(counted: WeightedRepo[], now: Date, login: string)
     signal("containers", "Containerization", POINTS.engineeringPractices.containers, toward(weightedSum(containers), "containers"), evidenceFor(containers, (repo) => `${repo.facts.containers.join(", ")}${weightNote(repo)}`)),
     commitMessages(counted, login),
     maintenance(counted),
+    secretsDeduction(counted),
   ]);
 }
 

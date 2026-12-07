@@ -25,6 +25,14 @@ export interface LabState {
   fork: boolean;
   authoredCommits: number;
   totalCommits: number;
+  /** The test files contain test cases (an empty folder when false). */
+  testCases: boolean;
+  /** The workflow's latest run passed. */
+  ciPasses: boolean;
+  /** The source files import the dependencies. */
+  importsDependencies: boolean;
+  /** A .env file is committed. */
+  envFile: boolean;
 }
 
 export const EMPTY_STATE: LabState = {
@@ -40,6 +48,10 @@ export const EMPTY_STATE: LabState = {
   fork: false,
   authoredCommits: 30,
   totalCommits: 30,
+  testCases: true,
+  ciPasses: true,
+  importsDependencies: true,
+  envFile: false,
 };
 
 const lines = (text: string) =>
@@ -64,9 +76,21 @@ export function labRepo(state: LabState): RepoInput {
     ...(state.testsFolder ? [{ name: "tests", type: "tree" as const }] : []),
     ...(state.workflow ? [{ name: ".github", type: "tree" as const }] : []),
     ...(state.tsconfig ? [{ name: "tsconfig.json", type: "blob" as const }] : []),
+    ...(state.envFile ? [{ name: ".env", type: "blob" as const }] : []),
   ];
   const total = Math.max(1, Math.round(state.totalCommits));
   const authored = Math.min(total, Math.max(0, Math.round(state.authoredCommits)));
+  // The proof the engine reads: a file tree, the files it samples, and the latest runs.
+  const imports = state.importsDependencies ? Object.keys(dependencies).map((dependency) => `import ${dependency.replace(/\W/g, "_")} from "${dependency}";`).join("\n") : "";
+  const sources = ["src/index.js", "src/app.js", "src/routes.js", "src/db.js"];
+  const tests = state.testsFolder && state.testCases ? ["tests/app.test.js", "tests/routes.test.js", "tests/db.test.js"] : [];
+  const realTest = 'import { describe, expect, it } from "vitest";\n\ndescribe("app", () => {\n  it("adds an expense", () => {\n    expect(1 + 1).toBe(2);\n  });\n});\n';
+  const recentCommits = Array.from({ length: Math.min(total, 10) }, (_, index) => ({
+    at: new Date(Date.parse("2026-10-01T00:00:00Z") - index * 3 * 86_400_000).toISOString(),
+    message: `Add expense category filter step ${index + 1}`,
+    author: index < Math.round((authored / total) * 10) ? LOGIN : "someone-else",
+    ci: state.workflow ? (state.ciPasses ? ("success" as const) : ("failure" as const)) : null,
+  }));
   return {
     name,
     url: `https://github.com/${LOGIN}/${name}`,
@@ -89,6 +113,13 @@ export function labRepo(state: LabState): RepoInput {
     commitCount: total,
     authoredCommitCount: authored,
     files: { readme: state.readme, packageJson, workflows: state.workflow ? { "ci.yml": WORKFLOW } : {} },
+    tree: [...sources, ...tests].map((path) => ({ path, size: 1_200 })),
+    samples: {
+      ...Object.fromEntries(sources.map((path, index) => [path, `${index === 0 ? imports : ""}\nexport function part${index}() { return ${index}; }\n`])),
+      ...Object.fromEntries(tests.map((path) => [path, realTest])),
+    },
+    recentCommits,
+    earlyAuthoredCommits: 0,
   };
 }
 
@@ -105,6 +136,7 @@ export function labProfile(state: LabState): ProfileInput {
     publicRepoCount: 1,
     repos: [labRepo(state)],
     contributions: null,
+    mergedPullRequests: [],
   };
 }
 
@@ -127,7 +159,7 @@ export interface LabResult {
   delta: number;
 }
 
-const PRACTICE_IDS = ["tests", "ci", "type-safety", "containers"];
+const PRACTICE_IDS = ["tests", "ci", "type-safety", "containers", "secrets"];
 
 function view(result: EngineResult): Omit<LabResult, "delta"> {
   const repo = result.repos[0];
@@ -245,5 +277,50 @@ export const ATTACKS: Attack[] = [
       tsconfig: true,
     },
     verdict: (result) => `${plural(result.counted.length, "technology")} counted, each from a real file, and ${result.practices.filter((practice) => practice.points > 0).length} of 4 engineering practices: +${result.delta} points.`,
+  },
+  {
+    id: "empty-tests",
+    label: "Empty test folder",
+    idea: "Add tests/, Jest and a test script, but no tests.",
+    state: { ...EMPTY_STATE, dependencies: "express\njest", testScript: "jest", testsFolder: true, testCases: false },
+    verdict: (result) => {
+      const tests = result.practices.find((practice) => practice.id === "tests");
+      return `A test folder with no test files in it: automated tests earn ${tests?.points ?? 0} points. Tests count by test files with real test cases, per source file.`;
+    },
+  },
+  {
+    id: "failing-ci",
+    label: "CI that always fails",
+    idea: "Commit a workflow and never fix it.",
+    state: { ...EMPTY_STATE, dependencies: "express", workflow: true, ciPasses: false },
+    verdict: (result) => {
+      const ci = result.practices.find((practice) => practice.id === "ci");
+      return `The latest run failed: continuous integration earns ${ci?.points ?? 0} points. Only a passing run in the last 90 days counts.`;
+    },
+  },
+  {
+    id: "bulk",
+    label: "One big upload",
+    idea: "Push a finished project in a single commit.",
+    state: { ...EMPTY_STATE, name: "budget-tracker", dependencies: "react\nexpress\npg\nvitest", testsFolder: true, workflow: true, tsconfig: true, authoredCommits: 1, totalCommits: 1 },
+    verdict: (result) => `Counted at ${Math.round(result.weight * 100)}%: ${result.reasons.find((reason) => reason.includes("bulk upload")) ?? "a bulk upload"}.`,
+  },
+  {
+    id: "unused",
+    label: "Unused dependencies",
+    idea: "Install Stripe, OpenAI and Mongoose, never import them.",
+    state: { ...EMPTY_STATE, dependencies: "stripe\nopenai\nmongoose", importsDependencies: false },
+    verdict: (result) =>
+      `${plural(result.mentioned.filter((item) => item.source === "dependency").length, "package")} declared, ${result.counted.length} counted: none is imported by the source files read, so they are mentions, not skills.`,
+  },
+  {
+    id: "secret",
+    label: "Committed .env",
+    idea: "Commit the .env file with your keys.",
+    state: { ...EMPTY_STATE, dependencies: "express", envFile: true },
+    verdict: (result) => {
+      const secrets = result.practices.find((practice) => practice.id === "secrets");
+      return `A committed .env costs ${Math.abs(secrets?.points ?? 0)} practice points. The report names the file, never its contents.`;
+    },
   },
 ];

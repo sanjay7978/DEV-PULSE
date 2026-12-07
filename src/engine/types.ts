@@ -33,6 +33,8 @@ export interface RecentCommit {
   author: string | null;
   /** GitHub Actions result for this commit; null when no workflow concluded on it. */
   ci: "success" | "failure" | null;
+  /** Lines added; absent on older snapshots. */
+  additions?: number | null;
 }
 
 /** Result of requesting the repo's homepage URL during analysis. */

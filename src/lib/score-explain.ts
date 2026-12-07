@@ -92,6 +92,7 @@ const SIGNALS: Record<string, { category: string; label: string }> = {
   maintenance: { category: "engineeringPractices", label: "Releases and closed issues" },
   "external-prs": { category: "collaboration", label: "Merged pull requests to others' repos" },
   reach: { category: "collaboration", label: "Stars and forks from others" },
+  secrets: { category: "engineeringPractices", label: "Committed secrets" },
 };
 
 export function signalInfo(id: string): { category: string; label: string } {
@@ -135,9 +136,11 @@ const GAINED: Record<string, (names: string) => Clause> = {
   maintenance: (names) => ({ you: true, text: `shipped a release or closed issues in ${names}` }),
   "external-prs": (names) => ({ you: true, text: `got a pull request merged in ${names}` }),
   reach: (names) => ({ you: false, text: `others starred or forked ${names}` }),
+  secrets: (names) => ({ you: true, text: `removed committed secrets from ${names}` }),
 };
 
 const LOST: Record<string, (names: string) => string> = {
+  secrets: (names) => `secrets were committed to ${names}`,
   categories: (names) => `the profile no longer covers ${names}`,
   technologies: (names) => `${names} no longer backed by code`,
   "integration-breadth": (names) => `${names} no longer in any project`,

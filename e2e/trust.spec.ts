@@ -38,6 +38,10 @@ test("the lab refuses each attack and counts real evidence", async ({ page }) =>
   await lab.getByRole("button", { name: "The real thing" }).click();
   await expect(verdict).toContainText("4 of 4 engineering practices");
 
+  // Proof, not names: a test folder with no tests in it earns nothing.
+  await lab.getByRole("button", { name: "Empty test folder" }).click();
+  await expect(verdict).toContainText("automated tests earn 0 points");
+
   await expect(page.getByTestId("score-anatomy").locator("details")).toHaveCount(6);
   await expect(page.getByTestId("guardrail")).toHaveCount(9);
   await expect(page.getByTestId("eval-card")).toHaveCount(4);
