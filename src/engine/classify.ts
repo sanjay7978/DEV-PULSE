@@ -21,8 +21,41 @@ export function looksLikeTutorialName(name: string): boolean {
 }
 
 const TUTORIAL_WEIGHT = 0.3;
-const LOW_AUTHORSHIP_WEIGHT = 0.5;
 const BULK_UPLOAD_FACTOR = 0.6;
+/** A repo counts fully once the owner wrote this share of its human commits; below that its weight falls in proportion. */
+export const FULL_AUTHORSHIP_SHARE = 0.6;
+/** Floor for repos the owner barely touched, so a real contribution still shows. */
+export const MIN_AUTHORSHIP_FACTOR = 0.1;
+/** Below this share the repo is labelled "low-authorship". */
+const LOW_AUTHORSHIP_SHARE = 0.25;
+/** Authorship is only judged on repos with at least this many commits. */
+const MIN_COMMITS_FOR_AUTHORSHIP = 5;
+
+export function isBotLogin(login: string | null): boolean {
+  return login !== null && /\[bot\]$|^(?:dependabot|renovate|github-actions|greenkeeper|snyk-bot|imgbot|allcontributors)(?:-|$)/i.test(login);
+}
+
+/**
+ * The owner's share of a repo's human commits. Bot commits (Dependabot,
+ * Renovate…) are estimated from the recent-commit sample and left out of the
+ * total, so a busy bot can't make a solo project look shared, nor pad one.
+ */
+export function authorshipShare(
+  repo: RepoFacts["repo"],
+  authorshipReliable: boolean,
+): { share: number; factor: number; humanCommits: number; bots: number; notes: string[] } | null {
+  const { commitCount, authoredCommitCount } = repo;
+  if (!authorshipReliable || commitCount === null || authoredCommitCount === null || commitCount < MIN_COMMITS_FOR_AUTHORSHIP) return null;
+  const sample = repo.recentCommits ?? [];
+  const botsInSample = sample.filter((commit) => isBotLogin(commit.author)).length;
+  const botShare = sample.length >= MIN_COMMITS_FOR_AUTHORSHIP ? botsInSample / sample.length : 0;
+  const bots = Math.round(commitCount * botShare);
+  const humanCommits = Math.max(authoredCommitCount, commitCount - bots, 1);
+  const share = Math.min(1, authoredCommitCount / humanCommits);
+  const factor = Math.max(MIN_AUTHORSHIP_FACTOR, Math.min(1, share / FULL_AUTHORSHIP_SHARE));
+  const notes = bots > 0 ? [`${botsInSample} of the latest ${sample.length} commits are by bots; about ${bots} bot commits left out of the total`] : [];
+  return { share, factor: Math.round(factor * 100) / 100, humanCommits, bots, notes };
+}
 
 /**
  * @param authorshipReliable false when no repo has any commits attributed to
@@ -53,17 +86,16 @@ export function classifyRepo(facts: RepoFacts, login: string, authorshipReliable
   }
 
   const { commitCount, authoredCommitCount } = repo;
-  if (
-    authorshipReliable &&
-    classification === "original" &&
-    commitCount !== null &&
-    authoredCommitCount !== null &&
-    commitCount >= 5 &&
-    authoredCommitCount / commitCount < 0.25
-  ) {
-    classification = "low-authorship";
-    weight = LOW_AUTHORSHIP_WEIGHT;
-    reasons.push(`@${login} authored ${authoredCommitCount} of ${commitCount} commits`);
+  const authorship = authorshipShare(repo, authorshipReliable);
+  if (authorship) {
+    reasons.push(...authorship.notes);
+    if (authorship.factor < 1) {
+      if (classification === "original" && authorship.share < LOW_AUTHORSHIP_SHARE) classification = "low-authorship";
+      weight *= authorship.factor;
+      reasons.push(
+        `@${login} authored ${authoredCommitCount} of ${authorship.humanCommits} commits${authorship.bots > 0 ? " by people" : ""} (counted at ${Math.round(authorship.factor * 100)}%)`,
+      );
+    }
   }
 
   if (commitCount !== null && commitCount <= 2) {

@@ -16,7 +16,7 @@ const CATEGORY_DESCRIPTIONS: Record<CategoryScoreDto["id"], string> = {
   repositoryQuality: "READMEs with real content, setup docs, deployed demos, licenses, descriptions.",
   projectComplexity: "Apps combining auth, databases, APIs, realtime, payments, or AI, detected from dependencies.",
   skillDiversity: "Engineering areas and distinct technologies backed by code.",
-  activity: "Weeks with contributions in the last year, recency, sustained projects.",
+  activity: "Weeks with contributions in the last year, the longest run of active weeks, and recency.",
   engineeringPractices: "Automated tests, CI that runs, static typing, containers.",
 };
 
@@ -85,6 +85,18 @@ export function ScoreBreakdown({ categories, owner }: { categories: CategoryScor
                       </ul>
                     ) : (
                       <p className="mt-1 text-subtle-foreground">No evidence found.</p>
+                    )}
+                    {signal.notes && signal.notes.length > 0 && (
+                      <ul className="mt-1 space-y-0.5 text-subtle-foreground" aria-label={`${signal.label}: not counted`} data-testid="signal-notes">
+                        {signal.notes.slice(0, 4).map((item, index) => (
+                          <li key={`${item.repo}-${index}`} className="break-words">
+                            Not counted: {item.repo !== "(profile)" && <span className="font-mono">{item.repo}</span>}
+                            {item.repo !== "(profile)" && " — "}
+                            {item.detail}
+                          </li>
+                        ))}
+                        {signal.notes.length > 4 && <li>+{signal.notes.length - 4} more not counted</li>}
+                      </ul>
                     )}
                   </li>
                 ))}

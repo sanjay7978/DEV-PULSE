@@ -1,15 +1,22 @@
 import { AppError } from "@/lib/errors";
-import type { ContributionDay, ProfileInput, RepoFiles, RepoInput, RootEntry } from "@/engine";
+import type { ContributionDay, ProfileInput, RecentCommit, RepoFiles, RepoInput, RootEntry, TreeFile } from "@/engine";
 import { getAccountType, githubGraphQL } from "./client";
+import { fetchSamples, fetchTreesResilient, proofRepos, samplePicks } from "./proof-sample";
+import { checkHomepages, MAX_HOMEPAGE_CHECKS } from "@/services/homepage-check";
 import { logger } from "@/lib/logger";
 
 /**
- * Fetches everything the engine needs in five GraphQL requests, in two rounds:
+ * Fetches everything the engine needs in seven GraphQL requests, in four rounds:
  *   1. (parallel) profile + up to 100 owned repos with languages, topics and
  *      license; and the contribution calendar;
  *   2. (three parallel batches) for the most relevant repos: root file
- *      listing, README, manifests, workflows, and total vs. authored commits.
- *      Paths that don't exist simply resolve to null.
+ *      listing, README, manifests, workflows, total vs. authored commits,
+ *      and the latest 20 default-branch commits with their GitHub Actions
+ *      result. Paths that don't exist simply resolve to null;
+ *   3. the trees of the top repos (proof-sample.ts);
+ *   4. the test and source files chosen from those trees.
+ * Homepage URLs are checked in parallel with rounds 3–4 (not GitHub). If
+ * round 3 or 4 fails, the engine gives the name-based evidence half credit.
  * The REST version needed ~120 rate-limited calls plus ~300 raw fetches.
  */
 
@@ -122,12 +129,37 @@ interface DetailNode {
   readmeLower?: BlobNode | null;
   readmeRst?: BlobNode | null;
   defaultBranchRef: {
-    target: { all?: { totalCount: number }; mine?: { totalCount: number } } | null;
+    target: { all?: { totalCount: number }; mine?: { totalCount: number }; recent?: { nodes: Array<CommitNode | null> } } | null;
   } | null;
   packageJson?: BlobNode | null;
   requirementsTxt?: BlobNode | null;
   pyprojectToml?: BlobNode | null;
   workflows?: { entries?: Array<{ name: string; object: BlobNode | null }> } | null;
+}
+
+interface CommitNode {
+  committedDate: string;
+  messageHeadline: string;
+  author: { user: { login: string } | null } | null;
+  checkSuites: { nodes: Array<{ app: { slug: string } | null; conclusion: string | null; status: string } | null> } | null;
+}
+
+const RECENT_COMMITS = 20;
+const RECENT_FIELD = `recent: history(first: ${RECENT_COMMITS}) { nodes { committedDate messageHeadline author { user { login } } checkSuites(first: 10) { nodes { app { slug } conclusion status } } } }`;
+const FAILED = new Set(["FAILURE", "TIMED_OUT", "CANCELLED", "STARTUP_FAILURE", "ACTION_REQUIRED"]);
+
+/** A commit's GitHub Actions result: failure if any workflow failed, success if one passed, else null (none ran, or skipped/neutral). */
+export function actionsResult(node: CommitNode): RecentCommit["ci"] {
+  const suites = (node.checkSuites?.nodes ?? []).filter((suite) => suite?.app?.slug === "github-actions" && suite.status === "COMPLETED");
+  if (suites.some((suite) => FAILED.has(suite?.conclusion ?? ""))) return "failure";
+  return suites.some((suite) => suite?.conclusion === "SUCCESS") ? "success" : null;
+}
+
+function toRecentCommits(nodes: Array<CommitNode | null> | undefined): RecentCommit[] | null {
+  if (!nodes) return null;
+  return nodes.flatMap((node) =>
+    node ? [{ at: node.committedDate, message: node.messageHeadline.slice(0, 200), author: node.author?.user?.login ?? null, ci: actionsResult(node) }] : [],
+  );
 }
 
 function toRepoInput(node: RepoNode): RepoInput {
@@ -181,8 +213,8 @@ function detailQuery(repos: RepoInput[], { withHistory }: { withHistory: boolean
     const parts = [
       `rootTree: object(expression: "HEAD:") { ... on Tree { entries { name type } } }`,
       withHistory
-        ? `defaultBranchRef { target { ... on Commit { all: history(first: 0) { totalCount } mine: history(first: 0, author: { id: $userId }) { totalCount } } } }`
-        : "",
+        ? `defaultBranchRef { target { ... on Commit { all: history(first: 0) { totalCount } mine: history(first: 0, author: { id: $userId }) { totalCount } ${RECENT_FIELD} } } }`
+        : `defaultBranchRef { target { ... on Commit { ${RECENT_FIELD} } } }`,
       blobField("readmeMd", "README.md"),
       blobField("readmeLower", "readme.md"),
       blobField("readmeRst", "README.rst"),
@@ -225,6 +257,7 @@ function applyDetails(repo: RepoInput, detail: DetailNode | null | undefined): R
     commitCount: target?.all?.totalCount ?? null,
     authoredCommitCount: target?.mine?.totalCount ?? null,
     files,
+    recentCommits: toRecentCommits(target?.recent?.nodes),
   };
 }
 
@@ -287,6 +320,13 @@ export async function fetchGitHubProfile(username: string): Promise<FetchedProfi
   });
   repos = repos.map((repo) => (details.has(repo.name) ? applyDetails(repo, details.get(repo.name)) : repo));
 
+  const proof = await readProof(user.login, repos, detailed.map((repo) => repo.name), username);
+  repos = repos.map((repo) => ({
+    ...repo,
+    ...(proof.trees.has(repo.name) ? { tree: proof.trees.get(repo.name), samples: proof.samples.get(repo.name) ?? null } : {}),
+    ...(repo.homepageUrl && proof.homepages.has(repo.homepageUrl) ? { homepageCheck: proof.homepages.get(repo.homepageUrl) } : {}),
+  }));
+
   const collection = calendar?.data.user?.contributionsCollection;
   const contributions: ContributionDay[] | null = collection
     ? collection.contributionCalendar.weeks.flatMap((week) =>
@@ -308,10 +348,42 @@ export async function fetchGitHubProfile(username: string): Promise<FetchedProfi
       repos,
       contributions,
     },
-    stats: { requests: 2 + batches.length, detailedRepos: detailed.length, graphqlCost: data.rateLimit?.cost ?? 0 },
+    stats: { requests: 2 + batches.length + proof.requests, detailedRepos: detailed.length, graphqlCost: data.rateLimit?.cost ?? 0 },
   };
 }
 
+
+/** Trees, sampled files and homepage checks. Failures degrade to "not read" (half credit), except rate limiting. */
+async function readProof(owner: string, repos: RepoInput[], detailedOrder: string[], username: string) {
+  const rank = new Map(detailedOrder.map((name, index) => [name, index]));
+  const ordered = [...repos].sort((a, b) => (rank.get(a.name) ?? Infinity) - (rank.get(b.name) ?? Infinity));
+  const targets = proofRepos(ordered.filter((repo) => rank.has(repo.name)));
+  const homepageUrls = ordered
+    .filter((repo) => !repo.isFork && !repo.isEmpty && /^https?:\/\//i.test(repo.homepageUrl ?? ""))
+    .map((repo) => repo.homepageUrl as string)
+    .slice(0, MAX_HOMEPAGE_CHECKS);
+
+  const degrade = (step: string) => (error: unknown) => {
+    if (error instanceof AppError && error.code === "GITHUB_RATE_LIMITED") throw error;
+    logger.warn("github_proof_unavailable", { username, step, code: error instanceof AppError ? error.code : "unknown" });
+    return null;
+  };
+
+  let requests = 0;
+  const filesRead = (async () => {
+    if (targets.length === 0) return { trees: new Map<string, TreeFile[]>(), samples: new Map<string, Record<string, string>>() };
+    const read = await fetchTreesResilient(owner, targets).catch(degrade("trees"));
+    requests += read?.requests ?? 1;
+    const trees = read?.trees ?? new Map<string, TreeFile[]>();
+    const picks = samplePicks(trees);
+    if ([...picks.values()].every((paths) => paths.length === 0)) return { trees, samples: new Map<string, Record<string, string>>() };
+    requests += 1;
+    const samples = (await fetchSamples(owner, picks).catch(degrade("samples"))) ?? new Map<string, Record<string, string>>();
+    return { trees, samples };
+  })();
+  const [{ trees, samples }, homepages] = await Promise.all([filesRead, checkHomepages(homepageUrls)]);
+  return { trees, samples, homepages, requests };
+}
 
 interface ReadmeNode {
   readmeMd?: BlobNode | null;

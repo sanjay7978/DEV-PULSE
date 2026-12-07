@@ -110,3 +110,35 @@ export function strongRepo(name: string, overrides: Partial<RepoInput> = {}): Re
     ...overrides,
   });
 }
+
+/** Source files that import what `strongRepo` declares. */
+export const STRONG_SOURCES: Record<string, string> = {
+  "src/app/page.tsx": 'import { useState } from "react";\nexport default function Page() { return null; }\n',
+  "src/lib/db.ts": 'import { PrismaClient } from "@prisma/client";\nexport const db = new PrismaClient();\n',
+  "src/lib/auth.ts": 'import NextAuth from "next-auth";\nexport const auth = NextAuth({});\n',
+  "src/lib/payments.ts": 'import Stripe from "stripe";\nexport const stripe = new Stripe("key");\n',
+  "src/server/socket.ts": 'import { Server } from "socket.io";\nexport const io = new Server();\n',
+};
+
+/** A real test file with test cases. */
+export const REAL_TEST = 'import { describe, expect, it } from "vitest";\n\ndescribe("stock", () => {\n  it("reserves items", () => {\n    expect(1).toBe(1);\n  });\n});\n';
+
+/**
+ * `strongRepo` with the proof the engine now asks for: a file tree with a
+ * real test suite, the files read, a passing CI run and a live homepage.
+ */
+export function provenRepo(name: string, overrides: Partial<RepoInput> = {}): RepoInput {
+  const sources = Object.keys(STRONG_SOURCES);
+  const extraSources = Array.from({ length: 7 }, (_, index) => `src/features/module-${index}.ts`);
+  const tests = ["tests/stock.test.ts", "tests/orders.test.ts", "tests/auth.test.ts"];
+  return strongRepo(name, {
+    tree: [...sources, ...extraSources, ...tests].map((path) => ({ path, size: 1_200 })),
+    samples: { ...STRONG_SOURCES, "tests/stock.test.ts": REAL_TEST, "tests/orders.test.ts": REAL_TEST },
+    recentCommits: [
+      { at: "2026-10-10T00:00:00Z", message: "Reserve stock before payment", author: "dev", ci: "success" },
+      { at: "2026-10-01T00:00:00Z", message: "Add order webhooks", author: "dev", ci: "success" },
+    ],
+    homepageCheck: { ok: true, status: 200, reason: "HTTP 200" },
+    ...overrides,
+  });
+}

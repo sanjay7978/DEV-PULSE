@@ -1,55 +1,56 @@
 {
-  "summary": "This developer demonstrates a strong background in building full-stack web applications and systems tooling using TypeScript, JavaScript, Python, and C++. Their public repositories showcase integrations with AI technologies such as Gemini and OpenAI alongside rigorous automated testing practices.",
+  "summary": "R Sanjay maintains a portfolio of 28 public repositories with a focus on TypeScript, Swift, Python, and JavaScript. The profile shows intermediate-level engineering activity across full-stack web applications, compiler tooling, and native macOS development.",
   "experienceLevel": "Intermediate",
-  "source": "gemini",
+  "source": "openrouter",
   "insights": {
     "strengths": [
       {
-        "text": "Full-stack web application development using React, Next.js, Express.js, and PostgreSQL.",
+        "text": "Full-stack web development with TypeScript, Next.js, React, Express.js, PostgreSQL, and Auth.js",
         "repos": [
           "DEV-PULSE",
           "Fin-Track",
+          "portfolio"
+        ]
+      },
+      {
+        "text": "AI integration using Gemini and OpenAI in web applications",
+        "repos": [
+          "DEV-PULSE",
           "bakery-ai-agent"
         ]
       },
       {
-        "text": "AI integration and automation utilizing Gemini and OpenAI APIs across multiple application contexts.",
+        "text": "Compiler and DSL development in C++ with Python and JavaScript",
         "repos": [
-          "DEV-PULSE",
-          "bakery-ai-agent",
           "ai-iot-dsl-compiler"
         ]
       },
       {
-        "text": "Systems engineering and tooling involving C++ and Python-based analysis scripts.",
+        "text": "Native macOS file monitoring using Swift",
         "repos": [
-          "ai-iot-dsl-compiler",
-          "kernel-log-root-cause-analyzer",
-          "voice-assistant"
+          "FileGuard"
         ]
       },
       {
-        "text": "Automated testing and CI/CD pipelines configured with GitHub Actions, Vitest, and pytest.",
+        "text": "Python testing with pytest for kernel log analysis",
         "repos": [
-          "DEV-PULSE",
-          "ai-iot-dsl-compiler",
           "kernel-log-root-cause-analyzer"
         ]
       }
     ],
     "limitedEvidence": [
-      "Native mobile application development outside of macOS desktop environments",
-      "Large-scale distributed systems architecture and orchestration tools",
-      "Public cloud infrastructure configuration scripts",
-      "Advanced frontend state management libraries beyond core React hooks"
+      "Docker, Kubernetes, AWS, and other DevOps infrastructure tools appear only in mentioned_only with no code evidence",
+      "GraphQL, MongoDB, Redis, and Socket.IO are mentioned without associated repositories showing implementation",
+      "React Native and SwiftUI are listed in mentioned_only but no repositories demonstrate code usage",
+      "Stripe and Supabase appear in mentioned_only without repositories confirming integration"
     ],
-    "projectInsights": "The developer's portfolio features diverse project types spanning web development, systems programming, and machine learning. In repositories like DEV-PULSE and Fin-Track, they implement robust backend architectures using Express.js and PostgreSQL combined with modern frontend interfaces in React, Next.js, and Tailwind CSS. The repository ai-iot-dsl-compiler highlights deep systems and compilation knowledge with C++ implementations and automated testing routines via GitHub Actions. Furthermore, projects like bakery-ai-agent and voice-assistant successfully incorporate generative AI models and local voice pipelines, proving an ability to bridge traditional full-stack paradigms with emerging artificial intelligence workflows. Testing and code reliability are consistently emphasized through tools like Vitest, Playwright, and pytest across multiple codebases.",
+    "projectInsights": "The portfolio includes DEV-PULSE, a developer intelligence platform built with Next.js, React, TypeScript, Tailwind CSS, Express.js, PostgreSQL, Prisma, Auth.js, Playwright, Vitest, and GitHub Actions, featuring a live demo. Fin-Track is a personal finance tracker with React, Express.js, TypeScript, Tailwind CSS, and Auth.js. The ai-iot-dsl-compiler is a C++17 compiler for IoT automation rules with DFA lexer, LL(1) parser, CFG dataflow optimizer, and code generation for C, Arduino, Python, and JS, using Gemini and GitHub Actions. FileGuard is a privacy-first macOS file activity monitor written in Swift using FSEvents. The kernel-log-root-cause-analyzer uses Python and pytest. DriveEase is a vehicle rental management system with MySQL stored functions, procedures, triggers, cursors, and a Flask front-end, with 28 automated tests and GitHub Actions. Notes-Keeper is a React and Vite notes application. The portfolio repository uses Next.js, React, TypeScript, and Tailwind CSS with a live demo.",
     "recommendedRoles": [
-      "Full Stack Developer",
-      "Frontend Developer",
+      "Full-Stack Developer",
+      "Backend Developer",
       "Software Engineer",
-      "AI Integration Engineer"
+      "AI Application Developer"
     ],
-    "profileAssessment": "The portfolio exhibits a high level of activity and technical range across multiple programming languages and modern web and systems frameworks."
+    "profileAssessment": "The portfolio demonstrates intermediate-level competence across full-stack web development, compiler construction, and native macOS development with a balanced mix of original projects and measurable engineering practices."
   }
 }

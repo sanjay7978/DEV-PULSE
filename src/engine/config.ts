@@ -33,8 +33,10 @@ export const SCORING_CONFIG = {
     activeWeeks: 40,
     /** Months with a push in the last 12, when the calendar is unavailable. */
     activeMonthsFallback: 9,
-    /** Repos with `sustainedCommits`+ commits pushed in the last year. */
-    sustained: 4,
+    /** Longest run of consecutive active weeks. */
+    activeStretch: 12,
+    /** Longest run of consecutive months with a push, when the calendar is unavailable. */
+    activeStretchMonthsFallback: 4,
     tests: 4,
     ci: 4,
     typed: 4,
@@ -47,7 +49,6 @@ export const SCORING_CONFIG = {
     docsHeadings: 3,
     describedChars: 15,
     substantialCodeBytes: 40_000,
-    sustainedCommits: 10,
     /** Repos below this weight don't add to integration breadth. */
     breadthMinWeight: 0.5,
   },

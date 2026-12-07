@@ -24,7 +24,9 @@ const { demoSnapshotSchema, demoInsightsSchema } = await import("@/demo/demo-sch
 
 const username = process.argv[2] ?? "sanjay7978";
 const now = new Date();
+const githubStart = Date.now();
 const { profile, stats } = await fetchGitHubProfile(username);
+const githubMs = Date.now() - githubStart;
 const engine = analyzeProfile(profile, now);
 const outcome = await generateInsights({ profile, engine }, { aiAllowed: true });
 
@@ -39,5 +41,5 @@ const insights = demoInsightsSchema.parse({
 writeFileSync("src/demo/demo-profile.json", `${JSON.stringify(snapshot, null, 2)}\n`);
 writeFileSync("src/demo/demo-insights.json", `${JSON.stringify(insights, null, 2)}\n`);
 console.log(
-  `Wrote the demo snapshot for @${username}: score ${engine.score} (scoring ${engine.version}), ${stats.requests} GitHub requests, insights from ${outcome.source}`,
+  `Wrote the demo snapshot for @${username}: score ${engine.score} (scoring ${engine.version}), ${stats.requests} GitHub requests in ${(githubMs / 1_000).toFixed(1)} s, insights from ${outcome.source}`,
 );

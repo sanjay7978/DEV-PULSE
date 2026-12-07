@@ -17,7 +17,7 @@ describe("curve", () => {
   it("is never more generous than linear saturation at the old, lower targets", () => {
     const old: Array<[keyof typeof SCORING_CONFIG.targets, number]> = [
       ["readmes", 3], ["docs", 3], ["demos", 2], ["licenses", 3], ["metadata", 4], ["multiLayer", 2], ["integrationBreadth", 6],
-      ["substantialCode", 3], ["technologies", 12], ["activeWeeks", 26], ["sustained", 2], ["tests", 2], ["ci", 2], ["typed", 2], ["containers", 1],
+      ["substantialCode", 3], ["technologies", 12], ["activeWeeks", 26], ["tests", 2], ["ci", 2], ["typed", 2], ["containers", 1],
     ];
     for (const [target, previous] of old) {
       for (let value = 1; value <= 60; value += 1) {

@@ -1,0 +1,241 @@
+import type { TechRule } from "./rules";
+import type { RepoInput, TreeFile } from "./types";
+
+/**
+ * Proof that goes beyond file names: which files are tests and which are
+ * source, which files to read, whether those tests contain real test cases,
+ * whether a declared dependency is imported, and what the latest CI run
+ * concluded. Pure: the GitHub fetcher calls `pickSampleFiles` to decide what
+ * to read, and the engine reads the same rules back, so both agree.
+ */
+
+const CODE_EXTENSIONS = new Set([
+  "js", "jsx", "ts", "tsx", "mjs", "cjs", "vue", "svelte", "py", "go", "rs", "java", "kt", "rb", "php", "cs", "cpp", "cc", "c", "h", "hpp", "swift", "dart", "scala",
+]);
+/** Generated or vendored folders: never source, never tests. */
+const SKIPPED_DIRS = new Set(["node_modules", ".git", "dist", "build", ".next", "out", "vendor", "venv", ".venv", "env", "__pycache__", "coverage", "target", "bin", "obj", ".turbo", ".cache", "public", "static", "migrations"]);
+const TEST_DIRS = new Set(["test", "tests", "__tests__", "spec", "specs", "e2e", "cypress", "playwright", "testing"]);
+const TEST_NAME = /(?:\.(?:test|spec)\.[cm]?[jt]sx?$|^test_[^/]*\.py$|_test\.(?:py|go)$|Tests?\.(?:java|kt|cs)$|_spec\.rb$)/;
+
+/** Fewer real test files than this earns nothing: one sample test is not a test suite. */
+export const MIN_TEST_FILES = 2;
+/** Test files per source file for full credit: one test file for every four source files. */
+export const FULL_TEST_RATIO = 0.25;
+/** A dependency is only checked when at least this many source files were read. */
+export const MIN_SOURCE_SAMPLES = 3;
+/** A CI run older than this no longer counts. */
+export const CI_FRESH_DAYS = 90;
+
+export const SAMPLE_LIMITS = { tests: 3, sources: 8, maxBytes: 40_000, minBytes: 80 } as const;
+
+function extension(path: string): string {
+  const name = path.split("/").pop() ?? "";
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+}
+
+function inSkippedDir(path: string): boolean {
+  return path.split("/").slice(0, -1).some((part) => SKIPPED_DIRS.has(part.toLowerCase()));
+}
+
+export function isCodePath(path: string): boolean {
+  if (!CODE_EXTENSIONS.has(extension(path)) || inSkippedDir(path)) return false;
+  const name = path.split("/").pop() ?? "";
+  // Type declarations and tool configs are not code someone wrote to be tested.
+  return !/\.d\.ts$/.test(name) && !/(?:^|\.)config\.[cm]?[jt]s$/.test(name) && !name.startsWith(".");
+}
+
+export function isTestPath(path: string): boolean {
+  if (!isCodePath(path)) return false;
+  const name = path.split("/").pop() ?? "";
+  return TEST_NAME.test(name) || path.split("/").slice(0, -1).some((part) => TEST_DIRS.has(part.toLowerCase()));
+}
+
+export function isSourcePath(path: string): boolean {
+  return isCodePath(path) && !isTestPath(path);
+}
+
+/** Calls that define a test case, in the languages DevPulse reads. */
+const TEST_CASE = /\b(?:it|test|describe)(?:\.each\([^)]*\))?\s*\(\s*["'`]|^\s*(?:async\s+)?def\s+test_\w+|\bassert(?:Equal|True|_eq|That)?\b|@Test\b|#\[test\]|\bfunc\s+Test\w+\s*\(/m;
+
+export function hasTestCases(text: string): boolean {
+  return TEST_CASE.test(text);
+}
+
+/** Source files whose names hint at wiring (entry points, data, auth, APIs) are read first: that's where imports live. */
+const WIRING_HINT = /(?:^|[/_.-])(?:index|main|app|server|api|routes?|db|database|prisma|client|auth|store|models?|schema|service|handler|page|layout|lib)(?:[/_.-]|$)/i;
+
+function depth(path: string): number {
+  return path.split("/").length;
+}
+
+/**
+ * Which files to read for a repo, chosen from its tree: a few test files from
+ * different folders and the source files most likely to import its
+ * dependencies. Deterministic.
+ */
+export function pickSampleFiles(tree: TreeFile[]): { tests: string[]; sources: string[] } {
+  const sized = tree.filter((file) => file.size === null || (file.size >= SAMPLE_LIMITS.minBytes && file.size <= SAMPLE_LIMITS.maxBytes));
+  // Files named like tests first (a helper in tests/ proves nothing), one per folder, then fill up.
+  const candidates = sized
+    .filter((item) => isTestPath(item.path))
+    .map((item) => ({ path: item.path, named: TEST_NAME.test(item.path.split("/").pop() ?? "") }))
+    .sort((a, b) => Number(b.named) - Number(a.named) || a.path.localeCompare(b.path));
+  const tests: string[] = [];
+  const seenDirs = new Set<string>();
+  for (const pass of [true, false]) {
+    for (const file of candidates) {
+      if (tests.length >= SAMPLE_LIMITS.tests) break;
+      const dir = file.path.split("/").slice(0, -1).join("/");
+      if (tests.includes(file.path) || (pass && seenDirs.has(dir))) continue;
+      seenDirs.add(dir);
+      tests.push(file.path);
+    }
+  }
+  const sources = sized
+    .filter((item) => isSourcePath(item.path))
+    .map((item) => ({ path: item.path, rank: (WIRING_HINT.test(item.path) ? 0 : 10) + depth(item.path) }))
+    .sort((a, b) => a.rank - b.rank || a.path.localeCompare(b.path))
+    .slice(0, SAMPLE_LIMITS.sources)
+    .map((item) => item.path);
+  return { tests, sources };
+}
+
+export interface TestProof {
+  /** False when the tree wasn't read: the old name-based detection is used at half credit. */
+  known: boolean;
+  testFiles: number;
+  sourceFiles: number;
+  /** Sampled test files that contain test cases, and how many test files were read. */
+  realSamples: string[];
+  sampled: number;
+  /** 0–1: this repo's contribution to the tests signal. */
+  value: number;
+  note: string;
+}
+
+export function testProof(repo: RepoInput, nameBased: string[]): TestProof {
+  if (!repo.tree) {
+    const value = nameBased.length > 0 ? 0.5 : 0;
+    return { known: false, testFiles: 0, sourceFiles: 0, realSamples: [], sampled: 0, value, note: value > 0 ? `${nameBased.join(", ")} (file tree not read, counted at half)` : "" };
+  }
+  const testFiles = repo.tree.filter((file) => isTestPath(file.path)).map((file) => file.path);
+  const sourceFiles = repo.tree.filter((file) => isSourcePath(file.path)).length;
+  const sampledTests = Object.keys(repo.samples ?? {}).filter((path) => isTestPath(path));
+  const realSamples = sampledTests.filter((path) => hasTestCases(repo.samples?.[path] ?? "")).sort();
+  const ratio = testFiles.length / Math.max(1, sourceFiles);
+  const base = { known: true, testFiles: testFiles.length, sourceFiles, realSamples, sampled: sampledTests.length };
+
+  if (testFiles.length === 0) return { ...base, value: 0, note: nameBased.length > 0 ? "test folder or runner, but no test files" : "" };
+  if (sampledTests.length > 0 && realSamples.length === 0) {
+    return { ...base, value: 0, note: `${testFiles.length} test file(s), none of the ${sampledTests.length} read contain a test case` };
+  }
+  if (testFiles.length < MIN_TEST_FILES) return { ...base, value: 0, note: "a single test file" };
+  // Tree read but test files couldn't be: count them, at half.
+  const verified = sampledTests.length > 0 ? 1 : 0.5;
+  const value = Math.min(1, ratio / FULL_TEST_RATIO) * verified;
+  const read = sampledTests.length > 0 ? `${realSamples.length} of ${sampledTests.length} read have test cases` : "test files not read, counted at half";
+  return { ...base, value, note: `${testFiles.length} test files for ${sourceFiles} source files (${read})` };
+}
+
+export type CiState = "passing" | "failing" | "stale" | "never-ran" | "unknown";
+
+export interface CiProof {
+  state: CiState;
+  /** Date of the commit whose run decided the state. */
+  at: string | null;
+  /** 0–1: this repo's contribution to the CI signal. */
+  value: number;
+  note: string;
+}
+
+const DAY_MS = 86_400_000;
+
+/** The latest GitHub Actions result on the default branch, judged at `now`. */
+export function ciProof(repo: RepoInput, workflows: string[], now: Date): CiProof {
+  if (workflows.length === 0) return { state: "never-ran", at: null, value: 0, note: "" };
+  if (!repo.recentCommits) return { state: "unknown", at: null, value: 0.5, note: `Workflows: ${workflows.join(", ")} (run status unknown, counted at half)` };
+  const latest = repo.recentCommits.find((commit) => commit.ci === "success" || commit.ci === "failure");
+  if (!latest) return { state: "never-ran", at: null, value: 0, note: `Workflows: ${workflows.join(", ")}, but no run on the latest ${repo.recentCommits.length} commits` };
+  const days = Math.floor((now.getTime() - Date.parse(latest.at)) / DAY_MS);
+  if (latest.ci === "failure") return { state: "failing", at: latest.at, value: 0, note: `Latest run failed (${days} day(s) ago)` };
+  if (days > CI_FRESH_DAYS) return { state: "stale", at: latest.at, value: 0, note: `Last passing run ${days} days ago (over ${CI_FRESH_DAYS})` };
+  return { state: "passing", at: latest.at, value: 1, note: `Latest run passed ${days} day(s) ago (${workflows.join(", ")})` };
+}
+
+// ---------------------------------------------------------------- imports
+
+/** PyPI names whose import name differs. */
+const PYTHON_MODULES: Record<string, string> = {
+  "psycopg2-binary": "psycopg2",
+  pyjwt: "jwt",
+  "python-jose": "jose",
+  "python-socketio": "socketio",
+  "django-allauth": "allauth",
+  "kafka-python": "kafka",
+  "strawberry-graphql": "strawberry",
+  "scikit-learn": "sklearn",
+  mysqlclient: "MySQLdb",
+  "google-generativeai": "google.generativeai",
+  "google-genai": "google.genai",
+  "google-cloud-storage": "google.cloud",
+  "google-cloud-bigquery": "google.cloud",
+  "firebase-admin": "firebase_admin",
+  "huggingface-hub": "huggingface_hub",
+  "sentence-transformers": "sentence_transformers",
+  "pytorch-lightning": "pytorch_lightning",
+  "langchain-core": "langchain_core",
+  "langchain-community": "langchain_community",
+};
+
+/** Proof without an import statement: files only this technology uses. */
+const IMPLICIT_PROOF: Record<string, RegExp> = {
+  React: /\.(?:jsx|tsx)$/,
+  Vue: /\.vue$/,
+  Svelte: /\.svelte$/,
+  Prisma: /(?:^|\/)schema\.prisma$/,
+  Django: /(?:^|\/)manage\.py$/,
+};
+
+/** Rules checked for an import: libraries code calls. Build tools, styling, test runners and DevOps are used from config or the CLI. */
+export function needsImport(rule: TechRule): boolean {
+  return (rule.category === "frontend" || rule.category === "backend" || rule.category === "database" || rule.category === "ai") && rule.name !== "Tailwind CSS";
+}
+
+function escape(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function npmImported(name: string, code: string): boolean {
+  const specifier = name.endsWith("/*") ? `${escape(name.slice(0, -1))}[^'"]*` : `${escape(name)}(?:/[^'"]*)?`;
+  return new RegExp(`(?:\\bfrom\\s*|\\brequire\\s*\\(\\s*|\\bimport\\s*\\(\\s*|\\bimport\\s+)["']${specifier}["']`).test(code);
+}
+
+function pythonImported(name: string, code: string): boolean {
+  const moduleName = PYTHON_MODULES[name] ?? name.replace(/-/g, "_");
+  return new RegExp(`^\\s*(?:from|import)\\s+${escape(moduleName)}\\b`, "m").test(code);
+}
+
+export interface ImportCheck {
+  /** False when too few source files were read to judge. */
+  checked: boolean;
+  imported: boolean;
+  /** The file that proves it, or the reason it doesn't count. */
+  detail: string;
+}
+
+/** Whether a repo's declared dependencies for `rule` are used in the source files that were read. */
+export function importCheck(rule: TechRule, declared: { npm: string[]; python: string[] }, repo: RepoInput): ImportCheck {
+  const implicit = IMPLICIT_PROOF[rule.name];
+  const proofFile = implicit ? repo.tree?.find((file) => implicit.test(file.path) && !inSkippedDir(file.path)) : undefined;
+  if (proofFile) return { checked: true, imported: true, detail: proofFile.path };
+
+  const sources = Object.entries(repo.samples ?? {}).filter(([path]) => isSourcePath(path));
+  if (sources.length < MIN_SOURCE_SAMPLES) return { checked: false, imported: true, detail: "too few source files read to check" };
+  for (const [path, code] of sources.sort(([a], [b]) => a.localeCompare(b))) {
+    if (declared.npm.some((name) => npmImported(name, code)) || declared.python.some((name) => pythonImported(name, code))) {
+      return { checked: true, imported: true, detail: path };
+    }
+  }
+  return { checked: true, imported: false, detail: `declared but not imported in ${sources.length} source files read` };
+}

@@ -32,6 +32,10 @@ export function evidenceKey(signalId: string, evidence: { repo: string; detail: 
       const months = /^Pushes in (\d+) of the last 12 months/.exec(detail);
       return months ? `${months[1]} months` : detail.slice(0, 60);
     }
+    case "stretch": {
+      const run = /^(\d+) (week|month)/.exec(detail);
+      return run ? `${run[1]} ${run[2]}s` : detail.slice(0, 60);
+    }
     case "recency": {
       const days = /(\d+) day/.exec(detail);
       return days ? `${days[1]} days` : detail.slice(0, 60);
@@ -72,7 +76,7 @@ const SIGNALS: Record<string, { category: string; label: string }> = {
   technologies: { category: "skillDiversity", label: "Code-backed technologies" },
   consistency: { category: "activity", label: "Consistent contributions" },
   recency: { category: "activity", label: "Recent activity" },
-  sustained: { category: "activity", label: "Sustained projects" },
+  stretch: { category: "activity", label: "Longest active stretch" },
   tests: { category: "engineeringPractices", label: "Automated tests" },
   ci: { category: "engineeringPractices", label: "Continuous integration" },
   "type-safety": { category: "engineeringPractices", label: "Static typing" },
@@ -112,7 +116,6 @@ const GAINED: Record<string, (names: string) => Clause> = {
   "substantial-code": (names) => ({ you: true, text: `grew ${names} past 40 KB of code` }),
   categories: (names) => ({ you: false, text: `the profile now covers ${names}` }),
   technologies: (names) => ({ you: false, text: `${names} ${names.includes(" and ") ? "are" : "is"} now backed by code` }),
-  sustained: (names) => ({ you: true, text: `kept ${names} going this year` }),
   tests: (names) => ({ you: true, text: `added tests to ${names}` }),
   ci: (names) => ({ you: true, text: `set up CI in ${names}` }),
   "type-safety": (names) => ({ you: true, text: `added type checking to ${names}` }),

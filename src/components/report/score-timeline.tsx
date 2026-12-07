@@ -19,7 +19,7 @@ const formatDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { 
 const signed = (value: number) => (value > 0 ? `+${value}` : value < 0 ? `−${Math.abs(value)}` : "±0");
 
 /** Signals whose evidence keys are repo names, so the names can link to GitHub. */
-const REPO_SIGNALS = new Set(["readme-coverage", "readme-depth", "live-demo", "license", "metadata", "multi-layer", "substantial-code", "sustained", "tests", "ci", "type-safety", "containers"]);
+const REPO_SIGNALS = new Set(["readme-coverage", "readme-depth", "live-demo", "license", "metadata", "multi-layer", "substantial-code", "tests", "ci", "type-safety", "containers"]);
 
 interface Entry {
   snapshot: ScoreSnapshot;

@@ -57,7 +57,7 @@ const TEMPLATES: Record<string, Template> = {
   }),
   "live-demo": () => ({
     title: "Deploy your best projects and link them",
-    detail: "Put the live URL in each repository's website field (repo settings → About). Free hosts like Vercel or Netlify work.",
+    detail: "Put the live URL in each repository's website field (repo settings → About). DevPulse requests it: a link that doesn't answer doesn't count. Free hosts like Vercel or Netlify work.",
     targetRepos: true,
   }),
   license: () => ({
@@ -113,19 +113,18 @@ const TEMPLATES: Record<string, Template> = {
     title: "Push recent work",
     detail: "Recent public activity shows you're currently building.",
   }),
-  sustained: () => ({
-    title: "Keep a project going",
-    detail: "Projects with 10 or more of your commits pushed in the last year count as sustained work.",
-    targetRepos: true,
+  stretch: () => ({
+    title: "Build a streak of active weeks",
+    detail: "The longest run of consecutive weeks with contributions counts. A small commit every week keeps it going.",
   }),
   tests: () => ({
     title: "Add automated tests",
-    detail: "A test directory or test files with a runner (Jest, Vitest, pytest…) in the dependencies.",
+    detail: "Test files with real test cases (it/test, def test_, assert), about one for every four source files. An empty test folder or a single sample test doesn't count.",
     targetRepos: true,
   }),
   ci: () => ({
     title: "Add a CI workflow",
-    detail: "A GitHub Actions workflow that runs your tests, linter, or build on every push.",
+    detail: "A GitHub Actions workflow that runs your tests, linter, or build on every push, and passes. Only a passing run on the default branch in the last 90 days counts.",
     targetRepos: true,
   }),
   "type-safety": () => ({

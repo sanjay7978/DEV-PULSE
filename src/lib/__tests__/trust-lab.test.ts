@@ -42,7 +42,7 @@ describe("try to fool it", () => {
 
   it("a repo mostly written by others is discounted", () => {
     const { result, verdict } = attack("borrowed");
-    expect(result).toMatchObject({ classification: "low-authorship", weight: 0.5 });
+    expect(result).toMatchObject({ classification: "low-authorship", weight: 0.1 });
     expect(verdict).toContain("authored 2 of 40 commits");
   });
 

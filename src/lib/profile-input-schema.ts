@@ -38,6 +38,13 @@ const repoInputSchema = z.object({
     })
     .nullable(),
   defaultBranch: z.string().nullable().optional(),
+  tree: z.array(z.object({ path: z.string(), size: z.number().nullable() })).nullable().optional(),
+  samples: z.record(z.string(), z.string()).nullable().optional(),
+  recentCommits: z
+    .array(z.object({ at: z.string(), message: z.string(), author: z.string().nullable(), ci: z.enum(["success", "failure"]).nullable() }))
+    .nullable()
+    .optional(),
+  homepageCheck: z.object({ ok: z.boolean(), status: z.number().nullable(), reason: z.string() }).nullable().optional(),
 });
 
 export const profileInputSchema = z.object({
