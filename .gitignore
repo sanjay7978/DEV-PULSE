@@ -24,3 +24,6 @@
 
 # /brag-slim launch videos
 brag-output*/
+
+# GitHub snapshots cached by npm run eval:score (public data, but not ours to commit)
+eval/.cache/
