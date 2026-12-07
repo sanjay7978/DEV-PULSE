@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import demoReport from "@/demo/demo-report.json";
+import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
 import { analysisResultSchema } from "@/lib/schemas";
 import { currentStreak, longestStreak, pickSlides, WRAPPED_DAYS, weekdayIndex, wrappedStats, type WrappedReport } from "@/lib/wrapped";
 

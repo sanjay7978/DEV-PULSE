@@ -36,8 +36,15 @@ describe("analyzeProfile — structure", () => {
     expect(result.version).toBe(SCORING_VERSION);
   });
 
-  it("scores a strong, active profile highly", () => {
-    expect(result.score).toBeGreaterThanOrEqual(70);
+  it("doesn't call two good projects strong", () => {
+    expect(result.score).toBeGreaterThanOrEqual(40);
+    expect(result.score).toBeLessThan(75);
+  });
+
+  it("scores a broad, active profile of real projects as strong", () => {
+    const names = ["inventory-service", "billing-api", "chat-server", "ledger", "scheduler", "search-api", "media-pipeline", "notify-hub"];
+    const broad = analyzeProfile(profile(names.map((name) => strongRepo(name)), { contributions: weeklyContributions(44) }), NOW);
+    expect(broad.score).toBeGreaterThanOrEqual(75);
   });
 });
 
@@ -89,8 +96,8 @@ describe("analyzeProfile — resistance to gaming", () => {
     expect(cloneScore).toBeLessThan(realScore);
   });
 
-  it("has diminishing returns: 50 copies of a good repo don't beat a handful by much", () => {
-    const few = analyzeProfile(profile(Array.from({ length: 4 }, (_, index) => strongRepo(`svc-${index}`))), NOW).score;
+  it("has diminishing returns: 50 copies of a good repo don't beat 1.5× the largest target by much", () => {
+    const few = analyzeProfile(profile(Array.from({ length: 12 }, (_, index) => strongRepo(`svc-${index}`))), NOW).score;
     const many = analyzeProfile(profile(Array.from({ length: 50 }, (_, index) => strongRepo(`svc-${index}`))), NOW).score;
     expect(many - few).toBeLessThanOrEqual(3);
   });

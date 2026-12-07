@@ -1,3 +1,4 @@
+import { scoreLevel } from "@/lib/score-level";
 import { ExternalLink, FileCheck, Swords, Trophy } from "lucide-react";
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
@@ -59,7 +60,7 @@ export function Hero({
                   <Name id="report-name" className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
                     {profile.name ?? profile.username}
                   </Name>
-                  {result.experienceLevel !== "Unavailable" && <Badge variant="accent">{result.experienceLevel}</Badge>}
+                  <Badge variant="accent" data-testid="score-level">{scoreLevel(result.score).label}</Badge>
                   <a
                     href="#achievements"
                     className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"

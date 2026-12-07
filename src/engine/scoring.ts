@@ -1,3 +1,4 @@
+import { SCORING_CONFIG, toward } from "./config";
 import type { RepoFacts } from "./facts";
 import { categoryLabel } from "./technology";
 import type {
@@ -19,8 +20,9 @@ import type {
  *   the contribution calendar), never from keywords in README prose.
  * - Each repo's contribution is multiplied by its weight (see classify.ts),
  *   so forks, empty repos, and tutorial clones add little or nothing.
- * - Count-based signals saturate (e.g. "3 repos with tests" earns full
- *   points), so mass-producing repos has diminishing returns.
+ * - Count-based signals follow a diminishing curve toward targets in
+ *   config.ts (full points at 1.5× the target), so mass-producing repos
+ *   has diminishing returns.
  */
 
 export const CATEGORY_MAX: Record<ScoreCategoryId, number> = {
@@ -40,10 +42,9 @@ const CATEGORY_LABELS: Record<ScoreCategoryId, string> = {
 };
 
 const DAY_MS = 86_400_000;
+const { thresholds: LIMIT } = SCORING_CONFIG;
 const PROFILE = "(profile)";
 
-/** Linear saturation: reaches 1 at `target`. */
-const saturate = (value: number, target: number) => Math.max(0, Math.min(1, value / target));
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
 export interface ScoringContext {
@@ -98,17 +99,17 @@ function weightNote(repo: WeightedRepo): string {
 function repositoryQuality(counted: WeightedRepo[]): CategoryScore {
   const withFiles = counted.filter((repo) => repo.facts.repo.files !== null);
   const readmes = withFiles.filter(
-    (repo) => repo.facts.readme && repo.facts.readme.contentLength >= 300 && !repo.facts.readme.isBoilerplate,
+    (repo) => repo.facts.readme && repo.facts.readme.contentLength >= LIMIT.readmeChars && !repo.facts.readme.isBoilerplate,
   );
   const coverage = weightedSum(withFiles) > 0 ? weightedSum(readmes) / weightedSum(withFiles) : 0;
 
   const deep = readmes.filter(
-    (repo) => (repo.facts.readme?.headingCount ?? 0) >= 3 && (repo.facts.readme?.hasSetupSection || repo.facts.readme?.hasCodeBlock),
+    (repo) => (repo.facts.readme?.headingCount ?? 0) >= LIMIT.docsHeadings && (repo.facts.readme?.hasSetupSection || repo.facts.readme?.hasCodeBlock),
   );
   const demos = counted.filter((repo) => /^https?:\/\/\S+\.\S+/.test(repo.facts.repo.homepageUrl ?? ""));
   const licensed = counted.filter((repo) => repo.facts.repo.license !== null);
   const described = counted.filter(
-    (repo) => (repo.facts.repo.description?.trim().length ?? 0) >= 15 && repo.facts.repo.topics.length > 0,
+    (repo) => (repo.facts.repo.description?.trim().length ?? 0) >= LIMIT.describedChars && repo.facts.repo.topics.length > 0,
   );
 
   return category("repositoryQuality", [
@@ -116,35 +117,35 @@ function repositoryQuality(counted: WeightedRepo[]): CategoryScore {
       "readme-coverage",
       "Substantive READMEs",
       10,
-      coverage * saturate(weightedSum(readmes), 3),
+      coverage * toward(weightedSum(readmes), "readmes"),
       evidenceFor(readmes, (repo) => `README with ~${repo.facts.readme?.contentLength.toLocaleString("en-US")} characters of content${weightNote(repo)}`),
     ),
     signal(
       "readme-depth",
       "Structured docs with setup/usage",
       6,
-      saturate(weightedSum(deep), 3),
+      toward(weightedSum(deep), "docs"),
       evidenceFor(deep, (repo) => `${repo.facts.readme?.headingCount} sections, ${repo.facts.readme?.hasSetupSection ? "setup/usage instructions" : "code examples"}${weightNote(repo)}`),
     ),
     signal(
       "live-demo",
       "Deployed demos",
       5,
-      saturate(weightedSum(demos), 2),
+      toward(weightedSum(demos), "demos"),
       evidenceFor(demos, (repo) => `Homepage: ${repo.facts.repo.homepageUrl}${weightNote(repo)}`),
     ),
     signal(
       "license",
       "Licensed projects",
       4,
-      saturate(weightedSum(licensed), 3),
+      toward(weightedSum(licensed), "licenses"),
       evidenceFor(licensed, (repo) => `${repo.facts.repo.license} license${weightNote(repo)}`),
     ),
     signal(
       "metadata",
       "Descriptions and topics",
       5,
-      saturate(weightedSum(described), 4),
+      toward(weightedSum(described), "metadata"),
       evidenceFor(described, (repo) => `Description and ${repo.facts.repo.topics.length} topic(s)${weightNote(repo)}`),
     ),
   ]);
@@ -160,27 +161,27 @@ function projectComplexity(counted: WeightedRepo[]): CategoryScore {
   const layeredValue = weightedSum(layered, (repo) => (capabilitiesOf(repo).length >= 3 ? 1 : 0.5));
 
   const breadth = new Map<string, string[]>();
-  for (const repo of counted.filter((item) => item.weight >= 0.5)) {
+  for (const repo of counted.filter((item) => item.weight >= LIMIT.breadthMinWeight)) {
     for (const capability of capabilitiesOf(repo)) {
       breadth.set(capability, [...(breadth.get(capability) ?? []), repo.facts.repo.name]);
     }
   }
 
-  const substantial = counted.filter((repo) => repo.facts.codeBytes >= 40_000);
+  const substantial = counted.filter((repo) => repo.facts.codeBytes >= LIMIT.substantialCodeBytes);
 
   return category("projectComplexity", [
     signal(
       "multi-layer",
       "Multi-layer applications",
       12,
-      saturate(layeredValue, 2),
+      toward(layeredValue, "multiLayer"),
       evidenceFor(layered, (repo) => `Combines ${capabilitiesOf(repo).join(", ")} (from dependencies)${weightNote(repo)}`),
     ),
     signal(
       "integration-breadth",
       "Breadth of integrations",
       8,
-      saturate(breadth.size, 6),
+      toward(breadth.size, "integrationBreadth"),
       [...breadth.entries()]
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([capability, repos]) => ({ repo: repos.sort()[0], detail: `${capability}${repos.length > 1 ? ` (+${repos.length - 1} more repos)` : ""}` })),
@@ -189,7 +190,7 @@ function projectComplexity(counted: WeightedRepo[]): CategoryScore {
       "substantial-code",
       "Substantial codebases",
       5,
-      saturate(weightedSum(substantial), 3),
+      toward(weightedSum(substantial), "substantialCode"),
       evidenceFor(substantial, (repo) => `~${Math.round(repo.facts.codeBytes / 1_000)} KB of source code${weightNote(repo)}`),
     ),
   ]);
@@ -204,14 +205,14 @@ function skillDiversity(technologies: DetectedTechnology[], techByCategory: Reco
       "categories",
       "Engineering areas covered",
       12,
-      covered.length / 6,
+      Math.min(1, covered.length / SCORING_CONFIG.engineeringAreas),
       covered.map(([key, names]) => ({ repo: PROFILE, detail: `${categoryLabel(key)}: ${names.join(", ")}` })),
     ),
     signal(
       "technologies",
       "Distinct technologies (code-backed)",
       8,
-      saturate(strong.length, 12),
+      toward(strong.length, "technologies"),
       strong.map((technology) => ({
         repo: technology.evidence[0]?.repo ?? PROFILE,
         detail: `${technology.name} — ${technology.evidence.length} repo(s)`,
@@ -229,7 +230,7 @@ function activity(counted: WeightedRepo[], contributions: ContributionDay[] | nu
     const weeks = new Set(active.map((day) => Math.floor((now.getTime() - Date.parse(day.date)) / (7 * DAY_MS))));
     const total = active.reduce((sum, day) => sum + day.count, 0);
     signals.push(
-      signal("consistency", "Consistent contributions", 8, saturate(weeks.size, 26), [
+      signal("consistency", "Consistent contributions", 8, toward(weeks.size, "activeWeeks"), [
         { repo: PROFILE, detail: `${weeks.size} of the last 52 weeks with contributions (${total.toLocaleString("en-US")} total)` },
       ]),
     );
@@ -253,7 +254,7 @@ function activity(counted: WeightedRepo[], contributions: ContributionDay[] | nu
         .map((date) => date.slice(0, 7)),
     );
     signals.push(
-      signal("consistency", "Consistent contributions", 8, saturate(months.size, 6), [
+      signal("consistency", "Consistent contributions", 8, toward(months.size, "activeMonthsFallback"), [
         { repo: PROFILE, detail: `Pushes in ${months.size} of the last 12 months (contribution calendar unavailable)` },
       ]),
       signal("recency", "Recent activity", 4, months.size > 0 ? 0.5 : 0, []),
@@ -263,14 +264,14 @@ function activity(counted: WeightedRepo[], contributions: ContributionDay[] | nu
   const sustained = counted.filter((repo) => {
     const { authoredCommitCount, commitCount, pushedAt } = repo.facts.repo;
     const commits = authorshipReliable ? authoredCommitCount : commitCount;
-    return (commits ?? 0) >= 10 && pushedAt !== null && now.getTime() - Date.parse(pushedAt) <= 365 * DAY_MS;
+    return (commits ?? 0) >= LIMIT.sustainedCommits && pushedAt !== null && now.getTime() - Date.parse(pushedAt) <= 365 * DAY_MS;
   });
   signals.push(
     signal(
       "sustained",
       "Sustained projects",
       3,
-      saturate(weightedSum(sustained), 2),
+      toward(weightedSum(sustained), "sustained"),
       evidenceFor(sustained, (repo) => {
         const commits = authorshipReliable ? repo.facts.repo.authoredCommitCount : repo.facts.repo.commitCount;
         return `${commits} ${authorshipReliable ? "authored " : ""}commits, pushed in the last year${weightNote(repo)}`;
@@ -288,10 +289,10 @@ function engineeringPractices(counted: WeightedRepo[]): CategoryScore {
   const containers = counted.filter((repo) => repo.facts.containers.length > 0);
 
   return category("engineeringPractices", [
-    signal("tests", "Automated tests", 4, saturate(weightedSum(tested), 2), evidenceFor(tested, (repo) => `${repo.facts.tests.join(", ")}${weightNote(repo)}`)),
-    signal("ci", "Continuous integration", 3, saturate(weightedSum(ci), 2), evidenceFor(ci, (repo) => `Workflows: ${repo.facts.ci.join(", ")}${weightNote(repo)}`)),
-    signal("type-safety", "Static typing", 2, saturate(weightedSum(typed), 2), evidenceFor(typed, (repo) => `${repo.facts.typeSafety.join(", ")}${weightNote(repo)}`)),
-    signal("containers", "Containerization", 1, saturate(weightedSum(containers), 1), evidenceFor(containers, (repo) => `${repo.facts.containers.join(", ")}${weightNote(repo)}`)),
+    signal("tests", "Automated tests", 4, toward(weightedSum(tested), "tests"), evidenceFor(tested, (repo) => `${repo.facts.tests.join(", ")}${weightNote(repo)}`)),
+    signal("ci", "Continuous integration", 3, toward(weightedSum(ci), "ci"), evidenceFor(ci, (repo) => `Workflows: ${repo.facts.ci.join(", ")}${weightNote(repo)}`)),
+    signal("type-safety", "Static typing", 2, toward(weightedSum(typed), "typed"), evidenceFor(typed, (repo) => `${repo.facts.typeSafety.join(", ")}${weightNote(repo)}`)),
+    signal("containers", "Containerization", 1, toward(weightedSum(containers), "containers"), evidenceFor(containers, (repo) => `${repo.facts.containers.join(", ")}${weightNote(repo)}`)),
   ]);
 }
 

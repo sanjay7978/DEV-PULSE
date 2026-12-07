@@ -13,7 +13,7 @@ import { AppShell } from "@/components/shell/app-shell";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { CountUp } from "@/components/ui/count-up";
-import demoReport from "@/demo/demo-report.json";
+import demoReport from "@/demo/demo-report";
 import { getSessionUser } from "@/lib/auth";
 import { buildConstellation } from "@/lib/constellation";
 import { devCard } from "@/lib/dev-card";

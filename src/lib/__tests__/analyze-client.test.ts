@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import demo from "@/demo/demo-report.json";
+import demo from "@/lib/__tests__/fixtures/sample-report.json";
 import { AnalyzeError, requestAnalysis } from "@/lib/analyze-client";
 
 function ndjsonResponse(lines: unknown[], { chunkSize = 7 } = {}): Response {

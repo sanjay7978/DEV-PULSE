@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import demoReport from "@/demo/demo-report.json";
+import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
 import { analysisResultSchema, type AnalysisResult } from "@/lib/schemas";
 import { compose, explainScore, keyFor, MAJOR_PENTATONIC, MAX_BPM, MIN_BPM, MINOR_PENTATONIC, SYMPHONY_DAYS, tempoFor } from "@/lib/symphony";
 import { encodeWav } from "@/lib/wav";

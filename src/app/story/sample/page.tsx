@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/shell/app-shell";
 import { StoryPage } from "@/components/story/story-page";
-import demoReport from "@/demo/demo-report.json";
+import demoReport from "@/demo/demo-report";
 import { getSessionUser } from "@/lib/auth";
 import { originStory } from "@/lib/origin-story";
 import { analysisResultSchema } from "@/lib/schemas";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import demo from "@/demo/demo-report.json";
+import demo from "@/lib/__tests__/fixtures/sample-report.json";
 import { analysisResultSchema, type InterviewQuestion } from "@/lib/schemas";
 import { buildInterviewPrompt, groundQuestions, parseInterviewQuestions, ruleBasedQuestions } from "../interview";
 

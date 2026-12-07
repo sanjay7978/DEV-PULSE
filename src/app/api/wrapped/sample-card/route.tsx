@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import demoReport from "@/demo/demo-report.json";
+import demoReport from "@/demo/demo-report";
 import { analysisResultSchema } from "@/lib/schemas";
 import { wrappedStats } from "@/lib/wrapped";
 import { STORY_SIZE, WrappedStoryCard } from "@/lib/wrapped-card";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import demoReport from "@/demo/demo-report.json";
+import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
 import { analysisResultSchema } from "@/lib/schemas";
 import { ruleBasedQuestions } from "@/services/ai/interview";
 import { buildMockFeedbackPrompt, generateMockFeedback, MOCK_FEEDBACK_SYSTEM_PROMPT, prepareAnswers } from "@/services/ai/mock-feedback";

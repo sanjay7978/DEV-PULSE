@@ -32,7 +32,7 @@ describe("renderBadge", () => {
     const svg = renderBadge({ username: "octocat", score: 75, components: [...components, { label: "Odd", score: 99, max: 10 }], style: "card", theme: "dark" });
     expect(svg).toContain("Repository quality");
     expect(svg).toContain("22/30");
-    expect(svg).toContain("Strong public evidence");
+    expect(svg).toContain(">Strong<");
     const widths = [...svg.matchAll(/width="(\d+)" height="6"/g)].map((match) => Number(match[1]));
     expect(Math.max(...widths)).toBeLessThanOrEqual(150);
   });

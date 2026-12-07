@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import demoReport from "@/demo/demo-report.json";
+import demoReport from "@/demo/demo-report";
 import { buildConstellation } from "@/lib/constellation";
 import { devCard } from "@/lib/dev-card";
 import { avatarDataUrl, CARD_SIZE, DevCardImage } from "@/lib/dev-card-image";
