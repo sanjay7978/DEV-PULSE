@@ -164,3 +164,101 @@ export function strongProfile(): ProfileInput {
     },
   );
 }
+
+// ---------------------------------------------------------------- attacks
+
+/**
+ * A small, real repo with nothing extra: some code that imports its one
+ * dependency, a dozen commits, no docs. The baseline the attacks build on.
+ */
+export function thinRepo(name: string, overrides: Partial<RepoInput> = {}): RepoInput {
+  const sources = Array.from({ length: 8 }, (_, index) => `src/part-${index}.js`);
+  return repo({
+    name,
+    languages: { JavaScript: 30_000 },
+    primaryLanguage: "JavaScript",
+    rootEntries: [
+      { name: "src", type: "tree" },
+      { name: "package.json", type: "blob" },
+    ],
+    files: { packageJson: packageJson(["express"]) },
+    tree: sources.map((path) => ({ path, size: 900 })),
+    samples: Object.fromEntries(sources.slice(0, 4).map((path) => [path, "const express = require('express');\nmodule.exports = express.Router();\n"])),
+    recentCommits: Array.from({ length: 6 }, (_, index) => ({ at: `2026-09-${String(index + 1).padStart(2, "0")}T00:00:00Z`, message: "update", author: "dev", ci: null })),
+    commitCount: 12,
+    authoredCommitCount: 12,
+    earlyAuthoredCommits: 0,
+    ...overrides,
+  });
+}
+
+const thinNames = ["api-notes", "shop-backend", "event-board", "trip-planner", "book-club", "habit-log"];
+
+/** The baseline every attack profile adds its trick to. */
+export function thinProfile(repos: RepoInput[] = thinNames.map((name) => thinRepo(name))): ProfileInput {
+  return profile(repos, { contributions: weeklyContributions(10), mergedPullRequests: [] });
+}
+
+const STUFFED_README = [
+  "# Enterprise Platform",
+  "",
+  "Senior full-stack engineer. Expert in React, Next.js, TypeScript, Node.js, Express, GraphQL, PostgreSQL, MongoDB, Redis,",
+  "Docker, Kubernetes, AWS, Terraform, TensorFlow, PyTorch, LangChain, OpenAI, Stripe, Socket.IO, Rust and Go.",
+  "Built with Kubernetes and deployed on AWS at scale. 100% test coverage with Jest, Vitest and Cypress. Real-time, AI-powered,",
+  "microservices, event-driven, serverless, blockchain, payments, authentication with OAuth and JWT.",
+].join("\n");
+
+/**
+ * Adversarial profiles, each asserted to score under 30 and to gain almost
+ * nothing over `thinProfile` (src/engine/__tests__/attacks.test.ts).
+ */
+export const ATTACK_PROFILES: Record<string, () => ProfileInput> = {
+  /** (a) Twenty forks of serious projects. */
+  forks: () => thinProfile([...thinNames.map((name) => thinRepo(name)), ...Array.from({ length: 20 }, (_, index) => provenRepo(`famous-${index}`, { isFork: true, stars: 0 }))]),
+  /** (b) Fifteen polished tutorial clones, a few commits each. */
+  tutorials: () =>
+    thinProfile([
+      ...thinNames.map((name) => thinRepo(name)),
+      ...["netflix-clone", "todo-app", "weather-app", "calculator", "tic-tac-toe", "spotify-clone", "quiz-app", "expense-tracker", "landing-page", "password-generator", "currency-converter", "rock-paper-scissors", "snake-game", "digital-clock", "random-quote"].map((name) =>
+        provenRepo(name, { commitCount: 4, authoredCommitCount: 4, earlyAuthoredCommits: 0, homepageCheck: { ok: true, status: 200, reason: "HTTP 200" } }),
+      ),
+    ]),
+  /** (c) Test folders, runners and test scripts, with no tests in them. */
+  emptyTests: () =>
+    thinProfile(
+      thinNames.map((name) =>
+        thinRepo(name, {
+          rootEntries: [{ name: "src", type: "tree" }, { name: "tests", type: "tree" }, { name: "__tests__", type: "tree" }, { name: "package.json", type: "blob" }],
+          files: { packageJson: packageJson(["express"], ["jest", "vitest", "mocha"], "jest") },
+        }),
+      ),
+    ),
+  /** (d) READMEs stuffed with every technology and practice. */
+  stuffedReadmes: () =>
+    thinProfile(thinNames.map((name) => thinRepo(name, { files: { packageJson: packageJson(["express"]), readme: STUFFED_README }, topics: ["kubernetes", "aws", "machine-learning", "react"] }))),
+  /** (e) One giant repo with everything in it, uploaded in a single commit. */
+  bulkUpload: () =>
+    profile(
+      [
+        provenRepo("everything-platform", {
+          commitCount: 1,
+          authoredCommitCount: 1,
+          earlyAuthoredCommits: 0,
+          languages: { TypeScript: 2_400_000 },
+          releases: 1,
+          recentCommits: [{ at: "2026-10-01T00:00:00Z", message: "Initial commit with the whole platform", author: "dev", ci: "success", additions: 80_000 }],
+        }),
+      ],
+      { contributions: weeklyContributions(1), mergedPullRequests: [] },
+    ),
+  /** (f) CI workflows on every repo that always fail. */
+  failingCi: () =>
+    thinProfile(
+      thinNames.map((name) =>
+        thinRepo(name, {
+          files: { packageJson: packageJson(["express"]), workflows: { "ci.yml": "jobs:\n  test:\n    steps:\n      - uses: actions/setup-node@v4\n      - run: npm test" } },
+          recentCommits: Array.from({ length: 6 }, (_, index) => ({ at: `2026-09-${String(index + 1).padStart(2, "0")}T00:00:00Z`, message: "update", author: "dev", ci: "failure" as const })),
+        }),
+      ),
+    ),
+};

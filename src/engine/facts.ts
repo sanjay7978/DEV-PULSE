@@ -1,4 +1,4 @@
-import { importCheck, needsImport, testProof, type TestProof } from "./evidence";
+import { findSecrets, importCheck, needsImport, type SecretFinding, testProof, type TestProof } from "./evidence";
 import { type Capability, MARKUP_LANGUAGES, TECH_RULES, type TechRule } from "./rules";
 import type { EvidenceSource, RepoInput } from "./types";
 
@@ -21,6 +21,8 @@ export interface RepoFacts {
   /** Name-based test signs (test folders, runners, an npm test script); `testProof` decides the score. */
   tests: string[];
   testProof: TestProof;
+  /** Committed secrets: file and kind only, never the value. */
+  secrets: SecretFinding[];
   ci: string[];
   typeSafety: string[];
   containers: string[];
@@ -228,6 +230,7 @@ export function extractRepoFacts(repo: RepoInput): RepoFacts {
     importedIn,
     tests: [...new Set(tests)],
     testProof: testProof(repo, [...new Set(tests)]),
+    secrets: findSecrets(repo),
     ci,
     typeSafety: [...new Set(typeSafety)],
     containers,

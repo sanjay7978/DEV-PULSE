@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ciProof, hasTestCases, importCheck, isSourcePath, isTestPath, pickSampleFiles, testProof } from "../evidence";
+import { ciProof, findSecrets, hasTestCases, importCheck, isSourcePath, isTestPath, pickSampleFiles, testProof } from "../evidence";
 import { extractRepoFacts } from "../facts";
 import { analyzeProfile } from "../index";
 import { TECH_RULES } from "../rules";
@@ -173,5 +173,45 @@ describe("scoring with proof", () => {
     const days = [0, 1, 2, 3, 10, 11].map((week) => ({ date: new Date(NOW.getTime() - (week * 7 + 1) * 86_400_000).toISOString().slice(0, 10), count: 1 }));
     const result = analyzeProfile(profile([provenRepo("shop")], { contributions: days }), NOW);
     expect(signalOf(result, "stretch").evidence[0].detail).toBe("4 week(s) in a row with contributions");
+  });
+});
+
+describe("committed secrets", () => {
+  // Built at runtime so no key-shaped literal is ever committed.
+  const awsKey = ["AKIA", "Q".repeat(16)].join("");
+  const openaiKey = ["sk-", "proj-", "a1B2".repeat(10)].join("");
+  const googleKey = ["AIza", "x".repeat(35)].join("");
+
+  it("finds environment files but not their templates", () => {
+    const found = findSecrets(repo({ rootEntries: [{ name: ".env", type: "blob" }, { name: ".env.example", type: "blob" }], tree: [{ path: "server/.env.production", size: 90 }] }));
+    expect(found).toEqual([
+      { file: ".env", kind: "environment file" },
+      { file: "server/.env.production", kind: "environment file" },
+    ]);
+  });
+
+  it("finds key patterns in files read, naming the file and kind, never the value", () => {
+    const found = findSecrets(repo({ samples: { "src/aws.js": `const key = "${awsKey}";`, "src/ai.ts": `new OpenAI({ apiKey: "${openaiKey}" })` } }));
+    expect(found).toEqual([
+      { file: "src/ai.ts", kind: "OpenAI or Anthropic API key" },
+      { file: "src/aws.js", kind: "AWS access key" },
+    ]);
+    expect(JSON.stringify(found)).not.toContain(awsKey);
+  });
+
+  it("skips Firebase web config keys (public by design), workflow secret references and local database URLs", () => {
+    expect(findSecrets(repo({ samples: { "src/firebase.js": `const firebaseConfig = { apiKey: "${googleKey}", authDomain: "x.firebaseapp.com" };` } }))).toEqual([]);
+    expect(findSecrets(repo({ files: { workflows: { "ci.yml": "env:\n  KEY: ${{ secrets.OPENAI_API_KEY }}" } } }))).toEqual([]);
+    expect(findSecrets(repo({ samples: { "src/db.js": 'connect("postgres://postgres:devpulse@localhost:5432/app")' } }))).toEqual([]);
+  });
+
+  it("takes points off practices, with the file as evidence, capped", () => {
+    const leaky = (name: string) => provenRepo(name, { rootEntries: [...provenRepo(name).rootEntries!, { name: ".env", type: "blob" }] });
+    const clean = analyzeProfile(profile([provenRepo("a"), provenRepo("b"), provenRepo("c")]), NOW);
+    const one = analyzeProfile(profile([leaky("a"), provenRepo("b"), provenRepo("c")]), NOW);
+    const all = analyzeProfile(profile([leaky("a"), leaky("b"), leaky("c")]), NOW);
+    expect(signalOf(one, "secrets")).toMatchObject({ points: -2, maxPoints: 0, evidence: [{ repo: "a", detail: "environment file in .env" }] });
+    expect(signalOf(all, "secrets").points).toBe(-4);
+    expect(clean.score - one.score).toBe(2);
   });
 });

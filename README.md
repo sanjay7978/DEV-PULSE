@@ -303,7 +303,7 @@ Six capped categories sum to 100. Each category is a set of signals; each signal
 
 **Proof, not names.** A test folder, a workflow file, a homepage URL or a dependency in `package.json` is not enough on its own. DevPulse reads each top repo's file tree and a few test and source files: tests need at least two test files with real test cases; CI counts only if the latest GitHub Actions result passed; demo links are requested (a dead one earns 0 and says why); a framework counts only if a source file imports it. What was checked and not counted is listed under "Not counted" in the score breakdown.
 
-**Repo weights.** Each repo's contribution is multiplied by a weight: original work 1.0, single-commit bulk uploads ×0.6, tutorial names (`todo`, `*-clone`, `weather-app`…) or unmodified CRA/Vite/Next boilerplate READMEs 0.3, forks and empty repos 0. Authorship scales the weight by your share of the human commits (full from 60%, floor 10%; bot commits are left out of the total). All discounted repos together count as at most one full repo.
+**Repo weights.** Each repo's contribution is multiplied by a weight: original work 1.0; code that arrived in 1–2 commits (a bulk upload) ×0.3; one commit holding most of the recent changes (5,000+ lines) ×0.85, flagged as low evidence of process; tutorial names (`todo`, `*-clone`, `weather-app`, `password-generator`…) with a thin history 0.25, or 0.7 when the owner kept building on it for months; unmodified CRA/Vite/Next boilerplate READMEs 0.3; forks and empty repos 0. Authorship scales the weight by your share of the human commits (full from 60%, floor 10%; bot commits are left out of the total). All discounted repos together count as at most one full repo.
 
 **Anti-gaming properties** (each covered by a unit test):
 
@@ -313,6 +313,8 @@ Six capped categories sum to 100. Each category is a set of signals; each signal
 - Diminishing returns: 50 copies of a good repo score within 3 points of 12.
 - An empty tests folder, one sample test, a failing or abandoned workflow, a dead demo link and an unused dependency each earn 0.
 - Stars can add at most 3 points; PRs you merged yourself, or into tiny repos, add little.
+- Committed secrets (a `.env` file, or an AWS/GitHub/OpenAI/Stripe/Google key or a private key in the files read) take up to 4 points off practices. The report names the file and the kind of key, never the value.
+- Six adversarial profiles (20 forks, 15 tutorial clones, empty test folders, keyword-stuffed READMEs, one giant bulk-uploaded repo, CI that always fails) each score under 30 and gain less than one real project would; a genuinely strong profile scores 75+. `/trust` lets you try the same attacks on a single repo.
 - Results are deterministic and independent of input order; the scoring version is stamped on every report and keys the cache.
 
 **Role weighting.** The default ("General") weights are shown above. Role presets keep each category's achieved fraction and re-weight it, and add a **stack fit** component (coverage of the role's technology areas):

@@ -127,6 +127,11 @@ const TEMPLATES: Record<string, Template> = {
     detail: "A GitHub release (or a couple of version tags) and closed issues show a project that is maintained, not just uploaded.",
     targetRepos: true,
   }),
+  secrets: () => ({
+    title: "Remove committed secrets",
+    // The repos to fix are the ones in the evidence, not the ones missing from it.
+    detail: "Delete the .env file or key from the repo, rotate the key (it is in the history), and add .env to .gitignore. Commit a .env.example with placeholder values instead. The score breakdown names the files.",
+  }),
   "external-prs": () => ({
     title: "Get a pull request merged into someone else's project",
     detail: "Fix a bug or a doc in a library you use. A merged PR in a project with real users is the strongest public evidence a student can have.",

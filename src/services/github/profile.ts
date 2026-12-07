@@ -157,7 +157,12 @@ interface DetailNode {
   readmeLower?: BlobNode | null;
   readmeRst?: BlobNode | null;
   defaultBranchRef: {
-    target: { all?: { totalCount: number }; mine?: { totalCount: number }; early?: { totalCount: number }; recent?: { nodes: Array<CommitNode | null> } } | null;
+    target: {
+      all?: { totalCount: number };
+      mine?: { totalCount: number };
+      early?: { totalCount: number };
+      recent?: { nodes: Array<CommitNode | null> };
+    } | null;
   } | null;
   packageJson?: BlobNode | null;
   requirementsTxt?: BlobNode | null;
@@ -168,12 +173,13 @@ interface DetailNode {
 interface CommitNode {
   committedDate: string;
   messageHeadline: string;
+  additions?: number | null;
   author: { user: { login: string } | null } | null;
   checkSuites: { nodes: Array<{ app: { slug: string } | null; conclusion: string | null; status: string } | null> } | null;
 }
 
 const RECENT_COMMITS = 20;
-const RECENT_FIELD = `recent: history(first: ${RECENT_COMMITS}) { nodes { committedDate messageHeadline author { user { login } } checkSuites(first: 10) { nodes { app { slug } conclusion status } } } }`;
+const RECENT_FIELD = `recent: history(first: ${RECENT_COMMITS}) { nodes { committedDate messageHeadline additions author { user { login } } checkSuites(first: 10) { nodes { app { slug } conclusion status } } } }`;
 const FAILED = new Set(["FAILURE", "TIMED_OUT", "CANCELLED", "STARTUP_FAILURE", "ACTION_REQUIRED"]);
 
 /** A commit's GitHub Actions result: failure if any workflow failed, success if one passed, else null (none ran, or skipped/neutral). */
@@ -186,7 +192,9 @@ export function actionsResult(node: CommitNode): RecentCommit["ci"] {
 function toRecentCommits(nodes: Array<CommitNode | null> | undefined): RecentCommit[] | null {
   if (!nodes) return null;
   return nodes.flatMap((node) =>
-    node ? [{ at: node.committedDate, message: node.messageHeadline.slice(0, 200), author: node.author?.user?.login ?? null, ci: actionsResult(node) }] : [],
+    node
+      ? [{ at: node.committedDate, message: node.messageHeadline.slice(0, 200), author: node.author?.user?.login ?? null, ci: actionsResult(node), additions: node.additions ?? null }]
+      : [],
   );
 }
 
@@ -305,7 +313,15 @@ export interface FetchedProfile {
   stats: { requests: number; detailedRepos: number; graphqlCost: number };
 }
 
+/**
+ * The analyze route has 60 s, and the AI insights get up to 25 s after
+ * GitHub. Past this point the sampled-file request is skipped (tests and
+ * imports then count at half) rather than risk the whole analysis timing out.
+ */
+export const PROOF_SAMPLES_DEADLINE_MS = 20_000;
+
 export async function fetchGitHubProfile(username: string): Promise<FetchedProfile> {
+  const startedAt = Date.now();
   // The calendar is fetched separately: combined with 100 repos it can exceed
   // GitHub's GraphQL time limit for very large accounts.
   const [{ data }, calendar] = await Promise.all([
@@ -359,7 +375,7 @@ export async function fetchGitHubProfile(username: string): Promise<FetchedProfi
   });
   repos = repos.map((repo) => (details.has(repo.name) ? applyDetails(repo, details.get(repo.name)) : repo));
 
-  const proof = await readProof(user.login, repos, detailed.map((repo) => repo.name), username);
+  const proof = await readProof(user.login, repos, detailed.map((repo) => repo.name), username, startedAt);
   repos = repos.map((repo) => ({
     ...repo,
     ...(proof.trees.has(repo.name) ? { tree: proof.trees.get(repo.name), samples: proof.samples.get(repo.name) ?? null } : {}),
@@ -394,7 +410,7 @@ export async function fetchGitHubProfile(username: string): Promise<FetchedProfi
 
 
 /** Trees, sampled files and homepage checks. Failures degrade to "not read" (half credit), except rate limiting. */
-async function readProof(owner: string, repos: RepoInput[], detailedOrder: string[], username: string) {
+async function readProof(owner: string, repos: RepoInput[], detailedOrder: string[], username: string, startedAt: number) {
   const rank = new Map(detailedOrder.map((name, index) => [name, index]));
   const ordered = [...repos].sort((a, b) => (rank.get(a.name) ?? Infinity) - (rank.get(b.name) ?? Infinity));
   const targets = proofRepos(ordered.filter((repo) => rank.has(repo.name)));
@@ -417,6 +433,10 @@ async function readProof(owner: string, repos: RepoInput[], detailedOrder: strin
     const trees = read?.trees ?? new Map<string, TreeFile[]>();
     const picks = samplePicks(trees);
     if ([...picks.values()].every((paths) => paths.length === 0)) return { trees, samples: new Map<string, Record<string, string>>() };
+    if (Date.now() - startedAt > PROOF_SAMPLES_DEADLINE_MS) {
+      logger.warn("github_proof_samples_skipped", { username, elapsedMs: Date.now() - startedAt });
+      return { trees, samples: new Map<string, Record<string, string>>() };
+    }
     requests += 1;
     const samples = (await fetchSamples(owner, picks).catch(degrade("samples"))) ?? new Map<string, Record<string, string>>();
     return { trees, samples };

@@ -10,9 +10,15 @@ import type { RepoAssessment } from "./types";
 
 const TUTORIAL_TOKENS = new Set([
   "todo", "todos", "todolist", "todoapp", "calculator", "tictactoe", "helloworld", "tutorial", "tutorials",
-  "course", "bootcamp", "practice", "exercise", "exercises", "clone", "learning", "100days",
+  "course", "bootcamp", "practice", "exercise", "exercises", "clone", "learning", "100days", "weather", "quiz",
+  "stopwatch", "netflix", "spotify",
 ]);
-const TUTORIAL_PHRASES = ["tic-tac-toe", "hello-world", "weather-app", "my-first", "100-days-of", "to-do"];
+const TUTORIAL_PHRASES = [
+  "tic-tac-toe", "hello-world", "weather-app", "my-first", "100-days-of", "to-do", "rock-paper-scissors", "currency-converter",
+  "password-generator", "qr-code-generator", "expense-tracker", "landing-page", "digital-clock", "random-quote", "number-guessing",
+  "guess-the-number", "snake-game", "memory-game", "dice-game", "bmi-calculator", "age-calculator", "drum-kit", "simon-game",
+  "image-slider", "form-validation", "color-picker",
+];
 
 export function looksLikeTutorialName(name: string): boolean {
   const normalized = name.toLowerCase().replace(/[_.\s]+/g, "-");
@@ -20,8 +26,21 @@ export function looksLikeTutorialName(name: string): boolean {
   return tokens.some((token) => TUTORIAL_TOKENS.has(token)) || TUTORIAL_PHRASES.some((phrase) => normalized.includes(phrase));
 }
 
-const TUTORIAL_WEIGHT = 0.3;
-const BULK_UPLOAD_FACTOR = 0.6;
+/** Unmodified framework boilerplate. */
+const BOILERPLATE_WEIGHT = 0.3;
+/** A tutorial name with a thin history: the course project, uploaded. */
+const TUTORIAL_WEIGHT = 0.25;
+/** A tutorial name the owner kept building on for months: real work, a little doubt left. */
+const TUTORIAL_WITH_HISTORY_WEIGHT = 0.7;
+/** Owner commits (or commits, when authorship is unknown) that make a tutorial-named repo more than a clone. */
+export const TUTORIAL_HISTORY_COMMITS = 15;
+/** Code that arrived in this many commits or fewer is a bulk upload. */
+const BULK_UPLOAD_COMMITS = 2;
+const BULK_UPLOAD_FACTOR = 0.3;
+/** One commit adding at least this many lines, and this share of the recent additions, shows little process. */
+export const HUGE_COMMIT_LINES = 5_000;
+const HUGE_COMMIT_SHARE = 0.6;
+const HUGE_COMMIT_FACTOR = 0.85;
 /** A repo counts fully once the owner wrote this share of its human commits; below that its weight falls in proportion. */
 export const FULL_AUTHORSHIP_SHARE = 0.6;
 /** Floor for repos the owner barely touched, so a real contribution still shows. */
@@ -75,17 +94,24 @@ export function classifyRepo(facts: RepoFacts, login: string, authorshipReliable
   let classification: RepoAssessment["classification"] = "original";
   let weight = 1;
 
+  const { commitCount, authoredCommitCount } = repo;
   if (facts.readme?.isBoilerplate) {
     classification = "tutorial";
-    weight = TUTORIAL_WEIGHT;
+    weight = BOILERPLATE_WEIGHT;
     reasons.push("README is unmodified framework boilerplate");
   } else if (looksLikeTutorialName(repo.name)) {
-    classification = "tutorial";
-    weight = TUTORIAL_WEIGHT;
-    reasons.push("Name matches a common tutorial or practice project");
+    const history = (authorshipReliable ? authoredCommitCount : commitCount) ?? 0;
+    const lived = (repo.earlyAuthoredCommits ?? 0) > 0;
+    if (history >= TUTORIAL_HISTORY_COMMITS && lived) {
+      weight = TUTORIAL_WITH_HISTORY_WEIGHT;
+      reasons.push(`Name matches a common tutorial project, but ${history} commits over months: counted at ${Math.round(TUTORIAL_WITH_HISTORY_WEIGHT * 100)}%`);
+    } else {
+      classification = "tutorial";
+      weight = TUTORIAL_WEIGHT;
+      reasons.push(`Name matches a common tutorial project, with ${history} commit${history === 1 ? "" : "s"}`);
+    }
   }
 
-  const { commitCount, authoredCommitCount } = repo;
   const authorship = authorshipShare(repo, authorshipReliable);
   if (authorship) {
     reasons.push(...authorship.notes);
@@ -98,12 +124,26 @@ export function classifyRepo(facts: RepoFacts, login: string, authorshipReliable
     }
   }
 
-  if (commitCount !== null && commitCount <= 2) {
+  if (commitCount !== null && commitCount <= BULK_UPLOAD_COMMITS) {
     weight *= BULK_UPLOAD_FACTOR;
-    reasons.push(`Only ${commitCount} commit${commitCount === 1 ? "" : "s"} (likely a bulk upload)`);
+    reasons.push(`Only ${commitCount} commit${commitCount === 1 ? "" : "s"}: the code arrived as a bulk upload (counted at ${Math.round(BULK_UPLOAD_FACTOR * 100)}%)`);
+  } else {
+    const huge = hugeCommit(repo);
+    if (huge) {
+      weight *= HUGE_COMMIT_FACTOR;
+      reasons.push(`One commit added ${huge.lines.toLocaleString("en-US")} lines (${Math.round(huge.share * 100)}% of recent changes): low evidence of process`);
+    }
   }
 
   return { ...base, classification, weight: Math.round(weight * 100) / 100, reasons };
+}
+
+/** The one commit in the sample that holds most of the recent changes, if any. */
+export function hugeCommit(repo: RepoFacts["repo"]): { lines: number; share: number } | null {
+  const sizes = (repo.recentCommits ?? []).map((commit) => commit.additions ?? 0);
+  const total = sizes.reduce((sum, value) => sum + value, 0);
+  const lines = Math.max(0, ...sizes);
+  return lines >= HUGE_COMMIT_LINES && total > 0 && lines / total >= HUGE_COMMIT_SHARE ? { lines, share: lines / total } : null;
 }
 
 export function isAuthorshipReliable(facts: RepoFacts[]): boolean {

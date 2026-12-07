@@ -239,3 +239,56 @@ export function importCheck(rule: TechRule, declared: { npm: string[]; python: s
   }
   return { checked: true, imported: false, detail: `declared but not imported in ${sources.length} source files read` };
 }
+
+// ---------------------------------------------------------------- secrets
+
+/** Key formats that are secret by design. The match itself is never kept: only the file and the kind. */
+const SECRET_PATTERNS: Array<{ kind: string; pattern: RegExp }> = [
+  { kind: "AWS access key", pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/ },
+  { kind: "GitHub token", pattern: /\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,})\b/ },
+  { kind: "OpenAI or Anthropic API key", pattern: /\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{32,}\b/ },
+  { kind: "Stripe live key", pattern: /\b(?:sk|rk)_live_[A-Za-z0-9]{20,}\b/ },
+  { kind: "Slack token", pattern: /\bxox[baprs]-[A-Za-z0-9-]{20,}\b/ },
+  { kind: "Google API key", pattern: /\bAIza[0-9A-Za-z_-]{35}\b/ },
+  { kind: "private key", pattern: /-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----/ },
+  { kind: "database URL with a password", pattern: /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?):\/\/[^:\s/"'`]+:[^@\s"'`]{6,}@(?!localhost\b|127\.0\.0\.1\b|db\b|postgres\b|mysql\b|mongo\b)[\w.-]+/ },
+];
+
+/** A committed environment file, not a template for one. */
+function isEnvFile(path: string): boolean {
+  const name = (path.split("/").pop() ?? "").toLowerCase();
+  return /^\.env(?:\.(?:local|production|prod|development|dev|staging))?$/.test(name);
+}
+
+export interface SecretFinding {
+  file: string;
+  kind: string;
+}
+
+/**
+ * Secrets committed to the files DevPulse read: environment files in the
+ * tree, and key patterns in the README, manifests, workflows and sampled
+ * source. Firebase web config keys are public by design and skipped.
+ */
+export function findSecrets(repo: RepoInput): SecretFinding[] {
+  const found = new Map<string, SecretFinding>();
+  const paths = [...(repo.rootEntries ?? []).filter((entry) => entry.type === "blob").map((entry) => entry.name), ...(repo.tree ?? []).map((file) => file.path)];
+  for (const path of paths) if (isEnvFile(path)) found.set(`${path}|env`, { file: path, kind: "environment file" });
+
+  const texts: Array<[string, string | undefined]> = [
+    ["README.md", repo.files?.readme],
+    ["package.json", repo.files?.packageJson],
+    ["requirements.txt", repo.files?.requirementsTxt],
+    ["pyproject.toml", repo.files?.pyprojectToml],
+    ...Object.entries(repo.files?.workflows ?? {}).map(([name, text]) => [`.github/workflows/${name}`, text] as [string, string]),
+    ...Object.entries(repo.samples ?? {}),
+  ];
+  for (const [file, text] of texts) {
+    if (!text) continue;
+    for (const { kind, pattern } of SECRET_PATTERNS) {
+      if (kind === "Google API key" && /firebaseConfig|authDomain/.test(text)) continue;
+      if (pattern.test(text)) found.set(`${file}|${kind}`, { file, kind });
+    }
+  }
+  return [...found.values()].sort((a, b) => a.file.localeCompare(b.file) || a.kind.localeCompare(b.kind));
+}

@@ -23,6 +23,8 @@ export const SCORING_CONFIG = {
     /** Full points at this multiple of the target. */
     fullAt: 1.5,
   },
+  /** Points taken off engineering practices per repo with a committed secret, and at most. */
+  secrets: { perRepo: 2, cap: 4 },
   targets: {
     /** Repos with a substantive README. */
     readmes: 8,

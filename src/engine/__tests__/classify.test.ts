@@ -14,7 +14,8 @@ describe("classifyRepo", () => {
   });
 
   it("discounts tutorial-style names and boilerplate READMEs", () => {
-    expect(classify({ name: "netflix-clone" })).toMatchObject({ classification: "tutorial", weight: 0.3 });
+    expect(classify({ name: "netflix-clone" })).toMatchObject({ classification: "tutorial", weight: 0.25, reasons: ["Name matches a common tutorial project, with 40 commits"] });
+    expect(classify({ name: "weather-app", commitCount: 3, authoredCommitCount: 3 })).toMatchObject({ classification: "tutorial", weight: 0.25 });
     expect(classify({ name: "Todo_App" })).toMatchObject({ classification: "tutorial" });
     expect(
       classify({ name: "dashboard", files: { readme: "# Getting Started with Create React App\n\nscripts" } }),
@@ -54,8 +55,32 @@ describe("classifyRepo", () => {
     expect(classify({ commitCount: 100, authoredCommitCount: 10, recentCommits: sample }).weight).toBe(0.33);
   });
 
-  it("discounts single-commit bulk uploads", () => {
-    expect(classify({ commitCount: 1, authoredCommitCount: 1 })).toMatchObject({ classification: "original", weight: 0.6 });
+  it("discounts single-commit bulk uploads to 30%", () => {
+    expect(classify({ commitCount: 1, authoredCommitCount: 1 })).toMatchObject({
+      classification: "original",
+      weight: 0.3,
+      reasons: ["Only 1 commit: the code arrived as a bulk upload (counted at 30%)"],
+    });
+    expect(classify({ commitCount: 2, authoredCommitCount: 2 }).weight).toBe(0.3);
+    expect(classify({ commitCount: 3, authoredCommitCount: 3 }).weight).toBe(1);
+  });
+
+  it("keeps a tutorial-named repo the owner built on for months mostly counted", () => {
+    expect(classify({ name: "todo-app", commitCount: 60, authoredCommitCount: 60, earlyAuthoredCommits: 20 })).toMatchObject({
+      classification: "original",
+      weight: 0.7,
+      reasons: ["Name matches a common tutorial project, but 60 commits over months: counted at 70%"],
+    });
+  });
+
+  it("flags one huge commit as low evidence of process, lightly", () => {
+    const commits = [12_000, 40, 25, 10].map((additions, index) => ({ at: `2026-09-0${index + 1}T00:00:00Z`, message: "work on it", author: "dev", ci: null, additions }));
+    const result = classify({ commitCount: 30, authoredCommitCount: 30, recentCommits: commits });
+    expect(result.weight).toBe(0.85);
+    expect(result.reasons).toEqual(["One commit added 12,000 lines (99% of recent changes): low evidence of process"]);
+    // Steady large commits are not one dump.
+    const steady = [3_000, 3_000, 3_000].map((additions, index) => ({ at: `2026-09-0${index + 1}T00:00:00Z`, message: "work on it", author: "dev", ci: null, additions }));
+    expect(classify({ commitCount: 30, authoredCommitCount: 30, recentCommits: steady }).weight).toBe(1);
   });
 
   it("keeps ordinary original work at full weight", () => {
