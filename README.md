@@ -252,10 +252,12 @@ Browser ──► POST /api/analyze          (cache miss → NDJSON stream of st
               2. zod-validate { username }
               3. cache lookup (username + scoring version) .......... Postgres ── hit ──► response (~20 ms)
               4. rate limit: per user + per IP ...................... Postgres
-              5. GitHub GraphQL: 5 requests in 2 rounds
+              5. GitHub GraphQL: 7 requests in 4 rounds (~9 rate-limit points)
                    profile + 100 repos ∥ contribution calendar
-                   → root files, README, manifests, workflows,
-                     authored-commit counts for the top 24 repos
+                   → root files, README, manifests, workflows, authored-commit
+                     counts, recent commits + CI results for the top 24 repos
+                   → file trees of the top 12 repos → sampled test and source files
+                   (homepage links are checked in parallel, outside GitHub)
               6. src/engine  (pure, deterministic, ~40 ms)
                    facts → classification/weights → technologies → score + evidence
               7. AI insights: Gemini → OpenRouter → rule-based
@@ -577,7 +579,7 @@ With no LLM key configured, the app still works and produces rule-based insights
 ## Roadmap
 
 - [x] Pure, unit-tested scoring engine with per-category evidence
-- [x] GitHub GraphQL (5 requests instead of ~120 REST calls + ~300 raw fetches)
+- [x] GitHub GraphQL (7 requests instead of ~120 REST calls + ~300 raw fetches)
 - [x] Cached analyses in Postgres
 - [x] Citation-checked AI insights and an eval harness
 - [x] Landing page with a public sample report, streamed progress, shareable report URLs with OG images, light/dark mode, accessibility pass

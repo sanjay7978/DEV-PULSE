@@ -81,7 +81,7 @@ const STEPS: TimelineStep[] = [
 
 const STATS = [
   { value: TECH_RULES.length, label: "technologies detected from code" },
-  { value: 5, label: "GitHub requests per profile" },
+  { value: 7, label: "GitHub requests per profile" },
   { value: 0, label: "points from README keywords" },
 ];
 
