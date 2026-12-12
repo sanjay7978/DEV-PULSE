@@ -50,7 +50,8 @@ test("shared links get a poster", async ({ request }) => {
 test.describe("signed in", () => {
   test.use({ storageState: STORAGE_STATE, reducedMotion: "reduce" });
 
-  test("Compare's battle mode analyses both developers and plays the battle inline", async ({ page }) => {
+  test("Compare's battle mode analyses both developers and shares a public result", async ({ page, context, browser }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/compare?mode=battle");
     await expect(page.getByTestId("compare-mode").getByRole("radio", { name: "Battle" })).toHaveAttribute("aria-checked", "true");
     await page.getByLabel("Developer A").fill(CACHED_USER);
@@ -62,6 +63,18 @@ test.describe("signed in", () => {
     await expect(page.getByTestId("versus-final")).toBeVisible();
     await expect(page).toHaveURL(/\/compare\?.*mode=battle/);
     await expect(page.getByRole("link", { name: "Swap sides" })).toHaveAttribute("href", `/versus/${SECOND_USER}/${CACHED_USER}`);
+    await page.getByRole("button", { name: "Copy battle link" }).press("Enter");
+    await expect(async () => {
+      expect(new URL(await page.evaluate(() => navigator.clipboard.readText())).pathname).toBe(BATTLE);
+    }).toPass();
+    const copiedUrl = await page.evaluate(() => navigator.clipboard.readText());
+    const recipient = await browser.newPage({ storageState: { cookies: [], origins: [] }, viewport: { width: 375, height: 900 }, reducedMotion: "reduce" });
+    try {
+      expect((await recipient.goto(copiedUrl))?.status()).toBe(200);
+      await expect(recipient.getByTestId("versus-winner")).not.toBeEmpty();
+    } finally {
+      await recipient.close();
+    }
   });
 
   test("the Side by side / Battle toggle switches the result, and old /versus links redirect", async ({ page }) => {

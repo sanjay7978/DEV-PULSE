@@ -14,8 +14,9 @@ export const metadata: Metadata = { title: "Roadmap", robots: { index: false } }
 
 /** One saved roadmap, rebuilt from its requirements and the latest stored report. Owner only: anyone else gets a 404. */
 export default async function RoadmapPage({ params }: { params: Promise<{ id: string }> }) {
-  const user = await requireSessionUser();
-  const roadmap = await getRoadmap(user.userId, (await params).id);
+  const { id } = await params;
+  const user = await requireSessionUser(`/roadmap/${encodeURIComponent(id)}`);
+  const roadmap = await getRoadmap(user.userId, id);
   if (!roadmap) notFound();
   const report = await getStoredReport(roadmap.username);
 

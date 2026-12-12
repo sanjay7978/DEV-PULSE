@@ -22,7 +22,8 @@
     "eval:resume": "tsx --tsconfig tsconfig.json scripts/eval-resume.mts",
     "eval:lines": "tsx --tsconfig tsconfig.json scripts/eval-resume-lines.mts",
     "eval:score": "tsx --tsconfig tsconfig.json scripts/eval-score.mts",
-    "ai:status": "tsx --tsconfig tsconfig.json scripts/ai-status.mts"
+    "ai:status": "tsx --tsconfig tsconfig.json scripts/ai-status.mts",
+    "eval:score:packet": "tsx --tsconfig tsconfig.json scripts/prepare-score-review.mts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

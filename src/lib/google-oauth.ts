@@ -1,6 +1,7 @@
 import { OAuth2Client } from "google-auth-library";
 import { getAuthEnv } from "@/lib/env";
 
+export const OAUTH_RETURN_COOKIE = "oauth_return";
 export const OAUTH_STATE_COOKIE = "oauth_state";
 export const OAUTH_VERIFIER_COOKIE = "oauth_verifier";
 export const OAUTH_COOKIE_MAX_AGE_SECONDS = 10 * 60;

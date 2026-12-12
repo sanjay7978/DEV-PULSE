@@ -22,6 +22,8 @@ export interface RepoFiles {
 export interface TreeFile {
   path: string;
   size: number | null;
+  /** Git object ID for the complete file, independent of any text sample limit. */
+  oid?: string;
 }
 
 /** A commit on the default branch, newest first. */
@@ -33,6 +35,8 @@ export interface RecentCommit {
   author: string | null;
   /** GitHub Actions result for this commit; null when no workflow concluded on it. */
   ci: "success" | "failure" | null;
+  /** Files associated with passing GitHub Actions suites on this commit. */
+  passingWorkflows?: string[];
   /** Lines added; absent on older snapshots. */
   additions?: number | null;
 }
@@ -55,7 +59,7 @@ export interface RepoInput {
   isArchived: boolean;
   isTemplate: boolean;
   isEmpty: boolean;
-  diskUsageKb: number;
+  diskUsageKb: number | null;
   stars: number;
   forks: number;
   createdAt: string;
@@ -67,6 +71,10 @@ export interface RepoInput {
   languages: Record<string, number>;
   /** Root directory listing of the default branch; null if not fetched. */
   rootEntries: RootEntry[] | null;
+  /** Git object ID of the default branch root tree. */
+  rootTreeOid?: string | null;
+  /** A pinned default-branch revision and its observed successful Actions steps, keyed by workflow path. */
+  head?: { oid: string; committedAt: string; passingSteps: Record<string, string[]> | null } | null;
   /** Commits on the default branch, total and authored by the profile owner; null if unknown. */
   commitCount: number | null;
   authoredCommitCount: number | null;
@@ -225,6 +233,13 @@ export interface EngineResult {
   skillCoverage: SkillCoverage[];
   repos: RepoAssessment[];
   repoStats: RepoStats;
+  evidenceCoverage: {
+    eligibleRepositories: number;
+    inspectedRepositories: number;
+    sourceSampledRepositories: number;
+    unverifiedDependencies: number;
+    calendarAvailable: boolean;
+  };
   /** Repo names ordered by how much evidence they contribute; best first. */
   topRepos: string[];
   /** Per-repo facts for every inspected (non-empty, non-fork) repo, best first; used to check resume claims. */

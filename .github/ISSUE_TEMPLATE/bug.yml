@@ -1,0 +1,18 @@
+name: Bug report
+description: Describe a reproducible issue in a DevPulse workflow.
+title: "[Bug] "
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the route, signed-in state, browser and viewport when relevant. Use public or synthetic inputs.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and observed behavior
+      description: Include the build or score version and any sanitized error message.
+    validations:
+      required: true

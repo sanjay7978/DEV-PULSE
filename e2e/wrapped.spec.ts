@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { CACHED_USER, SECOND_USER, UNCACHED_USER } from "./config";
 
@@ -13,7 +14,7 @@ test.use({ reducedMotion: "reduce" });
 test("the hero button opens the story; arrow keys move through it and Esc closes it", async ({ page }) => {
   await page.goto(`/report/${CACHED_USER}#showcase`);
   const button = page.getByTestId("wrapped-button");
-  await button.click();
+  await button.press("Enter");
 
   const story = page.getByRole("dialog", { name: `DevPulse Wrapped for @${CACHED_USER}` });
   await expect(story).toBeVisible();
@@ -37,24 +38,29 @@ test("the hero button opens the story; arrow keys move through it and Esc closes
   await expect(button).toBeFocused();
 });
 
-test("a /wrapped link opens the story and ends on a downloadable card", async ({ page, request }) => {
+test("a /wrapped link opens the story and saves a card on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
   await page.goto(`/report/${CACHED_USER}/wrapped`);
   const story = page.getByTestId("wrapped");
   await expect(story).toBeVisible();
   const slide = story.getByTestId("wrapped-slide");
   for (let step = 0; step < 12; step += 1) {
-    if ((await slide.getAttribute("data-slide")) === "card") break;
-    await story.getByRole("button", { name: "Next slide" }).click();
+    const current = await slide.getAttribute("data-slide");
+    if (current === "card") break;
+    await page.keyboard.press("ArrowRight");
+    await expect(slide).not.toHaveAttribute("data-slide", current ?? "");
   }
   await expect(slide).toHaveAttribute("data-slide", "card");
   await expect(story.getByTestId("wrapped-card")).toContainText("Longest streak");
   const download = story.getByRole("link", { name: "Download image" });
   await expect(download).toHaveAttribute("href", `/api/wrapped/${CACHED_USER}/card`);
 
-  const card = await request.get(`/api/wrapped/${CACHED_USER}/card`);
-  expect(card.status()).toBe(200);
-  expect(card.headers()["content-type"]).toBe("image/png");
-  expect((await card.body()).subarray(1, 4).toString()).toBe("PNG");
+  const [card] = await Promise.all([page.waitForEvent("download"), download.press("Enter")]);
+  expect(card.suggestedFilename()).toBe(`devpulse-wrapped-${CACHED_USER}.png`);
+  const png = await readFile(await card.path());
+  expect(png.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+  expect(png.readUInt32BE(16)).toBe(1080);
+  expect(png.readUInt32BE(20)).toBe(1920);
 
   // The poster behind the story links back to the report.
   await page.keyboard.press("Escape");

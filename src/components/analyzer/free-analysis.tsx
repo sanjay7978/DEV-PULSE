@@ -1,10 +1,12 @@
 "use client";
 
 import { CircleAlert, LogIn, RotateCcw, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { ReportSkeleton } from "@/components/report/hub/report-skeleton";
 import { Button } from "@/components/ui/button";
+import { authLoginHref } from "@/lib/auth-return";
 import { AnalyzeError, requestAnalysis } from "@/lib/analyze-client";
 import type { AnalysisStage } from "@/lib/schemas";
 import { AnalysisProgress } from "./analysis-progress";
@@ -19,6 +21,7 @@ type State = { status: "idle" } | { status: "loading"; stage: AnalysisStage | nu
  */
 export function FreeAnalysis({ username, autoStart = false }: { username: string; autoStart?: boolean }) {
   const router = useRouter();
+  const login = authLoginHref(`/dashboard?u=${encodeURIComponent(username)}`);
   const [state, setState] = useState<State>({ status: "idle" });
   const [refreshing, startRefresh] = useTransition();
   const started = useRef(false);
@@ -53,18 +56,26 @@ export function FreeAnalysis({ username, autoStart = false }: { username: string
 
   if (state.status === "error") {
     const limited = state.error.code === "ANON_LIMIT";
+    const missing = state.error.code === "GITHUB_USER_NOT_FOUND";
+    const organization = state.error.code === "GITHUB_ORGANIZATION";
+    const reset = state.error.retryAfterSeconds
+      ? new Date(Date.now() + state.error.retryAfterSeconds * 1_000).toLocaleString()
+      : null;
     return (
       <div role="alert" className="mx-auto max-w-lg rounded-xl border border-border bg-card p-8 text-center" data-testid={limited ? "free-analysis-limit" : "free-analysis-error"}>
         {limited ? <LogIn aria-hidden="true" className="mx-auto size-6 text-primary" /> : <CircleAlert aria-hidden="true" className="mx-auto size-6 text-danger" />}
         <h2 className="mt-3 text-lg font-semibold">{limited ? "Today's free analysis is used" : "Analysis failed"}</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          {limited ? "Sign in with Google to analyze as many profiles as you like. It's free." : state.error.message}
+          {limited ? "Sign in with Google for more analyses. The free allowance resets at midnight UTC." : state.error.message}
         </p>
-        <div className="mt-6 flex justify-center gap-3">
+        {limited && reset && <p className="mt-2 text-sm text-muted-foreground">Next free analysis at {reset} (local time).</p>}
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
           {limited ? (
             <Button asChild>
-              <a href="/api/auth/login">Sign in to analyze @{username}</a>
+              <a href={login}>Sign in to analyze @{username}</a>
             </Button>
+          ) : missing || organization ? (
+            <Button asChild variant="outline"><Link href="/">Analyze another profile</Link></Button>
           ) : (
             <>
               <Button type="button" variant="outline" onClick={() => void run()}>
@@ -72,7 +83,7 @@ export function FreeAnalysis({ username, autoStart = false }: { username: string
                 Try again
               </Button>
               <Button asChild variant="ghost">
-                <a href="/api/auth/login">Sign in</a>
+                <a href={login}>Sign in</a>
               </Button>
             </>
           )}
@@ -86,8 +97,7 @@ export function FreeAnalysis({ username, autoStart = false }: { username: string
       <p className="text-sm font-semibold">No report yet</p>
       <h1 className="mt-2 font-display text-4xl">@{username}</h1>
       <p className="mt-3 text-sm text-muted-foreground">
-        Nobody has analyzed this profile with the current scoring version. Run it now: no sign-in needed for your first analysis of the day, and it takes about 15
-        seconds.
+        Nobody has analyzed this profile yet. You can run one fresh analysis per UTC day without signing in.
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Button type="button" onClick={() => void run()} data-testid="free-analysis-start">
@@ -95,7 +105,7 @@ export function FreeAnalysis({ username, autoStart = false }: { username: string
           Analyze @{username} free
         </Button>
         <Button asChild variant="outline">
-          <a href="/api/auth/login">Sign in for more</a>
+          <a href={login}>Sign in for more</a>
         </Button>
       </div>
       <p className="mt-3 text-xs text-subtle-foreground">1 free analysis a day without an account.</p>

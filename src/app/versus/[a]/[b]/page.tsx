@@ -43,7 +43,7 @@ export default async function VersusBattlePage({ params }: { params: Params }) {
   if (battle.status === "missing") redirect(`/compare?mode=battle&a=${encodeURIComponent(battle.a)}&b=${encodeURIComponent(battle.b)}`);
   // One canonical, lower-case URL per battle.
   const canonical = versusPath(battle.a, battle.b);
-  if (decodeURIComponent(`/versus/${a}/${b}`) !== canonical) redirect(canonical);
+  if (`/versus/${a}/${b}` !== canonical) redirect(canonical);
 
   const user = await getSessionUser();
   const skies = [buildConstellation(battle.reportA, { width: 640, height: 360 }), buildConstellation(battle.reportB, { width: 640, height: 360 })] as const;

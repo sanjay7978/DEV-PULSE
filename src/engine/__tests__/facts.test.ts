@@ -32,6 +32,7 @@ describe("technology detection", () => {
       repo({
         rootEntries: [{ name: "Dockerfile", type: "blob" }],
         files: { packageJson: packageJson(["express", "mongoose"]) },
+        samples: { "src/server.ts": 'import express from "express";\nimport mongoose from "mongoose";' },
       }),
     );
     expect(facts.strongTech.get("Express.js")).toBe("dependency");
@@ -59,7 +60,10 @@ describe("technology detection", () => {
   });
 
   it("matches npm scope wildcards", () => {
-    const facts = extractRepoFacts(repo({ files: { packageJson: packageJson(["@aws-sdk/client-s3", "@langchain/openai"]) } }));
+    const facts = extractRepoFacts(repo({
+      files: { packageJson: packageJson(["@aws-sdk/client-s3", "@langchain/openai"]) },
+      samples: { "src/model.ts": 'import { ChatOpenAI } from "@langchain/openai";' },
+    }));
     expect(facts.strongTech.has("AWS")).toBe(true);
     expect(facts.strongTech.has("LangChain")).toBe(true);
   });

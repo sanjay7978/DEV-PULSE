@@ -13,7 +13,7 @@ import {
   type ScoredAnswer,
 } from "@/lib/mock-interview";
 import type { InsightsSource, VivaQuestion } from "@/lib/schemas";
-import { codeGrounding, vivaAnswerScores, vivaInterviewScore } from "@/lib/viva";
+import { codeGrounding, vivaAnswerContext, vivaAnswerScores, vivaAuthorshipLabel, vivaInterviewScore } from "@/lib/viva";
 import { cn } from "@/lib/utils";
 import { CodeText } from "./code-text";
 import type { AnswerRecord, MockReport, SessionFeedback, SessionKind } from "./mock-interview";
@@ -93,12 +93,13 @@ export function Scorecard({
   const rows = [...records]
     .sort((a, b) => a.index - b.index)
     .map((record) => {
-      const context = answerContextFor(report, record.question);
+      const vivaQuestion = vivaQuestions[record.index];
+      const context = vivaQuestion ? vivaAnswerContext(vivaQuestion) : answerContextFor(report, record.question);
       const metrics = record.transcript ? answerMetrics(record.transcript, record.seconds, context) : null;
       const followUp = record.followUpTranscript ? answerMetrics(record.followUpTranscript, record.followUpSeconds, context) : null;
       const item = byIndex.get(record.index);
       const scored: ScoredAnswer = { metrics, followUp, followUpAsked: record.followUp !== null, ai: item?.scores ?? null };
-      const snippet = viva ? vivaQuestions[record.index]?.snippet : undefined;
+      const snippet = vivaQuestion?.snippet;
       const text = [record.transcript, record.followUpTranscript].filter(Boolean).join(" ");
       const share = item?.grounding?.share ?? (snippet ? codeGrounding(text, snippet).share : 0);
       return { record, context, metrics, item, snippet, share, scores: viva ? vivaAnswerScores(scored, share) : answerScores(scored), scored };
@@ -114,6 +115,7 @@ export function Scorecard({
         `${index + 1}. ${record.question.question}`,
         `Your answer: ${record.transcript || "(skipped)"}`,
         ...(record.followUp ? [`Follow-up: ${record.followUp}`, `Your answer: ${record.followUpTranscript ?? "(skipped)"}`] : []),
+        ...(viva ? [`Code correctness: ${item?.correctness == null ? "unavailable" : `${item.correctness}/5`}`] : []),
         ...(item?.strengths ?? []).map((line) => `+ ${line}`),
         ...(item?.improve ?? []).map((line) => `→ ${line}`),
         "",
@@ -141,7 +143,7 @@ export function Scorecard({
           </p>
         </div>
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-night-muted">Your {noun}</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-night-muted">{viva ? "Viva practice score" : "Your mock interview"}</p>
           <h2 className="mt-2 font-display text-4xl leading-tight">{verdict(total.overall)}</h2>
           <div className="mt-4 grid gap-2.5">
             {BARS.map((bar) => (
@@ -163,6 +165,7 @@ export function Scorecard({
         {SOURCE_LABELS[feedback.source]}. Scores come from what you said: length, pace, fillers, reasons, the stack and how you checked your work
         {feedback.source === "rules" ? "." : "; the AI can move each by at most 40%."}
       </p>
+      {viva && <p className="mt-2 text-center text-xs text-night-muted sm:text-left">Skipped answers count as zero in the practice score. Code correctness is shown separately for each answer.</p>}
       {feedback.note && <p className="mt-2 text-center text-xs text-[color:var(--star-4)] sm:text-left">{feedback.note}</p>}
 
       <ol className="mt-10 space-y-6">
@@ -181,6 +184,7 @@ export function Scorecard({
                     <span className="sr-only">(opens these lines on GitHub)</span>
                   </a>
                 )}
+                {snippet && <p className="mt-1 text-xs text-night-muted">{vivaAuthorshipLabel(snippet.authorship)}</p>}
               </div>
               <span className="font-mono text-xs tabular-nums text-night-muted" title="Clarity, depth and evidence for this answer">
                 C {scores.clarity} · D {scores.depth} · E {scores.evidence}
@@ -217,6 +221,12 @@ export function Scorecard({
 
             {item && (
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                {viva && (
+                  <p className="text-sm sm:col-span-2" data-testid="viva-correctness">
+                    <span className="mr-2 font-mono text-[10px] uppercase tracking-[0.18em] text-night-muted">Code correctness</span>
+                    {item.correctness == null ? "Unavailable with rules feedback" : `${item.correctness}/5`}
+                  </p>
+                )}
                 {viva && item.accuracy && (
                   <p className="text-sm sm:col-span-2" data-testid="viva-accuracy">
                     <span className="mr-2 font-mono text-[10px] uppercase tracking-[0.18em] text-night-muted">Against the code</span>

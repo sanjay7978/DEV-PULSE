@@ -23,9 +23,9 @@ export function OverviewTab({ result, Section, Sub, history, recheck }: HubSecti
   const owner = profile.username;
   return (
     <>
-      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]" data-print-flow>
         <Reveal>
-          <Card className="h-full p-6 sm:p-8" data-print-avoid-break>
+          <Card className="h-full p-6 sm:p-8" data-print-flow>
             <SectionLabel as={Section} index="01">
               Insights
             </SectionLabel>
@@ -98,7 +98,7 @@ export function OverviewTab({ result, Section, Sub, history, recheck }: HubSecti
         </Reveal>
 
         <Reveal delay={80}>
-          <Card className="h-full p-6" data-print-avoid-break>
+          <Card className="h-full p-6" data-print-flow>
             <SectionLabel as={Section} index="02">
               How the score was built
             </SectionLabel>

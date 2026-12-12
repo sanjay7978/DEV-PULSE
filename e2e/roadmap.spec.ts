@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
+import { PrismaClient } from "@prisma/client";
 import { expect, test } from "@playwright/test";
-import { CACHED_USER, E2E_PORT, OTHER_ROADMAP_ID, RESUME_TEXT_FIXTURE, STORAGE_STATE } from "./config";
+import { analysisResultSchema } from "../src/lib/schemas";
+import { CACHED_USER, E2E_DATABASE_URL, E2E_PORT, OTHER_ROADMAP_ID, RESUME_TEXT_FIXTURE, STORAGE_STATE } from "./config";
 
 /**
  * Skill-gap roadmaps. No LLM key on the e2e server: the JD goes through the
@@ -41,15 +43,57 @@ test.describe.serial("signed in", () => {
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/#milestone-2$/);
 
-    // Re-check: the seeded report is minutes old, so GitHub isn't read again, and the page says so.
+    // Use the actual cached report as the re-check response even if earlier tests took long enough to age it.
+    await page.route("**/api/analyze", async (route) => {
+      expect(route.request().postDataJSON()).toMatchObject({ username: CACHED_USER, refresh: true });
+      const response = await route.fetch({ postData: { username: CACHED_USER } });
+      expect(response.ok()).toBe(true);
+      await route.fulfill({ response });
+    });
     await page.getByRole("button", { name: "Re-check my GitHub" }).click();
-    await expect(page.getByText("This report is only a few minutes old")).toBeVisible();
+    await expect(page.getByText("The recent report was reused")).toBeVisible();
 
     // Rename.
     await page.getByRole("button", { name: "Rename roadmap" }).click();
     await page.getByLabel("Roadmap name").fill("AI engineer plan");
-    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByTestId("roadmap-title")).toHaveText("AI engineer plan");
+    await expect(page.getByRole("status").filter({ hasText: "Roadmap name saved." })).toBeVisible();
+  });
+
+  test("a controlled change in repository evidence completes a saved milestone", async ({ page }) => {
+    await page.goto("/roadmap");
+    await page.getByRole("link", { name: /AI engineer plan/ }).click();
+    const before = page.getByTestId("milestone").first();
+    await expect(before).toHaveAttribute("data-status", /todo|in-progress/);
+
+    const db = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
+    try {
+      const original = await db.analysis.findFirstOrThrow({ where: { username: CACHED_USER }, orderBy: { createdAt: "desc" } });
+      const report = analysisResultSchema.parse(original.result);
+      const signals = report.scoring.categories.flatMap((category) => category.signals);
+      for (const [id, detail] of [["ci", "A passing test workflow"], ["containers", "A checked-in Dockerfile"]]) {
+        const signal = signals.find((item) => item.id === id);
+        if (!signal) throw new Error(`Fixture is missing ${id}`);
+        signal.points = 1;
+        signal.evidence = [{ repo: "kernel-log-root-cause-analyzer", detail }];
+      }
+      report.meta = { ...report.meta, analyzedAt: new Date(Date.now() + 1_000).toISOString(), cached: false };
+      try {
+        await page.route("**/api/analyze", async (route) => {
+          expect(route.request().postDataJSON()).toMatchObject({ username: CACHED_USER, refresh: true });
+          await db.analysis.update({ where: { id: original.id }, data: { result: JSON.parse(JSON.stringify(report)) } });
+          await route.fulfill({ json: report });
+        });
+        await page.getByRole("button", { name: "Re-check my GitHub" }).click();
+        await expect(page.locator('p[aria-live="polite"]').filter({ hasText: "Milestone completed:" })).toBeVisible();
+        await expect(page.getByTestId("milestone").first()).toHaveAttribute("data-status", "done");
+      } finally {
+        await db.analysis.update({ where: { id: original.id }, data: { result: JSON.parse(JSON.stringify(original.result)) } });
+      }
+    } finally {
+      await db.$disconnect();
+    }
   });
 
   test("a three-way match carries the resume into the roadmap", async ({ page }) => {

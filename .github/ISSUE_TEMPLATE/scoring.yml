@@ -1,0 +1,17 @@
+name: Scoring evidence
+description: Report missing, duplicate or incorrectly credited public evidence.
+title: "[Score] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Scoring version
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Reproducible evidence
+      description: Describe the affected signal, expected result and a public commit permalink or synthetic fixture.
+    validations:
+      required: true

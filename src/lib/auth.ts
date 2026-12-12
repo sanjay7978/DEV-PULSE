@@ -70,10 +70,10 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   return getSessionUserFromToken(cookieStore.get(SESSION_COOKIE_NAME)?.value);
 }
 
-/** For protected pages: redirects to the landing page when there is no valid session. */
-export async function requireSessionUser(): Promise<SessionUser> {
+/** For protected pages: prompts for sign-in and preserves the requested destination. */
+export async function requireSessionUser(destination: string): Promise<SessionUser> {
   const user = await getSessionUser();
-  if (!user) redirect("/");
+  if (!user) redirect(`/?${new URLSearchParams({ signIn: destination })}`);
   return user;
 }
 

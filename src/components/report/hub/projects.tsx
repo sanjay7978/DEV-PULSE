@@ -25,7 +25,7 @@ export function ProjectsTab({ result, Section }: Omit<HubSectionProps, "Sub">) {
   return (
     <>
       <Reveal>
-        <Card className="p-6 sm:p-8" data-print-avoid-break>
+        <Card className="p-6 sm:p-8" data-print-flow>
           <SectionLabel as={Section} index="06">
             Top repositories
           </SectionLabel>
@@ -35,7 +35,7 @@ export function ProjectsTab({ result, Section }: Omit<HubSectionProps, "Sub">) {
               {result.repositories.map((repository) => {
                 const discount = CLASSIFICATION_LABELS[repository.classification];
                 return (
-                  <li key={repository.url} className="py-4 first:pt-0 last:pb-0">
+                  <li key={repository.url} className="py-4 first:pt-0 last:pb-0" data-print-avoid-break>
                     <div className="flex flex-wrap items-center gap-2">
                       <a href={repository.url} target="_blank" rel="noreferrer" className="group inline-flex items-center gap-1 font-mono text-sm font-medium hover:text-primary">
                         {repository.name}
@@ -51,12 +51,12 @@ export function ProjectsTab({ result, Section }: Omit<HubSectionProps, "Sub">) {
                         <span className="inline-flex items-center gap-1">
                           <Star aria-hidden="true" className="size-3" />
                           <span className="sr-only">Stars:</span>
-                          {repository.stars.toLocaleString()}
+                          {repository.stars.toLocaleString("en-US")}
                         </span>
                         <span className="inline-flex items-center gap-1">
                           <GitFork aria-hidden="true" className="size-3" />
                           <span className="sr-only">Forks:</span>
-                          {repository.forks.toLocaleString()}
+                          {repository.forks.toLocaleString("en-US")}
                         </span>
                       </span>
                     </div>
@@ -78,7 +78,7 @@ export function ProjectsTab({ result, Section }: Omit<HubSectionProps, "Sub">) {
         </Card>
       </Reveal>
 
-      <Card className="p-6 sm:p-8" data-print-avoid-break>
+      <Card className="p-6 sm:p-8" data-print-flow>
         <SectionLabel as={Section} index="07">
           Every inspected repository
         </SectionLabel>

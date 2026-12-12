@@ -148,7 +148,19 @@ export async function answerProfileQuestion({
     },
     attempts,
   });
-  if (!aiAllowed || providers.length === 0 || chunks.length === 0) return passagesOnly();
+  if (sources.length === 0) {
+    return {
+      result: {
+        answer: `${NO_EVIDENCE_PREFIX} for that in this profile's public repositories.`,
+        citations: [],
+        sources: [],
+        unsupported: true,
+        source: "rules",
+      },
+      attempts,
+    };
+  }
+  if (!aiAllowed || providers.length === 0) return passagesOnly();
 
   const streamed = await streamWithFallback({
     system: PROFILE_CHAT_SYSTEM_PROMPT,

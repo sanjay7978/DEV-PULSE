@@ -23,6 +23,18 @@ describe("weights", () => {
     }
   });
 
+  it("awards full integration breadth points for the eight supported capabilities", () => {
+    const packages = ["express", "socket.io", "next-auth", "stripe", "bullmq", "pg", "openai"];
+    const project = provenRepo("full-app", {
+      files: { packageJson: JSON.stringify({ dependencies: Object.fromEntries(packages.map((name) => [name, "1.0.0"])) }) },
+      samples: { "src/server.ts": packages.map((name) => `import "${name}";`).join("\n") },
+      rootEntries: [{ name: "terraform", type: "tree" }],
+    });
+    const signal = signalOf(analyzeProfile(profile([project]), NOW), "integration-breadth");
+    expect(signal.evidence).toHaveLength(8);
+    expect(signal.points).toBe(signal.maxPoints);
+  });
+
   it("makes merged external PRs the strongest single signal", () => {
     const all = Object.values(SCORING_CONFIG.points).flatMap((group) => Object.entries(group as Record<string, number>));
     const strongest = all.sort((a, b) => b[1] - a[1])[0];

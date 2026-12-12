@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Download, Link2, Play, Share2, X } from "lucide-react";
+import { Check, Download, ExternalLink, Link2, Play, Share2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/logo";
 import { toast } from "@/components/ui/toast";
@@ -228,9 +228,12 @@ export function CardReveal({ card, sky, id, imageUrl, shareUrl, autoOpen = false
                   </span>{" "}
                   · {card.rarity.reason}
                 </p>
-                <div className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 gap-1.5 border-t border-night-border bg-night/95 px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:static sm:mt-4 sm:flex sm:flex-wrap sm:justify-center sm:gap-2 sm:border-0 sm:bg-transparent sm:p-0">
+                <div className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 gap-1.5 border-t border-night-border bg-night/95 px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:static sm:mt-4 sm:flex sm:flex-wrap sm:justify-center sm:gap-2 sm:border-0 sm:bg-transparent sm:p-0">
                   <a href={imageUrl} download={`devpulse-card-${card.username.toLowerCase()}.png`} className={action} data-testid="card-download">
                     <Download aria-hidden="true" className="size-4" /> Download
+                  </a>
+                  <a href={imageUrl} target="_blank" rel="noreferrer" className={action}>
+                    <ExternalLink aria-hidden="true" className="size-4" /> Open image
                   </a>
                   <button type="button" onClick={copy} className={action}>
                     {copied ? <Check aria-hidden="true" className="size-4" /> : <Link2 aria-hidden="true" className="size-4" />} {copied ? "Copied" : "Copy link"}

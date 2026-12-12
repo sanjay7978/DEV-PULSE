@@ -146,8 +146,8 @@ export const XrayDiagram = forwardRef<
               }
             }}
             className="cursor-pointer outline-none [&:focus-visible>rect:first-child]:stroke-[3]"
-            data-testid="xray-box"
-            data-layer={box.id}
+            data-testid={idPrefix === "xray" ? "xray-box" : undefined}
+            data-layer={idPrefix === "xray" ? box.id : undefined}
           >
             <rect width={box.width} height={box.height} rx="14" fill="var(--night)" stroke={color} strokeOpacity={active ? 1 : 0.6} strokeWidth={active ? 2.5 : 1.4} filter={active ? `url(#${idPrefix}-glow)` : undefined} />
             <rect width={box.width} height={box.height} rx="14" fill={color} opacity={active ? 0.12 : 0.06} />

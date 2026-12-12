@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { CACHED_USER, E2E_PORT, STORAGE_STATE } from "./config";
+import { PrismaClient } from "@prisma/client";
+import { CACHED_USER, E2E_DATABASE_URL, E2E_PORT, STORAGE_STATE } from "./config";
 
 /**
  * AI Viva, driven by typing with the interviewer's voice off. The seeded
@@ -18,14 +19,14 @@ const ANSWER_TWO =
 
 test.use({ storageState: STORAGE_STATE, reducedMotion: "reduce" });
 
-async function openViva(page: Page) {
+async function openViva(page: Page, { mute = true } = {}) {
   await page.goto(`/report/${CACHED_USER}#interview`);
   await page.getByTestId("viva-open").click();
   const session = page.getByRole("dialog", { name: "AI Viva" });
   await expect(session.getByTestId("viva-setup")).toBeVisible();
   await session.getByRole("button", { name: "Typing" }).click();
   const voice = session.getByRole("button", { name: "Interviewer voice on" });
-  if ((await voice.count()) > 0 && (await voice.isEnabled())) await voice.click();
+  if (mute && (await voice.count()) > 0 && (await voice.isEnabled())) await voice.click();
   return session;
 }
 
@@ -67,6 +68,23 @@ test("a typed viva shows the code with each question and ends on a scorecard", a
   await expect(session.getByTestId("viva-setup")).toBeVisible();
 });
 
+test("commit-backed Viva requests attributed excerpts and explains the line coverage", async ({ page }) => {
+  await page.route("**/api/viva/questions", async (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({ username: CACHED_USER, codeMode: "commit" });
+    const response = await route.fetch({ postData: { username: CACHED_USER, codeMode: "public" } });
+    expect(response.ok()).toBe(true);
+    const result = await response.json();
+    result.questions[0].snippet.authorship = { profileLines: 8, attributedLines: 9, codeLines: 10 };
+    await route.fulfill({ json: result });
+  });
+  const session = await openViva(page);
+  const mode = session.getByRole("button", { name: "Commit-backed excerpts" });
+  await mode.click();
+  await expect(mode).toHaveAttribute("aria-pressed", "true");
+  await session.getByTestId("viva-start").click();
+  await expect(session.getByTestId("viva-snippet")).toContainText(/8 of 10 code lines/);
+});
+
 test("⌘K opens the viva", async ({ page }) => {
   await page.goto(`/report/${CACHED_USER}#interview`);
   const palette = page.getByRole("dialog", { name: "Command palette" });
@@ -79,11 +97,48 @@ test("⌘K opens the viva", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "AI Viva" }).getByTestId("viva-setup")).toBeVisible();
 });
 
+test("typed viva can skip a follow-up when speech never finishes", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "speechSynthesis", {
+      value: { speak() {}, cancel() {}, getVoices: () => [] },
+    });
+  });
+  const session = await openViva(page, { mute: false });
+  await session.getByTestId("viva-start").click();
+  const skipPrompt = session.getByRole("button", { name: "Skip to my answer" });
+  await skipPrompt.click();
+  await answer(page, "Purple bananas drive a bicycle.");
+  await expect(session.getByText("Follow-up", { exact: true })).toBeVisible();
+  await skipPrompt.press("Enter");
+  await expect(session.getByRole("textbox", { name: "Your answer" })).toBeVisible();
+  await session.getByRole("button", { name: "Skip", exact: true }).click();
+  await expect(session.getByText("Question 2 of 2")).toBeVisible();
+  await skipPrompt.click();
+  await session.getByRole("button", { name: "Skip", exact: true }).click();
+
+  const scorecard = session.getByTestId("viva-scorecard");
+  await expect(scorecard.getByTestId("viva-answer")).toHaveCount(2);
+  await expect(scorecard.getByTestId("viva-correctness").first()).toContainText("Unavailable");
+  await expect(scorecard.getByTestId("viva-correctness").last()).toContainText("0/5");
+});
+
+test("ending a typed viva early grades the submitted answer", async ({ page }) => {
+  const session = await openViva(page);
+  await session.getByTestId("viva-start").click();
+  await answer(page, ANSWER_ONE);
+  await expect(session.getByRole("textbox", { name: "Your answer" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await session.getByRole("button", { name: "End and get feedback" }).click();
+  const scorecard = session.getByTestId("viva-scorecard");
+  await expect(scorecard.getByTestId("viva-answer")).toHaveCount(1);
+  await expect(scorecard.getByTestId("viva-accuracy")).toContainText("RootCause");
+});
+
 test.describe("viva API", () => {
   test("feedback guards: origin, a stale report and a bad index", async ({ page }) => {
-    await page.goto(`/report/${CACHED_USER}`);
-    const analyzedAt = await page.locator("time").first().getAttribute("datetime");
-    const body = { username: CACHED_USER, analyzedAt, answers: [{ index: 0, transcript: "I wrote RootCause.", followUpTranscript: null, seconds: 5 }] };
+    const questions = await page.request.post("/api/viva/questions", { headers: { Origin: ORIGIN }, data: { username: CACHED_USER } });
+    const { id, analyzedAt } = await questions.json();
+    const body = { username: CACHED_USER, setId: id, analyzedAt, answers: [{ index: 0, transcript: "I wrote RootCause.", followUpTranscript: null, seconds: 5 }] };
     const post = (data: unknown, origin = ORIGIN) => page.request.post("/api/viva/feedback", { headers: { Origin: origin }, data });
 
     const ok = await post(body);
@@ -102,6 +157,44 @@ test.describe("viva API", () => {
     const data = await response.json();
     expect(data.questions).toHaveLength(2);
     expect(data.questions[0].snippet.path).toBe("modules/analyzer.py");
+  });
+
+  test("feedback uses the published questions even after a different set becomes current", async ({ request }) => {
+    const start = () => request.post("/api/viva/questions", { headers: { Origin: ORIGIN }, data: { username: CACHED_USER } });
+    const original = await (await start()).json();
+    const prisma = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
+    let replacementId: string | undefined;
+    try {
+      const previous = await prisma.vivaSet.findUniqueOrThrow({ where: { id: original.id } });
+      const replacement = await prisma.vivaSet.create({
+        data: {
+          username: previous.username,
+          version: previous.version,
+          analyzedAt: previous.analyzedAt,
+          source: "rules",
+          questions: [original.questions[1]],
+          commitByRepo: {},
+          createdAt: new Date(previous.createdAt.getTime() + 1),
+          expiresAt: previous.expiresAt,
+        },
+      });
+      replacementId = replacement.id;
+      expect((await (await start()).json()).id).toBe(replacementId);
+      const response = await request.post("/api/viva/feedback", {
+        headers: { Origin: ORIGIN },
+        data: {
+          setId: original.id,
+          username: CACHED_USER,
+          analyzedAt: original.analyzedAt,
+          answers: [{ index: 0, transcript: "I wrote RootCause.", followUpTranscript: null, seconds: 5 }],
+        },
+      });
+      expect(response.status()).toBe(200);
+      expect(await response.json()).toMatchObject({ answers: [{ grounding: { named: ["RootCause"] } }] });
+    } finally {
+      if (replacementId) await prisma.vivaSet.delete({ where: { id: replacementId } });
+      await prisma.$disconnect();
+    }
   });
 });
 

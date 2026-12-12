@@ -1,7 +1,8 @@
 import { lookup } from "node:dns/promises";
 import http from "node:http";
 import https from "node:https";
-import { isIP, type LookupFunction } from "node:net";
+import { BlockList, isIP, type LookupFunction } from "node:net";
+import { getGitHubEnv } from "@/lib/env";
 import type { HomepageCheck } from "@/engine";
 
 /**
@@ -18,25 +19,26 @@ export const HOMEPAGE_TIMEOUT_MS = 3_000;
 export const MAX_HOMEPAGE_CHECKS = 10;
 export const HOMEPAGE_CONCURRENCY = 4;
 
-/** True for loopback, private, link-local, CGNAT, multicast, reserved and other non-public addresses. */
+const publicV6 = new BlockList();
+publicV6.addSubnet("2000::", 3, "ipv6");
+
+const nonGlobal = new BlockList();
+for (const [address, prefix] of [
+  ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8],
+  ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.0.2.0", 24],
+  ["192.88.99.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["198.51.100.0", 24],
+  ["203.0.113.0", 24], ["224.0.0.0", 4], ["240.0.0.0", 4],
+] as const) nonGlobal.addSubnet(address, prefix, "ipv4");
+for (const [address, prefix] of [
+  ["2001::", 23], ["2001:db8::", 32], ["2002::", 16], ["3fff::", 20],
+] as const) nonGlobal.addSubnet(address, prefix, "ipv6");
+
+/** Denies special-use IPv4 ranges and allows IPv6 only in global unicast space. */
 export function isPrivateAddress(address: string): boolean {
   const version = isIP(address);
-  if (version === 4) {
-    const [a, b] = address.split(".").map(Number);
-    return (
-      a === 0 || a === 10 || a === 127 || a >= 224 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && (b === 168 || b === 0)) ||
-      (a === 198 && (b === 18 || b === 19))
-    );
-  }
-  if (version === 6) {
-    const lower = address.toLowerCase();
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
-    if (mapped) return isPrivateAddress(mapped[1]);
-    return lower === "::" || lower === "::1" || /^(?:fc|fd|fe[89ab]|ff)/.test(lower) || lower.startsWith("64:ff9b:") || lower.startsWith("2001:db8");
+  if (version === 4) return nonGlobal.check(address, "ipv4");
+  if (version === 6 && !address.includes("%")) {
+    return !publicV6.check(address, "ipv6") || nonGlobal.check(address, "ipv6");
   }
   return true;
 }
@@ -51,7 +53,7 @@ export function parseHomepage(raw: string): { url: URL } | { reason: string } {
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") return { reason: "not an http(s) URL" };
   if (url.username || url.password) return { reason: "URL contains credentials" };
-  if (url.port && url.port !== "80" && url.port !== "443") return { reason: "non-standard port" };
+  if (url.port) return { reason: "non-standard port" };
   const host = url.hostname.replace(/^\[|\]$/g, "");
   if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".internal") || host.endsWith(".local")) return { reason: "private address" };
   if (isIP(host) && isPrivateAddress(host)) return { reason: "private address" };
@@ -73,18 +75,17 @@ const publicLookup: LookupFunction = (hostname, options, callback) => {
     .catch((error: NodeJS.ErrnoException) => callback(error, "", 4));
 };
 
-function request(url: URL, method: "HEAD" | "GET"): Promise<number> {
+function request(url: URL, method: "HEAD" | "GET", signal: AbortSignal): Promise<number> {
   return new Promise((resolve, reject) => {
     const client = url.protocol === "https:" ? https : http;
     const req = client.request(
       url,
-      { method, lookup: publicLookup, timeout: HOMEPAGE_TIMEOUT_MS, headers: { "User-Agent": "dev-pulse (demo link check)", Accept: "text/html,*/*" } },
+      { method, agent: false, lookup: publicLookup, signal, headers: { "User-Agent": "dev-pulse (demo link check)", Accept: "text/html,*/*" } },
       (response) => {
         resolve(response.statusCode ?? 0);
         response.destroy();
       },
     );
-    req.on("timeout", () => req.destroy(Object.assign(new Error("timed out"), { code: "ETIMEDOUT" })));
     req.on("error", reject);
     req.end();
   });
@@ -93,19 +94,21 @@ function request(url: URL, method: "HEAD" | "GET"): Promise<number> {
 function describeError(error: unknown): string {
   const code = (error as NodeJS.ErrnoException)?.code;
   if (code === "EPRIVATE") return "private address";
-  if (code === "ETIMEDOUT" || code === "ECONNRESET") return "timed out";
+  if (code === "ABORT_ERR" || code === "ETIMEDOUT" || code === "ECONNRESET") return "timed out";
   if (code === "ENOTFOUND" || code === "EAI_AGAIN") return "domain not found";
   if (code === "ECONNREFUSED") return "connection refused";
   if ((typeof code === "string" && code.startsWith("ERR_TLS")) || code === "CERT_HAS_EXPIRED" || code === "DEPTH_ZERO_SELF_SIGNED_CERT") return "TLS certificate error";
   return "no response";
 }
 
-export async function checkHomepage(raw: string): Promise<HomepageCheck> {
+export async function checkHomepage(raw: string, deadline?: AbortSignal): Promise<HomepageCheck> {
   const parsed = parseHomepage(raw);
   if ("reason" in parsed) return { ok: false, status: null, reason: parsed.reason };
+  const timeout = AbortSignal.timeout(HOMEPAGE_TIMEOUT_MS);
+  const signal = deadline ? AbortSignal.any([deadline, timeout]) : timeout;
   try {
-    let status = await request(parsed.url, "HEAD");
-    if (status === 405 || status === 501) status = await request(parsed.url, "GET");
+    let status = await request(parsed.url, "HEAD", signal);
+    if (status === 405 || status === 501) status = await request(parsed.url, "GET", signal);
     return { ok: status >= 200 && status < 400, status, reason: `HTTP ${status}` };
   } catch (error) {
     return { ok: false, status: null, reason: describeError(error) };
@@ -113,12 +116,14 @@ export async function checkHomepage(raw: string): Promise<HomepageCheck> {
 }
 
 /** Checks up to `MAX_HOMEPAGE_CHECKS` URLs, `HOMEPAGE_CONCURRENCY` at a time. Never throws. */
-export async function checkHomepages(urls: string[], check: (url: string) => Promise<HomepageCheck> = checkHomepage): Promise<Map<string, HomepageCheck>> {
+export async function checkHomepages(urls: string[], check: typeof checkHomepage = checkHomepage, signal?: AbortSignal): Promise<Map<string, HomepageCheck>> {
+  if (check === checkHomepage && getGitHubEnv().HOMEPAGE_PROBES === "disabled") return new Map();
   const queue = [...new Set(urls)].slice(0, MAX_HOMEPAGE_CHECKS);
   const results = new Map<string, HomepageCheck>();
   const worker = async () => {
     for (let url = queue.shift(); url !== undefined; url = queue.shift()) {
-      results.set(url, await check(url).catch(() => ({ ok: false, status: null, reason: "no response" })));
+      if (signal?.aborted) return;
+      results.set(url, await check(url, signal).catch(() => ({ ok: false, status: null, reason: "no response" })));
     }
   };
   await Promise.all(Array.from({ length: HOMEPAGE_CONCURRENCY }, worker));

@@ -16,6 +16,7 @@ export interface RepoFacts {
   capabilities: Set<Capability>;
   /** Declared dependencies that the source files read never import: shown, not scored. Technology → reason. */
   unusedDependencies: Map<string, string>;
+  unverifiedDependencies: Map<string, string>;
   /** Code-backed technologies proven by an import or a file only they use. Technology → file. */
   importedIn: Map<string, string>;
   /** Name-based test signs (test folders, runners, an npm test script); `testProof` decides the score. */
@@ -161,6 +162,7 @@ export function extractRepoFacts(repo: RepoInput): RepoFacts {
   const weakTech = new Map<string, EvidenceSource>();
   const capabilities = new Set<Capability>();
   const unusedDependencies = new Map<string, string>();
+  const unverifiedDependencies = new Map<string, string>();
   const importedIn = new Map<string, string>();
 
   for (const rule of TECH_RULES) {
@@ -181,7 +183,8 @@ export function extractRepoFacts(repo: RepoInput): RepoFacts {
         if (rootNames.some((name) => fileMatches(rule, name))) source = "config-file";
         else if (rule.workflow?.some((pattern) => pattern.test(workflowText))) source = "workflow";
         else {
-          unusedDependencies.set(rule.name, check.detail);
+          const notes = check.checked ? unusedDependencies : unverifiedDependencies;
+          notes.set(rule.name, check.detail);
           weakTech.set(rule.name, "dependency");
           continue;
         }
@@ -227,6 +230,7 @@ export function extractRepoFacts(repo: RepoInput): RepoFacts {
     weakTech,
     capabilities,
     unusedDependencies,
+    unverifiedDependencies,
     importedIn,
     tests: [...new Set(tests)],
     testProof: testProof(repo, [...new Set(tests)]),

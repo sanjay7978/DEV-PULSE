@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { getCachedAnalysis, storeAnalysis } from "@/lib/analysis-cache";
-import { ANON_COOKIE_NAME, anonymousCookieHeader, anonymousId, anonymousLimitKeys } from "@/lib/anonymous";
+import { ANON_COOKIE_NAME, anonymousCookieHeader, anonymousId, anonymousLimitKeys, ipLimitKey } from "@/lib/anonymous";
 import { errorResponse, jsonError, toApiError } from "@/lib/api";
 import { getSessionUser } from "@/lib/auth";
 import { recordHistory } from "@/lib/history";
@@ -62,7 +62,7 @@ export const POST = withRequestLogging("analyze", async (request, log) => {
         ? { key: `analyze:user:${user.userId}`, limit: limits.RATE_LIMIT_USER_PER_HOUR, windowMs: HOUR_MS }
         : { key: visitorKeys!.id, limit: limits.ANON_ANALYSES_PER_DAY, windowMs: DAY_MS },
       ...(visitorKeys ? [{ key: visitorKeys.ip, limit: limits.ANON_ANALYSES_PER_DAY, windowMs: DAY_MS }] : []),
-      { key: `analyze:ip:${ip}`, limit: limits.RATE_LIMIT_IP_PER_HOUR, windowMs: HOUR_MS },
+      { key: ipLimitKey("analyze:ip", ip, limits.ANON_HASH_SALT), limit: limits.RATE_LIMIT_IP_PER_HOUR, windowMs: HOUR_MS },
     ]);
     if (!limit.allowed) {
       const headers = { ...rateLimitHeaders(limit), ...visitorCookie };

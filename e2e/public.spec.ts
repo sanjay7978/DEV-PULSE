@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { CACHED_USER } from "./config";
+import { CACHED_USER, LEGACY_USER, LEGACY_VERSION } from "./config";
 
 test.describe("signed out", () => {
   test("landing page shows the static sample report", async ({ page }) => {
@@ -27,10 +27,11 @@ test.describe("signed out", () => {
     await expect(page.locator("html")).toHaveClass(/dark/);
   });
 
-  test("protected pages redirect to the landing page", async ({ page }) => {
-    for (const path of ["/dashboard", "/compare"]) {
+  test("protected pages explain sign-in and preserve the destination", async ({ page }) => {
+    for (const [path, label] of [["/dashboard", "your dashboard"], ["/compare", "Compare"]]) {
       await page.goto(path);
-      await expect(page).toHaveURL("/");
+      await expect(page.getByText(`Sign in to open ${label}.`)).toBeVisible();
+      await expect(page.getByRole("link", { name: "Continue with Google" })).toHaveAttribute("href", `/api/auth/login?next=${encodeURIComponent(path)}`);
     }
   });
 
@@ -50,7 +51,18 @@ test.describe("signed out", () => {
     await expect(page.getByRole("tab", { name: /Job fit/ })).toHaveAttribute("aria-selected", "true");
     const prompt = page.getByRole("tabpanel", { name: /Job fit/ }).getByTestId("sign-in-prompt");
     await expect(prompt).toContainText("Match this profile against a job");
-    await expect(prompt.getByRole("link")).toHaveAttribute("href", "/api/auth/login");
+    await expect(prompt.getByRole("link")).toHaveAttribute("href", `/api/auth/login?next=${encodeURIComponent(`/report/${CACHED_USER}#job-fit`)}`);
+  });
+
+  test("an expired previous-version snapshot remains public", async ({ page }) => {
+    await page.goto(`/report/${LEGACY_USER}`);
+    await expect(page.getByRole("meter", { name: "Developer Intelligence Score" })).toBeVisible();
+    await expect(page.getByText(new RegExp(`Saved snapshot.*scoring version ${LEGACY_VERSION}`))).toBeVisible();
+    await expect(page.getByRole("link", { name: "Sign in to refresh" })).toBeVisible();
+  });
+
+  test("an invalid percent-character profile produces a 404", async ({ page }) => {
+    expect((await page.goto("/report/%25"))?.status()).toBe(404);
   });
 
   test("a shared report shows the score timeline and why it moved", async ({ page }) => {

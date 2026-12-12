@@ -13,7 +13,7 @@ const CODE_EXTENSIONS = new Set([
   "js", "jsx", "ts", "tsx", "mjs", "cjs", "vue", "svelte", "py", "go", "rs", "java", "kt", "rb", "php", "cs", "cpp", "cc", "c", "h", "hpp", "swift", "dart", "scala",
 ]);
 /** Generated or vendored folders: never source, never tests. */
-const SKIPPED_DIRS = new Set(["node_modules", ".git", "dist", "build", ".next", "out", "vendor", "venv", ".venv", "env", "__pycache__", "coverage", "target", "bin", "obj", ".turbo", ".cache", "public", "static", "migrations"]);
+const SKIPPED_DIRS = new Set(["node_modules", ".git", "dist", "build", ".next", "out", "vendor", "venv", ".venv", "env", "__pycache__", "coverage", "target", "bin", "obj", ".turbo", ".cache", "public", "static", "__generated__", "migrations"]);
 const TEST_DIRS = new Set(["test", "tests", "__tests__", "spec", "specs", "e2e", "cypress", "playwright", "testing"]);
 const TEST_NAME = /(?:\.(?:test|spec)\.[cm]?[jt]sx?$|^test_[^/]*\.py$|_test\.(?:py|go)$|Tests?\.(?:java|kt|cs)$|_spec\.rb$)/;
 
@@ -42,7 +42,7 @@ export function isCodePath(path: string): boolean {
   if (!CODE_EXTENSIONS.has(extension(path)) || inSkippedDir(path)) return false;
   const name = path.split("/").pop() ?? "";
   // Type declarations and tool configs are not code someone wrote to be tested.
-  return !/\.d\.ts$/.test(name) && !/(?:^|\.)config\.[cm]?[jt]s$/.test(name) && !name.startsWith(".");
+  return !/\.(?:d\.ts|generated\.[cm]?[jt]sx?)$/.test(name) && !/(?:^|\.)config\.[cm]?[jt]s$/.test(name) && !name.startsWith(".");
 }
 
 export function isTestPath(path: string): boolean {
@@ -59,7 +59,11 @@ export function isSourcePath(path: string): boolean {
 const TEST_CASE = /\b(?:it|test|describe)(?:\.each\([^)]*\))?\s*\(\s*["'`]|^\s*(?:async\s+)?def\s+test_\w+|\bassert(?:Equal|True|_eq|That)?\b|@Test\b|#\[test\]|\bfunc\s+Test\w+\s*\(/m;
 
 export function hasTestCases(text: string): boolean {
-  return TEST_CASE.test(text);
+  if (!TEST_CASE.test(text)) return false;
+  const literalExpectation = /\bexpect\s*\(\s*(?:true|false|null|undefined|-?\d+(?:\.\d+)?|["'][^"'\r\n]*["'])\s*\)/g;
+  const expectations = [...text.matchAll(/\bexpect\s*\(/g)];
+  // A suite made entirely of literal assertions never exercises project code.
+  return expectations.length === 0 || expectations.length > [...text.matchAll(literalExpectation)].length;
 }
 
 /** Source files whose names hint at wiring (entry points, data, auth, APIs) are read first: that's where imports live. */
@@ -138,7 +142,7 @@ export function testProof(repo: RepoInput, nameBased: string[]): TestProof {
   return { ...base, value, note: `${testFiles.length} test files for ${sourceFiles} source files (${read})` };
 }
 
-export type CiState = "passing" | "failing" | "stale" | "never-ran" | "unknown";
+export type CiState = "passing" | "failing" | "stale" | "never-ran" | "unknown" | "tests-unverified";
 
 export interface CiProof {
   state: CiState;
@@ -150,16 +154,59 @@ export interface CiProof {
 }
 
 const DAY_MS = 86_400_000;
+const WORKFLOW_PATH_PREFIX = ".github/workflows/";
+const TEST_COMMAND = /^(?:(?:npm|pnpm|yarn|bun) (?:run )?test|(?:npx |uv run )?(?:vitest|jest|pytest)|python3? -m (?:pytest|unittest)|(?:go|cargo|dotnet|make) test|mvn (?:-\S+ )*(?:test|verify)|(?:\.\/gradlew|gradle) test|ctest)(?:\s|$)/;
+const INLINE_COMMAND = /^\s*(?:-\s*)?run:[ \t]*(\S[^\r\n]*)/gm;
+const INLINE_NAME = /^\s*(?:-\s*)?name:[ \t]*(\S[^\r\n]*)/gm;
+const unquote = (value: string) => value.trim().replace(/^(["'])(.*)\1$/, "$2");
+
+function testCommands(definition: string): string[] {
+  return [...definition.matchAll(INLINE_COMMAND)]
+    .map(([, raw]) => unquote(raw))
+    .filter((command) => TEST_COMMAND.test(command) && !/[;|&<>]/.test(command));
+}
+
+function passedTestWorkflow(repo: RepoInput, workflows: string[], passingSteps: Record<string, string[]>): string | undefined {
+  return workflows.find((name) => {
+    const steps = passingSteps[WORKFLOW_PATH_PREFIX + name] ?? [];
+    const definition = repo.files?.workflows?.[name] ?? "";
+    const named = new Set([...definition.matchAll(INLINE_NAME)].map(([, raw]) => unquote(raw)));
+    return testCommands(definition).some((command) => {
+      const defaultName = `Run ${command}`;
+      return !named.has(defaultName) && steps.includes(defaultName);
+    });
+  });
+}
 
 /** The latest GitHub Actions result on the default branch, judged at `now`. */
 export function ciProof(repo: RepoInput, workflows: string[], now: Date): CiProof {
   if (workflows.length === 0) return { state: "never-ran", at: null, value: 0, note: "" };
+  if (repo.head) {
+    const { committedAt: at, passingSteps } = repo.head;
+    const days = Math.floor((now.getTime() - Date.parse(at)) / DAY_MS);
+    if (days > CI_FRESH_DAYS) return { state: "stale", at, value: 0, note: `Inspected revision is over ${CI_FRESH_DAYS} days old` };
+    if (!passingSteps) return { state: "unknown", at, value: 0, note: "Could not check test steps on the inspected revision" };
+    const workflow = passedTestWorkflow(repo, workflows, passingSteps);
+    if (!workflow) {
+      return { state: "tests-unverified", at, value: 0, note: "No successful recognized test step on the inspected revision" };
+    }
+    return { state: "passing", at, value: 1, note: `Test step passed on the inspected revision (${workflow})` };
+  }
   if (!repo.recentCommits) return { state: "unknown", at: null, value: 0.5, note: `Workflows: ${workflows.join(", ")} (run status unknown, counted at half)` };
   const latest = repo.recentCommits.find((commit) => commit.ci === "success" || commit.ci === "failure");
   if (!latest) return { state: "never-ran", at: null, value: 0, note: `Workflows: ${workflows.join(", ")}, but no run on the latest ${repo.recentCommits.length} commits` };
   const days = Math.floor((now.getTime() - Date.parse(latest.at)) / DAY_MS);
   if (latest.ci === "failure") return { state: "failing", at: latest.at, value: 0, note: `Latest run failed (${days} day(s) ago)` };
   if (days > CI_FRESH_DAYS) return { state: "stale", at: latest.at, value: 0, note: `Last passing run ${days} days ago (over ${CI_FRESH_DAYS})` };
+  const passingWorkflows = latest.passingWorkflows;
+  if (passingWorkflows) {
+    const testWorkflow = workflows.find((name) => passingWorkflows.includes(WORKFLOW_PATH_PREFIX + name) &&
+      testCommands(repo.files?.workflows?.[name] ?? "").length > 0);
+    if (!testWorkflow) {
+      return { state: "tests-unverified", at: latest.at, value: 0, note: "No recent passing workflow matched a sampled workflow with a recognized test command" };
+    }
+    return { state: "passing", at: latest.at, value: 1, note: `Latest passing run for a workflow with a test command (${testWorkflow}, ${days} day(s) ago)` };
+  }
   return { state: "passing", at: latest.at, value: 1, note: `Latest run passed ${days} day(s) ago (${workflows.join(", ")})` };
 }
 
@@ -231,12 +278,12 @@ export function importCheck(rule: TechRule, declared: { npm: string[]; python: s
   if (proofFile) return { checked: true, imported: true, detail: proofFile.path };
 
   const sources = Object.entries(repo.samples ?? {}).filter(([path]) => isSourcePath(path));
-  if (sources.length < MIN_SOURCE_SAMPLES) return { checked: false, imported: true, detail: "too few source files read to check" };
   for (const [path, code] of sources.sort(([a], [b]) => a.localeCompare(b))) {
     if (declared.npm.some((name) => npmImported(name, code)) || declared.python.some((name) => pythonImported(name, code))) {
       return { checked: true, imported: true, detail: path };
     }
   }
+  if (sources.length < MIN_SOURCE_SAMPLES) return { checked: false, imported: false, detail: "declared, but too few source files were read to verify use" };
   return { checked: true, imported: false, detail: `declared but not imported in ${sources.length} source files read` };
 }
 

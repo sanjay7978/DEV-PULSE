@@ -2,7 +2,7 @@
 
 import { ClipboardList, LoaderCircle, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
 import { PrintButton } from "@/components/report/print-button";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -65,6 +65,10 @@ export function RoadmapView({
   const router = useRouter();
   const [title, setTitle] = useState(initialTitle);
   const [editing, setEditing] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [renameStatus, setRenameStatus] = useState<string | null>(null);
+  const [recheckStatus, setRecheckStatus] = useState<string | null>(null);
+  const [refreshing, startRefresh] = useTransition();
   const [draft, setDraft] = useState(initialTitle);
   const [stage, setStage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -75,21 +79,22 @@ export function RoadmapView({
     if (!doneBefore.current) return;
     const newlyDone = roadmap.milestones.filter((milestone) => milestone.status === "done" && !doneBefore.current!.has(milestone.id));
     doneBefore.current = null;
-    toast(newlyDone.length > 0 ? `Milestone done: ${newlyDone.map((milestone) => milestone.title).join(", ")}` : "Checked GitHub: no new milestones yet");
+    setRecheckStatus(newlyDone.length > 0 ? `Milestone completed: ${newlyDone.map((milestone) => milestone.title).join(", ")}.` : "GitHub checked. No newly completed milestones.");
   }, [roadmap]);
 
   async function recheck() {
     setError(null);
+    setRecheckStatus(null);
     setStage("Reading GitHub…");
     try {
       const result = await requestAnalysis(username, (next) => setStage(STAGE_LABELS[next]), { refresh: true });
       if (result.meta.cached) {
         // The server reuses a report that's only minutes old, so GitHub wasn't read again.
-        toast("This report is only a few minutes old, so there's nothing new to read yet. Push your work, then re-check in a few minutes.");
+        setRecheckStatus("The recent report was reused. Re-check in a few minutes to read GitHub again.");
         return;
       }
       doneBefore.current = new Set(roadmap.milestones.filter((milestone) => milestone.status === "done").map((milestone) => milestone.id));
-      router.refresh();
+      startRefresh(() => router.refresh());
     } catch (caught) {
       setError(caught instanceof AnalyzeError ? caught.message : "Couldn't re-check GitHub. Please try again.");
     } finally {
@@ -104,12 +109,18 @@ export function RoadmapView({
       setEditing(false);
       return;
     }
+    setError(null);
+    setRenameStatus(null);
+    setRenaming(true);
     try {
       await send(`/api/roadmaps/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: next }) });
       setTitle(next);
       setEditing(false);
+      setRenameStatus("Roadmap name saved.");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Couldn't rename the roadmap.");
+      setError(caught instanceof Error ? caught.message : "Couldn't rename the roadmap. Try Save again.");
+    } finally {
+      setRenaming(false);
     }
   }
 
@@ -142,9 +153,9 @@ export function RoadmapView({
             <label htmlFor="roadmap-title" className="sr-only">
               Roadmap name
             </label>
-            <Input id="roadmap-title" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={100} autoFocus className="min-w-[14rem] flex-1" />
-            <Button type="submit">Save</Button>
-            <Button type="button" variant="outline" onClick={() => setEditing(false)}>
+            <Input id="roadmap-title" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={100} disabled={renaming} autoFocus className="min-w-[14rem] flex-1" />
+            <Button type="submit" disabled={renaming}>{renaming ? "Saving…" : "Save"}</Button>
+            <Button type="button" variant="outline" disabled={renaming} onClick={() => setEditing(false)}>
               Cancel
             </Button>
           </form>
@@ -155,6 +166,7 @@ export function RoadmapView({
               type="button"
               onClick={() => {
                 setDraft(title);
+                setRenameStatus(null);
                 setEditing(true);
               }}
               className="inline-grid size-8 place-items-center rounded-md text-subtle-foreground hover:bg-muted hover:text-foreground"
@@ -165,6 +177,7 @@ export function RoadmapView({
             </button>
           </h1>
         )}
+        {renameStatus && <p role="status" className="mt-2 text-sm text-muted-foreground">{renameStatus}</p>}
         <p className="mt-3 max-w-2xl text-muted-foreground">
           {roadmap.completed} of {milestones.length} milestones done. Each one turns green on its own when GitHub shows the code: there&apos;s nothing to tick off by hand.
         </p>
@@ -181,12 +194,15 @@ export function RoadmapView({
         {fromResume && roadmap.now.backed !== null && <Stat label="Evidence-backed fit" now={percent(roadmap.now.backed)} done={percent(roadmap.done.backed)} testId="stat-backed" />}
       </div>
 
-      <RouteLine roadmap={roadmap} />
+      <div className="space-y-2">
+        <RouteLine roadmap={roadmap} />
+        <p className="text-xs text-subtle-foreground">Projected fit simulates the job requirements DevPulse can check in public code.</p>
+      </div>
 
       <div className="flex flex-wrap items-center gap-2" data-print-hide>
-        <Button type="button" onClick={recheck} disabled={stage !== null}>
-          {stage ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <RefreshCw aria-hidden="true" className="size-4" />}
-          {stage ?? "Re-check my GitHub"}
+        <Button type="button" onClick={recheck} disabled={stage !== null || refreshing}>
+          {stage || refreshing ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <RefreshCw aria-hidden="true" className="size-4" />}
+          {stage ?? (refreshing ? "Updating roadmap…" : "Re-check my GitHub")}
         </Button>
         <Button type="button" variant="outline" onClick={copy}>
           <ClipboardList aria-hidden="true" className="size-4" />
@@ -199,7 +215,7 @@ export function RoadmapView({
         </Button>
       </div>
       <p className="text-xs text-subtle-foreground" aria-live="polite">
-        Progress as of the analysis on {analyzed}. Push your work, then re-check.
+        Progress as of the analysis on {analyzed}. {recheckStatus ?? "Push your work, then re-check."}
       </p>
       {error && <Alert>{error}</Alert>}
 

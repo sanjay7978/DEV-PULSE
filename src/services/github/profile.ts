@@ -1,6 +1,6 @@
 import { AppError } from "@/lib/errors";
 import { LIFESPAN_DAYS, type ContributionDay, type MergedPullRequest, type ProfileInput, type RecentCommit, type RepoFiles, type RepoInput, type RootEntry, type TreeFile } from "@/engine";
-import { getAccountType, githubGraphQL } from "./client";
+import { getAccountType, githubGraphQL, type GitHubRequestOptions } from "./client";
 import { fetchSamples, fetchTreesResilient, proofRepos, samplePicks } from "./proof-sample";
 import { checkHomepages, MAX_HOMEPAGE_CHECKS } from "@/services/homepage-check";
 import { logger } from "@/lib/logger";
@@ -72,6 +72,7 @@ const MAX_MERGED_PRS = 50;
 
 const CALENDAR_QUERY = /* GraphQL */ `
   query Calendar($login: String!) {
+    rateLimit { cost }
     user(login: $login) {
       contributionsCollection {
         contributionCalendar { weeks { contributionDays { date contributionCount } } }
@@ -151,13 +152,30 @@ interface BlobNode {
   text?: string | null;
 }
 
+interface HeadTestSuites {
+  nodes: Array<{
+    app: { slug: string } | null;
+    conclusion: string | null;
+    workflowRun: { file: { path: string } | null } | null;
+    checkRuns: {
+      nodes: Array<{
+        conclusion: string | null;
+        steps: { nodes: Array<{ name: string; conclusion: string | null } | null> | null } | null;
+      } | null> | null;
+    } | null;
+  } | null> | null;
+}
+
 interface DetailNode {
-  rootTree?: { entries?: Array<{ name: string; type: string }> } | null;
   readmeMd?: BlobNode | null;
   readmeLower?: BlobNode | null;
   readmeRst?: BlobNode | null;
   defaultBranchRef: {
     target: {
+      oid?: string;
+      committedDate?: string;
+      tree?: { oid?: string; entries?: Array<{ name: string; type: string }> } | null;
+      testSuites?: HeadTestSuites | null;
       all?: { totalCount: number };
       mine?: { totalCount: number };
       early?: { totalCount: number };
@@ -175,11 +193,18 @@ interface CommitNode {
   messageHeadline: string;
   additions?: number | null;
   author: { user: { login: string } | null } | null;
-  checkSuites: { nodes: Array<{ app: { slug: string } | null; conclusion: string | null; status: string } | null> } | null;
+  checkSuites: {
+    nodes: Array<{
+      app: { slug: string } | null;
+      conclusion: string | null;
+      status: string;
+      workflowRun?: { file: { path: string } | null } | null;
+    } | null>;
+  } | null;
 }
 
 const RECENT_COMMITS = 20;
-const RECENT_FIELD = `recent: history(first: ${RECENT_COMMITS}) { nodes { committedDate messageHeadline additions author { user { login } } checkSuites(first: 10) { nodes { app { slug } conclusion status } } } }`;
+const RECENT_FIELD = `recent: history(first: ${RECENT_COMMITS}) { nodes { committedDate messageHeadline additions author { user { login } } checkSuites(first: 10) { nodes { app { slug } conclusion status workflowRun { file { path } } } } } }`;
 const FAILED = new Set(["FAILURE", "TIMED_OUT", "CANCELLED", "STARTUP_FAILURE", "ACTION_REQUIRED"]);
 
 /** A commit's GitHub Actions result: failure if any workflow failed, success if one passed, else null (none ran, or skipped/neutral). */
@@ -191,11 +216,21 @@ export function actionsResult(node: CommitNode): RecentCommit["ci"] {
 
 function toRecentCommits(nodes: Array<CommitNode | null> | undefined): RecentCommit[] | null {
   if (!nodes) return null;
-  return nodes.flatMap((node) =>
-    node
-      ? [{ at: node.committedDate, message: node.messageHeadline.slice(0, 200), author: node.author?.user?.login ?? null, ci: actionsResult(node), additions: node.additions ?? null }]
-      : [],
-  );
+  return nodes.flatMap((node) => {
+    if (!node) return [];
+    const passingWorkflows = (node.checkSuites?.nodes ?? []).flatMap((suite) => {
+      const path = suite?.workflowRun?.file?.path;
+      return suite?.app?.slug === "github-actions" && suite.status === "COMPLETED" && suite.conclusion === "SUCCESS" && path ? [path] : [];
+    });
+    return [{
+      at: node.committedDate,
+      message: node.messageHeadline.slice(0, 200),
+      author: node.author?.user?.login ?? null,
+      ci: actionsResult(node),
+      passingWorkflows,
+      additions: node.additions ?? null,
+    }];
+  });
 }
 
 function toRepoInput(node: RepoNode): RepoInput {
@@ -208,7 +243,7 @@ function toRepoInput(node: RepoNode): RepoInput {
     isArchived: node.isArchived,
     isTemplate: node.isTemplate,
     isEmpty: node.isEmpty,
-    diskUsageKb: node.diskUsage ?? 0,
+    diskUsageKb: node.diskUsage ?? null,
     stars: node.stargazerCount,
     forks: node.forkCount,
     createdAt: node.createdAt,
@@ -254,13 +289,19 @@ function earlyField(repo: RepoInput): string {
   return `early: history(first: 0, author: { id: $userId }, until: ${JSON.stringify(until)}) { totalCount }`;
 }
 
+const HEAD_FIELDS = "oid committedDate tree { oid entries { name type } }";
+const HEAD_TEST_SUITES = `testSuites: checkSuites(first: 5) {
+    nodes { app { slug } conclusion workflowRun { file { path } }
+      checkRuns(first: 4) { nodes { conclusion steps(first: 12) { nodes { name conclusion } } } }
+    }
+  }`;
+
 function detailQuery(repos: RepoInput[], { withHistory }: { withHistory: boolean }): string {
   const fields = repos.map((repo, index) => {
     const parts = [
-      `rootTree: object(expression: "HEAD:") { ... on Tree { entries { name type } } }`,
       withHistory
-        ? `defaultBranchRef { target { ... on Commit { all: history(first: 0) { totalCount } mine: history(first: 0, author: { id: $userId }) { totalCount } ${earlyField(repo)} ${RECENT_FIELD} } } }`
-        : `defaultBranchRef { target { ... on Commit { ${RECENT_FIELD} } } }`,
+        ? `defaultBranchRef { target { ... on Commit { ${HEAD_FIELDS} ${HEAD_TEST_SUITES} all: history(first: 0) { totalCount } mine: history(first: 0, author: { id: $userId }) { totalCount } ${earlyField(repo)} ${RECENT_FIELD} } } }`
+        : `defaultBranchRef { target { ... on Commit { ${HEAD_FIELDS} ${RECENT_FIELD} } } }`,
       blobField("readmeMd", "README.md"),
       blobField("readmeLower", "readme.md"),
       blobField("readmeRst", "README.rst"),
@@ -272,11 +313,25 @@ function detailQuery(repos: RepoInput[], { withHistory }: { withHistory: boolean
     return `r${index}: repository(owner: $owner, name: ${JSON.stringify(repo.name)}) { ${parts.join(" ")} }`;
   });
   return withHistory
-    ? `query Details($owner: String!, $userId: ID!) { ${fields.join("\n")} }`
-    : `query Details($owner: String!) { ${fields.join("\n")} }`;
+    ? `query Details($owner: String!, $userId: ID!) { rateLimit { cost } ${fields.join("\n")} }`
+    : `query Details($owner: String!) { rateLimit { cost } ${fields.join("\n")} }`;
 }
 
 const clip = (text: string | null | undefined) => (typeof text === "string" ? text.slice(0, MAX_FILE_CHARS) : undefined);
+
+export function passingHeadSteps(suites: HeadTestSuites | null | undefined): Record<string, string[]> | null {
+  if (!suites?.nodes) return null;
+  const stepsByPath = new Map<string, string[]>();
+  for (const suite of suites.nodes) {
+    const path = suite?.workflowRun?.file?.path;
+    if (!path || suite?.app?.slug !== "github-actions" || suite.conclusion !== "SUCCESS") continue;
+    const successful = (suite.checkRuns?.nodes ?? []).flatMap((job) => job?.conclusion === "SUCCESS"
+      ? (job.steps?.nodes ?? []).flatMap((step) => step?.conclusion === "SUCCESS" ? [step.name] : [])
+      : []);
+    stepsByPath.set(path, [...(stepsByPath.get(path) ?? []), ...successful]);
+  }
+  return Object.fromEntries(stepsByPath);
+}
 
 function applyDetails(repo: RepoInput, detail: DetailNode | null | undefined): RepoInput {
   if (!detail) return repo;
@@ -287,8 +342,9 @@ function applyDetails(repo: RepoInput, detail: DetailNode | null | undefined): R
       .slice(0, 10)
       .map((entry) => [entry.name, clip(entry.object?.text) as string]),
   );
-  const rootEntries: RootEntry[] | null = detail.rootTree?.entries
-    ? detail.rootTree.entries.map((entry) => ({ name: entry.name, type: entry.type === "tree" ? "tree" : "blob" }))
+  const tree = target?.tree;
+  const rootEntries: RootEntry[] | null = tree?.entries
+    ? tree.entries.map((entry) => ({ name: entry.name, type: entry.type === "tree" ? "tree" : "blob" }))
     : null;
   const files: RepoFiles = {
     readme: clip(detail.readmeMd?.text ?? detail.readmeLower?.text ?? detail.readmeRst?.text),
@@ -300,6 +356,10 @@ function applyDetails(repo: RepoInput, detail: DetailNode | null | undefined): R
   return {
     ...repo,
     rootEntries,
+    rootTreeOid: tree?.oid ?? null,
+    head: target?.oid && target.committedDate
+      ? { oid: target.oid, committedAt: target.committedDate, passingSteps: passingHeadSteps(target.testSuites) }
+      : null,
     commitCount: target?.all?.totalCount ?? null,
     authoredCommitCount: target?.mine?.totalCount ?? null,
     files,
@@ -314,19 +374,25 @@ export interface FetchedProfile {
 }
 
 /**
- * The analyze route has 60 s, and the AI insights get up to 25 s after
- * GitHub. Past this point the sampled-file request is skipped (tests and
- * imports then count at half) rather than risk the whole analysis timing out.
+ * Skip starting the optional sampled-file request after this much elapsed time.
+ * Unverified dependency use stays weak, and tests may earn partial credit.
  */
 export const PROOF_SAMPLES_DEADLINE_MS = 20_000;
 
-export async function fetchGitHubProfile(username: string): Promise<FetchedProfile> {
+export async function fetchGitHubProfile(username: string, { signal }: { signal?: AbortSignal } = {}): Promise<FetchedProfile> {
   const startedAt = Date.now();
+  let requests = 0;
+  let graphqlCost = 0;
+  const options: GitHubRequestOptions = {
+    signal,
+    onRequest: () => { requests++; },
+    onGraphQLCost: (cost) => { graphqlCost += cost; },
+  };
   // The calendar is fetched separately: combined with 100 repos it can exceed
   // GitHub's GraphQL time limit for very large accounts.
   const [{ data }, calendar] = await Promise.all([
-    githubGraphQL<ProfileQuery>(PROFILE_QUERY, { login: username }),
-    githubGraphQL<CalendarQuery>(CALENDAR_QUERY, { login: username }).catch((error: unknown) => {
+    githubGraphQL<ProfileQuery>(PROFILE_QUERY, { login: username }, undefined, options),
+    githubGraphQL<CalendarQuery>(CALENDAR_QUERY, { login: username }, undefined, options).catch((error: unknown) => {
       // Rate limiting must surface; anything else degrades to the pushed-at fallback.
       if (error instanceof AppError && error.code === "GITHUB_RATE_LIMITED") throw error;
       logger.warn("github_calendar_unavailable", { username, error });
@@ -337,7 +403,7 @@ export async function fetchGitHubProfile(username: string): Promise<FetchedProfi
   if (!data.user) {
     // user(login:) is null for organizations too. Tell them apart with a REST call
     // rather than a GraphQL organization field, which would require read:org.
-    if ((await getAccountType(username)) === "Organization") {
+    if ((await getAccountType(username, options)) === "Organization") {
       throw new AppError(`${username} is an organization. DevPulse analyzes personal GitHub accounts.`, 422, "GITHUB_ORGANIZATION");
     }
     throw new AppError("GitHub user was not found", 404, "GITHUB_USER_NOT_FOUND");
@@ -357,13 +423,18 @@ export async function fetchGitHubProfile(username: string): Promise<FetchedProfi
       githubGraphQL<Record<string, DetailNode | null>>(detailQuery(batch, { withHistory: true }), {
         owner: user.login,
         userId: user.id,
-      }).catch((error: unknown) => {
+      }, undefined, options).catch((error: unknown) => {
         // Counting authored commits on huge repos (e.g. torvalds/linux) can exceed
         // GitHub's time limit. Retry without commit counts rather than failing;
         // the engine treats missing counts as unknown, not as zero.
+        if (signal?.aborted && error instanceof AppError && error.code === "GITHUB_TIMEOUT") return null;
         if (error instanceof AppError && (error.code === "GITHUB_API_ERROR" || error.code === "GITHUB_TIMEOUT")) {
           logger.warn("github_detail_batch_retry", { username, repos: batch.length, code: error.code });
-          return githubGraphQL<Record<string, DetailNode | null>>(detailQuery(batch, { withHistory: false }), { owner: user.login });
+          return githubGraphQL<Record<string, DetailNode | null>>(detailQuery(batch, { withHistory: false }), { owner: user.login }, undefined, options)
+            .catch((retryError: unknown) => {
+              if (signal?.aborted && retryError instanceof AppError && retryError.code === "GITHUB_TIMEOUT") return null;
+              throw retryError;
+            });
         }
         throw error;
       }),
@@ -371,11 +442,12 @@ export async function fetchGitHubProfile(username: string): Promise<FetchedProfi
   );
   const details = new Map<string, DetailNode | null>();
   batches.forEach((batch, batchIndex) => {
-    batch.forEach((repo, index) => details.set(repo.name, results[batchIndex].data[`r${index}`] ?? null));
+    const result = results[batchIndex];
+    if (result) batch.forEach((repo, index) => details.set(repo.name, result.data[`r${index}`] ?? null));
   });
   repos = repos.map((repo) => (details.has(repo.name) ? applyDetails(repo, details.get(repo.name)) : repo));
 
-  const proof = await readProof(user.login, repos, detailed.map((repo) => repo.name), username, startedAt);
+  const proof = await readProof(user.login, repos, detailed.map((repo) => repo.name), username, startedAt, options);
   repos = repos.map((repo) => ({
     ...repo,
     ...(proof.trees.has(repo.name) ? { tree: proof.trees.get(repo.name), samples: proof.samples.get(repo.name) ?? null } : {}),
@@ -404,13 +476,13 @@ export async function fetchGitHubProfile(username: string): Promise<FetchedProfi
       contributions,
       mergedPullRequests: calendar ? toMergedPullRequests(calendar.data.user?.pullRequests?.nodes) : null,
     },
-    stats: { requests: 2 + batches.length + proof.requests, detailedRepos: detailed.length, graphqlCost: data.rateLimit?.cost ?? 0 },
+    stats: { requests, detailedRepos: repos.filter((repo) => repo.rootEntries !== null).length, graphqlCost },
   };
 }
 
 
 /** Trees, sampled files and homepage checks. Failures degrade to "not read" (half credit), except rate limiting. */
-async function readProof(owner: string, repos: RepoInput[], detailedOrder: string[], username: string, startedAt: number) {
+async function readProof(owner: string, repos: RepoInput[], detailedOrder: string[], username: string, startedAt: number, options: GitHubRequestOptions) {
   const rank = new Map(detailedOrder.map((name, index) => [name, index]));
   const ordered = [...repos].sort((a, b) => (rank.get(a.name) ?? Infinity) - (rank.get(b.name) ?? Infinity));
   const targets = proofRepos(ordered.filter((repo) => rank.has(repo.name)));
@@ -425,24 +497,21 @@ async function readProof(owner: string, repos: RepoInput[], detailedOrder: strin
     return null;
   };
 
-  let requests = 0;
   const filesRead = (async () => {
-    if (targets.length === 0) return { trees: new Map<string, TreeFile[]>(), samples: new Map<string, Record<string, string>>() };
-    const read = await fetchTreesResilient(owner, targets).catch(degrade("trees"));
-    requests += read?.requests ?? 1;
+    if (targets.length === 0 || options.signal?.aborted) return { trees: new Map<string, TreeFile[]>(), samples: new Map<string, Record<string, string>>() };
+    const read = await fetchTreesResilient(owner, targets, options).catch(degrade("trees"));
     const trees = read?.trees ?? new Map<string, TreeFile[]>();
     const picks = samplePicks(trees);
     if ([...picks.values()].every((paths) => paths.length === 0)) return { trees, samples: new Map<string, Record<string, string>>() };
-    if (Date.now() - startedAt > PROOF_SAMPLES_DEADLINE_MS) {
+    if (options.signal?.aborted || Date.now() - startedAt > PROOF_SAMPLES_DEADLINE_MS) {
       logger.warn("github_proof_samples_skipped", { username, elapsedMs: Date.now() - startedAt });
       return { trees, samples: new Map<string, Record<string, string>>() };
     }
-    requests += 1;
-    const samples = (await fetchSamples(owner, picks).catch(degrade("samples"))) ?? new Map<string, Record<string, string>>();
+    const samples = (await fetchSamples(owner, picks, options, new Map(targets.flatMap((repo) => repo.head ? [[repo.name, repo.head.oid]] : []))).catch(degrade("samples"))) ?? new Map<string, Record<string, string>>();
     return { trees, samples };
   })();
-  const [{ trees, samples }, homepages] = await Promise.all([filesRead, checkHomepages(homepageUrls)]);
-  return { trees, samples, homepages, requests };
+  const [{ trees, samples }, homepages] = await Promise.all([filesRead, checkHomepages(homepageUrls, undefined, options.signal)]);
+  return { trees, samples, homepages };
 }
 
 interface ReadmeNode {
@@ -458,7 +527,7 @@ const MAX_README_CHARS = 20_000;
  * Used to build the "Ask this profile" index; only public objects are read,
  * so a token with no scopes is enough.
  */
-export async function fetchReadmes(owner: string, repoNames: string[]): Promise<Map<string, string>> {
+export async function fetchReadmes(owner: string, repoNames: string[], options?: GitHubRequestOptions): Promise<Map<string, string>> {
   if (repoNames.length === 0) return new Map();
   const fields = repoNames
     .map(
@@ -466,7 +535,7 @@ export async function fetchReadmes(owner: string, repoNames: string[]): Promise<
         `r${index}: repository(owner: $owner, name: ${JSON.stringify(name)}) { ${blobField("readmeMd", "README.md")} ${blobField("readmeLower", "readme.md")} ${blobField("readmeRst", "README.rst")} }`,
     )
     .join("\n");
-  const { data } = await githubGraphQL<Record<string, ReadmeNode | null>>(`query Readmes($owner: String!) {\n${fields}\n}`, { owner });
+  const { data } = await githubGraphQL<Record<string, ReadmeNode | null>>(`query Readmes($owner: String!) {\n${fields}\n}`, { owner }, undefined, options);
   const readmes = new Map<string, string>();
   repoNames.forEach((name, index) => {
     const node = data[`r${index}`];

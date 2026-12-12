@@ -8,7 +8,7 @@ import { roadmapSummaries } from "@/services/roadmaps";
 export const metadata: Metadata = { title: "Roadmaps", robots: { index: false } };
 
 export default async function RoadmapsPage() {
-  const user = await requireSessionUser();
+  const user = await requireSessionUser("/roadmap");
   const roadmaps = await roadmapSummaries(user.userId);
 
   return (

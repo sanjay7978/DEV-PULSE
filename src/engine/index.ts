@@ -1,6 +1,7 @@
 import { normalizeActivity } from "./activity";
 import { classifyRepo, isAuthorshipReliable } from "./classify";
-import { ciProof } from "./evidence";
+import { applyDuplicateWeights } from "./duplicates";
+import { ciProof, isSourcePath } from "./evidence";
 import { extractRepoFacts, type RepoFacts } from "./facts";
 import { scoreProfile } from "./scoring";
 import { computeLanguageShare, computeSkillCoverage, detectTechnologies, groupByCategory } from "./technology";
@@ -17,7 +18,7 @@ export { MAX_ACTIVITY_DAYS, normalizeActivity } from "./activity";
  * Bump whenever scoring logic changes in a way that changes results.
  * Cached analyses are keyed by this, so a bump invalidates them.
  */
-export const SCORING_VERSION = "2026.12.4";
+export const SCORING_VERSION = "2026.12.6";
 
 function rankRepos(facts: RepoFacts[], assessments: Map<string, RepoAssessment>): string[] {
   const value = (item: RepoFacts) => {
@@ -91,6 +92,8 @@ export function analyzeProfile(profile: ProfileInput, now: Date): EngineResult {
   const facts = [...profile.repos].sort((a, b) => a.name.localeCompare(b.name)).map(extractRepoFacts);
   const authorshipReliable = isAuthorshipReliable(facts);
   const assessmentList = facts.map((item) => classifyRepo(item, profile.login, authorshipReliable));
+  applyDuplicateWeights(facts.map(({ repo }, index) => ({ repo, assessment: assessmentList[index] })));
+
   const assessments = new Map(assessmentList.map((assessment) => [assessment.name, assessment]));
 
   const languageShare = computeLanguageShare(facts, assessments);
@@ -112,6 +115,9 @@ export function analyzeProfile(profile: ProfileInput, now: Date): EngineResult {
     },
   );
 
+  const eligible = facts.filter(({ repo }) => !repo.isFork && !repo.isEmpty);
+  const inspected = eligible.filter(({ repo }) => repo.rootEntries !== null);
+  const counted = facts.filter(({ repo }) => (assessments.get(repo.name)?.weight ?? 0) > 0);
   return {
     version: SCORING_VERSION,
     score: categories.reduce((total, item) => total + item.score, 0),
@@ -122,6 +128,13 @@ export function analyzeProfile(profile: ProfileInput, now: Date): EngineResult {
     skillCoverage: computeSkillCoverage(techByCategory),
     repos: assessmentList,
     repoStats: repoStats(assessmentList),
+    evidenceCoverage: {
+      eligibleRepositories: eligible.length,
+      inspectedRepositories: inspected.length,
+      sourceSampledRepositories: inspected.filter(({ repo }) => Object.keys(repo.samples ?? {}).some(isSourcePath)).length,
+      unverifiedDependencies: counted.reduce((total, repo) => total + repo.unverifiedDependencies.size, 0),
+      calendarAvailable: profile.contributions !== null,
+    },
     topRepos,
     projects: projectFacts(facts, assessments, topRepos, new Set(technologies.filter((item) => item.category === "language").map((item) => item.name)), authorshipReliable, now),
     activity: normalizeActivity(profile.contributions),

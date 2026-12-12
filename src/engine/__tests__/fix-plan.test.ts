@@ -166,7 +166,7 @@ describe("applyFix", () => {
 
   it("only suggests a live demo for apps with a frontend", () => {
     expect(applyFix("demo", bareRepo("api"))).toBeNull();
-    expect(applyFix("demo", bareRepo("site", { files: { packageJson: packageJson(["react"]) } }))).not.toBeNull();
+    expect(applyFix("demo", bareRepo("site", { files: { packageJson: packageJson(["react"]) }, samples: { "src/main.ts": 'import React from "react";' } }))).not.toBeNull();
   });
 
   it("appends to a real README instead of replacing it", () => {
@@ -181,7 +181,10 @@ describe("applyFix", () => {
     const base = bareRepo("shop", {
       files: { packageJson: packageJson(["react"], ["vitest"]) },
       tree: [...sources, { path: "tests/cart.test.ts", size: 400 }],
-      samples: { "tests/cart.test.ts": 'it("adds", () => expect(1).toBe(1));' },
+      samples: {
+        "src/m0.ts": 'import React from "react";',
+        "tests/cart.test.ts": 'it("adds", () => expect(addToCart(item)).toContain(item));',
+      },
       recentCommits: [{ at: "2026-10-01T00:00:00Z", message: "work", author: "dev", ci: null }],
       homepageUrl: "https://shop.example.com",
       homepageCheck: { ok: false, status: 404, reason: "HTTP 404" },

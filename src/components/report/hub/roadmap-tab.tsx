@@ -33,7 +33,7 @@ export function RoadmapTab({ username, Section, available, viewerSignedIn }: { u
     };
   }, [available, username]);
 
-  if (!available) return <SignInPrompt tool="roadmap" signedIn={viewerSignedIn} />;
+  if (!available) return <SignInPrompt tool="roadmap" username={username} signedIn={viewerSignedIn} />;
   return (
     <Card data-print-hide>
       <CardHeader>

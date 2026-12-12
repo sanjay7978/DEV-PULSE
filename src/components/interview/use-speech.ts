@@ -38,13 +38,13 @@ function recognitionConstructor(): RecognitionConstructor | null {
 
 export function speechSupport(): { speak: boolean; listen: boolean } {
   if (typeof window === "undefined") return { speak: false, listen: false };
-  return { speak: "speechSynthesis" in window, listen: recognitionConstructor() !== null && Boolean(navigator.mediaDevices?.getUserMedia) };
+  return { speak: Boolean(window.speechSynthesis) && typeof SpeechSynthesisUtterance === "function", listen: recognitionConstructor() !== null && Boolean(navigator.mediaDevices?.getUserMedia) };
 }
 
 /** Speaks `text`; resolves when it's done (or after a generous timeout, since some browsers never fire `end`). */
 export function speak(text: string, { onWord, signal }: { onWord?: (charIndex: number) => void; signal?: AbortSignal } = {}): Promise<void> {
   return new Promise((resolve) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return resolve();
+    if (!speechSupport().speak || signal?.aborted) return resolve();
     const synth = window.speechSynthesis;
     synth.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
@@ -53,26 +53,39 @@ export function speak(text: string, { onWord, signal }: { onWord?: (charIndex: n
     const voices = synth.getVoices().filter((voice) => voice.lang.startsWith("en"));
     utterance.voice = voices.find((voice) => /natural|neural|google us|samantha|aria|jenny/i.test(voice.name)) ?? voices[0] ?? null;
     let settled = false;
+    const abort = () => {
+      stopSpeaking();
+      finish();
+    };
     const finish = () => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
+      utterance.onboundary = null;
+      utterance.onend = null;
+      utterance.onerror = null;
       resolve();
     };
     const timer = setTimeout(finish, 2_000 + text.split(/\s+/).length * 600);
     utterance.onboundary = (event) => onWord?.(event.charIndex);
     utterance.onend = finish;
     utterance.onerror = finish;
-    signal?.addEventListener("abort", () => {
-      synth.cancel();
+    signal?.addEventListener("abort", abort, { once: true });
+    try {
+      synth.speak(utterance);
+    } catch {
       finish();
-    });
-    synth.speak(utterance);
+    }
   });
 }
 
 export function stopSpeaking(): void {
-  if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+  try {
+    if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+  } catch {
+    // A disconnected speech service can throw while the dialog is closing.
+  }
 }
 
 export interface Listener {

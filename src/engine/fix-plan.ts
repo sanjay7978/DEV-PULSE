@@ -113,7 +113,7 @@ function ciWorkflow(ecosystem: Ecosystem, repo: RepoInput): string | null {
     case "maven":
       return `${head}      - uses: actions/setup-java@v4\n        with:\n          distribution: temurin\n          java-version: "21"\n      - run: mvn -B verify\n`;
     case "gradle":
-      return `${head}      - uses: actions/setup-java@v4\n        with:\n          distribution: temurin\n          java-version: "21"\n      - run: ./gradlew build\n`;
+      return `${head}      - uses: actions/setup-java@v4\n        with:\n          distribution: temurin\n          java-version: "21"\n      - run: ./gradlew test\n`;
     case "cmake":
       return `${head}      - run: cmake -B build\n      - run: cmake --build build\n      - run: ctest --test-dir build --output-on-failure\n`;
     case "make":
@@ -243,7 +243,7 @@ function addFile(repo: RepoInput, path: string, content: string): Patch {
   const tree = repo.tree ? [...repo.tree.filter((file) => file.path !== path), { path, size: content.length }] : repo.tree;
   const samples = repo.tree ? { ...(repo.samples ?? {}), [path]: content } : repo.samples;
   return {
-    repo: { ...repo, rootEntries: withRootEntry(repo, { name: top, type: rest.length > 0 ? "tree" : "blob" }), tree, samples },
+    repo: { ...repo, rootTreeOid: null, rootEntries: withRootEntry(repo, { name: top, type: rest.length > 0 ? "tree" : "blob" }), tree, samples },
     file: { path, content, mode: "create" },
   };
 }
@@ -278,10 +278,17 @@ export function applyFix(kind: FixKind, repo: RepoInput, facts: RepoFacts = extr
       const content = ciWorkflow(ecosystem, repo);
       if (!content) return null;
       const patched = addFile(repo, ".github/workflows/ci.yml", content);
-      const passing = { at: now.toISOString(), message: "Add CI", author: null, ci: "success" as const };
+      const passing = {
+        at: now.toISOString(),
+        message: "Add CI",
+        author: null,
+        ci: "success" as const,
+        passingWorkflows: [".github/workflows/ci.yml"],
+      };
       return {
         repo: {
           ...patched.repo,
+          head: null,
           files: { ...repo.files, workflows: { ...(repo.files?.workflows ?? {}), "ci.yml": content } },
           recentCommits: repo.recentCommits ? [passing, ...repo.recentCommits] : repo.recentCommits,
         },

@@ -69,6 +69,25 @@ test("a typed mock interview asks a follow-up and ends on a scorecard", async ({
   await expect(session.getByTestId("mock-setup")).toBeVisible();
 });
 
+test("typed mock can skip each prompt when the speech engine is unavailable", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => Object.defineProperty(window, "speechSynthesis", { value: undefined }));
+  const session = await openSession(page);
+  await session.getByTestId("mock-start").click();
+  const skipPrompt = session.getByRole("button", { name: "Skip to my answer" });
+  const skipAnswer = session.getByRole("button", { name: "Skip", exact: true });
+  await skipPrompt.click();
+  await answer(page, TEAM_ANSWER);
+  await skipPrompt.click();
+  await skipAnswer.click();
+  await skipPrompt.click();
+  await skipAnswer.click();
+  await expect(session.getByText("Question 3 of 3")).toBeVisible();
+  await skipPrompt.click();
+  await answer(page, STRONG_ANSWER);
+  await expect(session.getByTestId("mock-scorecard").getByTestId("mock-answer")).toHaveCount(3);
+});
+
 test("Escape asks before ending, and ⌘K opens the interview", async ({ page }) => {
   const session = await openSession(page);
   await session.getByTestId("mock-start").click();

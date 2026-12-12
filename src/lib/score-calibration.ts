@@ -54,6 +54,7 @@ export function parseLabels(text: string): { rows: LabelRow[]; errors: string[] 
   const rows: LabelRow[] = [];
   const errors: string[] = [];
   let header: string[] | null = null;
+  const seen = new Set<string>();
   text.split(/\r?\n/).forEach((raw, index) => {
     const line = index + 1;
     if (raw.trim() === "" || raw.trimStart().startsWith("#")) return;
@@ -73,6 +74,16 @@ export function parseLabels(text: string): { rows: LabelRow[]; errors: string[] 
       errors.push(`line ${line}: human_level must be one of ${SCORE_LEVELS.map((item) => item.label).join(", ")}, not "${levelText}"`);
       return;
     }
+    if (!labeler) {
+      errors.push(`line ${line}: a reviewer identifier is required`);
+      return;
+    }
+    const key = JSON.stringify([username.toLowerCase(), labeler.toLowerCase()]);
+    if (seen.has(key)) {
+      errors.push(`line ${line}: reviewer "${labeler}" already labeled "${username}"`);
+      return;
+    }
+    seen.add(key);
     rows.push({ username, level, labeler, notes, line });
   });
   if (!header && rows.length === 0) errors.push("the file has no header");
@@ -160,6 +171,9 @@ export interface CalibrationReport {
   profiles: number;
   spearman: number | null;
   bandAccuracy: number;
+  doubleReviewedProfiles: number;
+  reviewersExactAgreement: number | null;
+  reviewersWithinOneLevel: number | null;
   withinOneLevel: number;
   /** confusion[human][engine], in SCORE_LEVELS order. */
   confusion: number[][];
@@ -186,6 +200,7 @@ export function calibrate(labels: LabelledProfile[], scored: ScoredProfile[]): C
   const confusion = SCORE_LEVELS.map(() => SCORE_LEVELS.map(() => 0));
   for (const pair of pairs) confusion[pair.human][pair.engine] += 1;
   const n = pairs.length;
+  const reviewed = pairs.filter(({ label }) => label.labels >= 2);
   const disagreements = pairs
     .map((pair) => ({
       username: pair.item.username,
@@ -201,6 +216,9 @@ export function calibrate(labels: LabelledProfile[], scored: ScoredProfile[]): C
     .slice(0, MAX_DISAGREEMENTS);
   return {
     profiles: n,
+    doubleReviewedProfiles: reviewed.length,
+    reviewersExactAgreement: reviewed.length === 0 ? null : reviewed.filter(({ label }) => label.spread === 0).length / reviewed.length,
+    reviewersWithinOneLevel: reviewed.length === 0 ? null : reviewed.filter(({ label }) => label.spread <= 1).length / reviewed.length,
     spearman: spearman(pairs.map((pair) => pair.human), pairs.map((pair) => pair.item.score)),
     bandAccuracy: n === 0 ? 0 : pairs.filter((pair) => pair.human === pair.engine).length / n,
     withinOneLevel: n === 0 ? 0 : pairs.filter((pair) => Math.abs(pair.human - pair.engine) <= 1).length / n,
@@ -222,6 +240,9 @@ export function renderMarkdown(report: CalibrationReport, meta: { date: string; 
     "",
     "| Metric | Value |",
     "|---|---|",
+    `| Profiles with two or more reviewers | ${report.doubleReviewedProfiles} |`,
+    `| Reviewer agreement (all same level) | ${report.reviewersExactAgreement === null ? "n/a" : pct(report.reviewersExactAgreement)} |`,
+    `| Reviewer agreement (all within one level) | ${report.reviewersWithinOneLevel === null ? "n/a" : pct(report.reviewersWithinOneLevel)} |`,
     `| Spearman correlation (human level vs score) | ${fixed(report.spearman)} |`,
     `| Band match (same level) | ${pct(report.bandAccuracy)} |`,
     `| Within one level | ${pct(report.withinOneLevel)} |`,

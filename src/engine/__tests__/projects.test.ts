@@ -11,6 +11,7 @@ describe("analyzeProfile — projects (resume-check facts)", () => {
       authoredCommitCount: 15,
       createdAt: "2025-03-01T00:00:00Z",
       files: { packageJson: packageJson(["react", "express"]) },
+      samples: { "src/app.ts": 'import React from "react";\nimport express from "express";' },
     });
     const result = analyzeProfile(profile([app, repo({ name: "forked", isFork: true }), repo({ name: "shallow", rootEntries: null })]), NOW);
     expect(result.projects.map((project) => project.name)).toEqual(["fin-track"]);

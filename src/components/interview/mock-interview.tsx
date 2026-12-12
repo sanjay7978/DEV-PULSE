@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CodeView } from "@/components/report/proof/code-view";
 import { ProofButton } from "@/components/report/proof/proof-context";
 import { answerContextFor, answerMetrics, followUpFor, MOCK_LENGTHS, normalizeTranscript, ruleFeedback } from "@/lib/mock-interview";
-import { codeGrounding, ruleAccuracy } from "@/lib/viva";
+import { codeGrounding, ruleAccuracy, vivaAnswerContext, vivaAuthorshipLabel } from "@/lib/viva";
 import {
   type AnalysisResult,
   apiErrorSchema,
@@ -14,6 +14,7 @@ import {
   type MockAnswerFeedback,
   mockFeedbackResponseSchema,
   type InsightsSource,
+  type VivaCodeMode,
   type VivaQuestion,
   vivaFeedbackResponseSchema,
   vivaQuestionsResponseSchema,
@@ -47,7 +48,7 @@ export interface AnswerRecord {
 }
 
 /** One answer's feedback: the mock fields, plus the viva's accuracy line and code grounding. */
-export type SessionAnswerFeedback = MockAnswerFeedback & { accuracy?: string | null; grounding?: { named: string[]; share: number } };
+export type SessionAnswerFeedback = MockAnswerFeedback & { accuracy?: string | null; correctness?: number | null; grounding?: { named: string[]; share: number } };
 export interface SessionFeedback {
   source: InsightsSource;
   answers: SessionAnswerFeedback[];
@@ -113,7 +114,9 @@ export function MockInterview({ username, report, kind = "mock" }: { username: s
   const [elapsed, setElapsed] = useState(0);
   const [records, setRecords] = useState<AnswerRecord[]>([]);
   const [feedback, setFeedback] = useState<SessionFeedback | null>(null);
+  const [codeMode, setCodeMode] = useState<VivaCodeMode>("public");
   const [vivaQuestions, setVivaQuestions] = useState<VivaQuestion[]>([]);
+  const [vivaSet, setVivaSet] = useState<{ id: string; analyzedAt: string; partial: boolean } | null>(null);
   const [stage, setStage] = useState(0);
   const [confirmEnd, setConfirmEnd] = useState(false);
 
@@ -137,6 +140,7 @@ export function MockInterview({ username, report, kind = "mock" }: { username: s
     setError(null);
     setQuestions([]);
     setVivaQuestions([]);
+    setVivaSet(null);
     setCurrent(0);
     setTurn("main");
     setRecords([]);
@@ -177,9 +181,25 @@ export function MockInterview({ username, report, kind = "mock" }: { username: s
     return () => window.clearInterval(timer);
   }, [phase]);
 
-  const contextFor = useCallback((question: InterviewQuestion) => answerContextFor(report, question), [report]);
+  function contextFor(question: InterviewQuestion, index: number) {
+    const vivaQuestion = vivaQuestions[index];
+    return vivaQuestion ? vivaAnswerContext(vivaQuestion) : answerContextFor(report, question);
+  }
 
   // ---------------------------------------------------------------- the flow
+
+  const beginAnswer = useCallback(() => {
+    const now = performance.now();
+    answerStart.current = now;
+    lastHeard.current = now;
+    setPhase("answering");
+  }, []);
+
+  function skipPrompt() {
+    abort.current?.abort();
+    setShown(prompt.length);
+    beginAnswer();
+  }
 
   const ask = useCallback(
     async (index: number, kind: "main" | "follow", raw: string) => {
@@ -204,11 +224,11 @@ export function MockInterview({ username, report, kind = "mock" }: { username: s
         await speak(text, {
           signal: controller.signal,
           onWord: (charIndex) => {
+            if (controller.signal.aborted) return;
             setShown(charIndex);
             level.current = 0.85;
           },
-        });
-        setShown(text.length);
+        }).catch(() => undefined);
       } else {
         await new Promise<void>((resolve) => {
           const start = performance.now();
@@ -224,11 +244,10 @@ export function MockInterview({ username, report, kind = "mock" }: { username: s
         });
       }
       if (controller.signal.aborted) return;
-      answerStart.current = performance.now();
-      lastHeard.current = performance.now();
-      setPhase("answering");
+      setShown(text.length);
+      beginAnswer();
     },
-    [support.speak, voiceOn],
+    [beginAnswer, support.speak, voiceOn],
   );
 
   // Start listening when it's the candidate's turn.
@@ -257,37 +276,45 @@ export function MockInterview({ username, report, kind = "mock" }: { username: s
   async function submit(all: AnswerRecord[]) {
     stopAll();
     setPhase("submitting");
+    const controller = new AbortController();
+    abort.current = controller;
     const local = (note: string) => ({
       source: "rules" as const,
       note,
       answers: all.map((record) => {
-        const context = contextFor(record.question);
+        const context = contextFor(record.question, record.index);
         const metrics = record.transcript ? answerMetrics(record.transcript, record.seconds, context) : null;
         const base = { index: record.index, scores: null, ...ruleFeedback(record.question, metrics, context.repoTechnologies), source: "rules" as const };
         const snippet = viva ? vivaQuestions[record.index]?.snippet : undefined;
         if (!snippet) return base;
         const text = [record.transcript, record.followUpTranscript].filter(Boolean).join(" ");
         const grounding = codeGrounding(text, snippet);
-        return { ...base, grounding, accuracy: record.transcript ? ruleAccuracy(grounding, snippet) : null };
+        return { ...base, grounding, accuracy: record.transcript ? ruleAccuracy(grounding, snippet) : null, correctness: record.transcript ? null : 0 };
       }),
     });
     try {
       const response = await fetch(viva ? "/api/viva/feedback" : "/api/mock-interview/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           username,
-          analyzedAt: report.meta.analyzedAt,
+          analyzedAt: vivaSet?.analyzedAt ?? report.meta.analyzedAt,
+          ...(vivaSet ? { setId: vivaSet.id } : {}),
           answers: all.map((record) => ({ index: record.index, transcript: record.transcript, followUpTranscript: record.followUpTranscript, seconds: record.seconds })),
         }),
       });
+      let outcome: SessionFeedback;
       if (!response.ok) {
-        setFeedback(local(await readError(response, "Feedback couldn't be loaded, so this scorecard uses DevPulse's rules.")));
+        outcome = local(await readError(response, "Feedback couldn't be loaded, so this scorecard uses DevPulse's rules."));
       } else {
         const parsed = (viva ? vivaFeedbackResponseSchema : mockFeedbackResponseSchema).safeParse(await response.json());
-        setFeedback(parsed.success ? { ...parsed.data, note: null } : local("Feedback couldn't be read, so this scorecard uses DevPulse's rules."));
+        outcome = parsed.success ? { ...parsed.data, note: null } : local("Feedback couldn't be read, so this scorecard uses DevPulse's rules.");
       }
+      if (controller.signal.aborted) return;
+      setFeedback(outcome);
     } catch {
+      if (controller.signal.aborted) return;
       setFeedback(local("You're offline, so this scorecard uses DevPulse's rules."));
     }
     setPhase("done");
@@ -305,7 +332,7 @@ export function MockInterview({ username, report, kind = "mock" }: { username: s
     const seconds = mode === "voice" && !skip ? Math.max(1, Math.round((performance.now() - answerStart.current) / 1_000)) : null;
     const question = questions[current];
     if (turn === "main") {
-      const followUp = text ? followUpFor(question, answerMetrics(text, seconds, contextFor(question))) : null;
+      const followUp = text ? followUpFor(question, answerMetrics(text, seconds, contextFor(question, current))) : null;
       const record: AnswerRecord = { index: current, question, transcript: text, seconds, followUp, followUpTranscript: null, followUpSeconds: null };
       const all = [...records.filter((item) => item.index !== current), record];
       setRecords(all);
@@ -344,15 +371,20 @@ export function MockInterview({ username, report, kind = "mock" }: { username: s
     setMicTest(false);
     setPhase("loading");
     setError(null);
-    if (viva) return startViva();
+    const controller = new AbortController();
+    abort.current = controller;
+    if (viva) return startViva(controller.signal);
     try {
-      const response = await fetch("/api/interview-questions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username }) });
+      const response = await fetch("/api/interview-questions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username }), signal: controller.signal });
       if (!response.ok) {
-        setError(await readError(response, "Couldn't load the questions. Please try again."));
+        const reason = await readError(response, "Couldn't load the questions. Please try again.");
+        if (controller.signal.aborted) return;
+        setError(reason);
         setPhase("error");
         return;
       }
       const set = interviewQuestionSetSchema.safeParse(await response.json());
+      if (controller.signal.aborted) return;
       if (!set.success || set.data.questions.length === 0) {
         setError("Couldn't load the questions. Please try again.");
         setPhase("error");
@@ -365,20 +397,24 @@ export function MockInterview({ username, report, kind = "mock" }: { username: s
       setRecords([]);
       void askFirst(picked);
     } catch {
+      if (controller.signal.aborted) return;
       setError("Network error. Please try again.");
       setPhase("error");
     }
   }
 
-  async function startViva() {
+  async function startViva(signal: AbortSignal) {
     try {
-      const response = await fetch("/api/viva/questions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username }) });
+      const response = await fetch("/api/viva/questions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, codeMode }), signal });
       if (!response.ok) {
-        setError(response.status === 429 ? `${await readError(response, "You've started a lot of vivas.")} Try again in a little while.` : await readError(response, "Couldn't load the questions. Please try again."));
+        const reason = await readError(response, "Couldn't load the questions. Please try again.");
+        if (signal.aborted) return;
+        setError(reason);
         setPhase("error");
         return;
       }
       const set = vivaQuestionsResponseSchema.safeParse(await response.json());
+      if (signal.aborted) return;
       if (!set.success) {
         setError("Couldn't load the questions. Please try again.");
         setPhase("error");
@@ -391,11 +427,13 @@ export function MockInterview({ username, report, kind = "mock" }: { username: s
       }
       const picked = set.data.questions.slice(0, length);
       const asked: InterviewQuestion[] = picked.map((item) => ({ question: item.question, focus: "strength", repo: item.repo, rationale: "" }));
+      setVivaSet({ id: set.data.id, analyzedAt: set.data.analyzedAt, partial: set.data.partial });
       setVivaQuestions(picked);
       setQuestions(asked);
       setRecords([]);
       void ask(0, "main", asked[0].question);
     } catch {
+      if (signal.aborted) return;
       setError("Network error. Please try again.");
       setPhase("error");
     }
@@ -484,7 +522,7 @@ export function MockInterview({ username, report, kind = "mock" }: { username: s
                     <>
                       <h2 className="font-display text-4xl leading-tight sm:text-5xl">AI Viva</h2>
                       <p className="mx-auto mt-3 max-w-md text-sm text-night-muted">
-                        Questions about your own code. Each one shows the lines it is about. Answer by typing or speaking, and you get a scorecard that checks your answer against the code.
+                        Answer questions about public code excerpts by typing or speaking. Your scorecard includes a separate code correctness grade when AI feedback is available.
                       </p>
                     </>
                   ) : (
@@ -499,6 +537,22 @@ export function MockInterview({ username, report, kind = "mock" }: { username: s
                   )}
 
                   <div className="mx-auto mt-8 grid max-w-md gap-5 text-left">
+                    {viva && (
+                      <fieldset>
+                        <legend className="font-mono text-[11px] uppercase tracking-[0.18em] text-night-muted">Code selection</legend>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <button type="button" aria-pressed={codeMode === "public"} onClick={() => setCodeMode("public")} className={cn(pill, codeMode === "public" ? on : off)}>
+                            Public excerpts
+                          </button>
+                          <button type="button" aria-pressed={codeMode === "commit"} onClick={() => setCodeMode("commit")} className={cn(pill, codeMode === "commit" ? on : off)}>
+                            Commit-backed excerpts
+                          </button>
+                        </div>
+                        {codeMode === "commit" && (
+                          <p className="mt-2 text-xs text-night-muted">Uses excerpts where Git blame links a majority of code lines to this profile. Git records the last change to a line and can miss shared work.</p>
+                        )}
+                      </fieldset>
+                    )}
                     <fieldset>
                       <legend className="font-mono text-[11px] uppercase tracking-[0.18em] text-night-muted">Questions</legend>
                       <div className="mt-2 flex gap-2">
@@ -561,7 +615,7 @@ export function MockInterview({ username, report, kind = "mock" }: { username: s
 
               {phase === "loading" && (
                 <p className="mt-8 text-night-muted" role="status">
-                  {viva ? (stage === 0 ? "Reading your code…" : "Writing questions…") : "Preparing questions about your repositories…"}
+                  {viva ? (stage === 0 ? "Reading public code…" : "Writing questions…") : "Preparing questions about your repositories…"}
                 </p>
               )}
 
@@ -590,6 +644,7 @@ export function MockInterview({ username, report, kind = "mock" }: { username: s
                   {viva && vivaQuestions[current] && (
                     <VivaSnippet key={current} snippet={vivaQuestions[current].snippet} />
                   )}
+                  {vivaSet?.partial && <p className="mt-2 text-xs text-night-muted">Some repository evidence was unavailable. These questions cover the excerpts GitHub returned.</p>}
                   <p className={cn("mx-auto mt-4 max-w-xl font-display leading-tight", viva ? "text-[clamp(1.25rem,3.2vw,1.75rem)]" : "text-[clamp(1.6rem,4.5vw,2.4rem)]")} data-testid={id("question")} aria-live="polite">
                     {codeSegments(prompt, promptCode, phase === "answering" ? prompt.length : shown).map((segment, index) => (
                       <span
@@ -606,7 +661,7 @@ export function MockInterview({ username, report, kind = "mock" }: { username: s
                   </p>
 
                   {phase === "asking" && (
-                    <button type="button" onClick={() => abort.current?.abort()} className={cn(pill, off, "mt-6")}>
+                    <button type="button" onClick={skipPrompt} className={cn(pill, off, "mt-6")}>
                       <SkipForward aria-hidden="true" className="size-4" /> Skip to my answer
                     </button>
                   )}
@@ -725,6 +780,7 @@ function VivaSnippet({ snippet }: { snippet: VivaQuestion["snippet"] }) {
   return (
     <div className="dark mx-auto mt-4 max-w-2xl text-left text-foreground" data-testid="viva-snippet">
       <CodeView snippet={{ ...snippet, kind: "file", reason: "" }} bodyRef={body} bodyClassName="relative max-h-[min(15rem,32vh)] overflow-y-auto" />
+      <p className="mt-1.5 text-xs text-night-muted">Public repository excerpt · {vivaAuthorshipLabel(snippet.authorship)}</p>
     </div>
   );
 }

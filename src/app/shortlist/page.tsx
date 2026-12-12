@@ -9,11 +9,14 @@ import { parseUsernames } from "@/lib/shortlist";
 export const metadata: Metadata = { title: "Shortlist", robots: { index: false } };
 
 export default async function ShortlistPage({ searchParams }: { searchParams: Promise<{ u?: string | string[]; role?: string | string[] }> }) {
-  const user = await requireSessionUser();
   const { u, role } = await searchParams;
   // Only valid usernames from the URL are pre-filled (and auto-run).
   const initial = typeof u === "string" ? parseUsernames(u).usernames.join(", ") : "";
   const initialRole = typeof role === "string" && isRoleId(role) ? role : "general";
+  const query = new URLSearchParams();
+  if (initial) query.set("u", initial);
+  if (initialRole !== "general") query.set("role", initialRole);
+  const user = await requireSessionUser(query.size ? `/shortlist?${query}` : "/shortlist");
 
   return (
     <>

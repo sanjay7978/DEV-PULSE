@@ -14,6 +14,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { CountUp } from "@/components/ui/count-up";
 import demoReport from "@/demo/demo-report";
+import { authDestinationLabel, authLoginHref, authReturnPath } from "@/lib/auth-return";
 import { getSessionUser } from "@/lib/auth";
 import { buildConstellation } from "@/lib/constellation";
 import { devCard } from "@/lib/dev-card";
@@ -69,7 +70,7 @@ const STEPS: TimelineStep[] = [
     hash: "score",
     title: "Score it deterministically",
     body: "The engine weights original work over forks and tutorial clones, and records the evidence behind every point. Same input, same score.",
-    detail: "✓ 5 categories · evidence for every point",
+    detail: "✓ 6 categories · evidence for every point",
   },
   {
     hash: "explain",
@@ -92,10 +93,12 @@ const GUARANTEES = [
   ["The AI can't invent skills", "Insights are checked against detected technologies before you see them."],
 ];
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string | string[] }> }) {
+export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string | string[]; signIn?: string | string[] }> }) {
   const user = await getSessionUser();
   const signedIn = Boolean(user);
-  const { error } = await searchParams;
+  const { error, signIn } = await searchParams;
+  const returnPath = authReturnPath(typeof signIn === "string" ? signIn : undefined);
+  const destination = returnPath ? authDestinationLabel(returnPath) : undefined;
   const errorMessage = typeof error === "string" ? AUTH_ERROR_MESSAGES[error] : undefined;
 
   return (
@@ -105,6 +108,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         <div aria-hidden="true" className="pointer-events-none absolute right-[-10%] top-0 h-[36rem] w-[46rem] bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--star-1)_10%,transparent),transparent)]" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 sm:pb-20 sm:pt-20 lg:grid-cols-[1fr_26rem] lg:gap-16">
           <div>
+            {!signedIn && returnPath && destination && (
+              <Alert className="mb-6 max-w-xl" role="status" variant="info">
+                <p>Sign in to open {destination}.</p>
+                <Link href={authLoginHref(returnPath)} className="font-medium text-primary underline">Continue with Google</Link>
+              </Alert>
+            )}
             {errorMessage && (
               <Alert className="mb-8 max-w-xl">
                 <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -124,6 +133,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
               <a href="#sample" className="inline-flex items-center gap-1.5 font-medium text-foreground hover:text-primary">
                 See a sample report <ArrowDown aria-hidden="true" className="size-4" />
               </a>
+              <Link href="/trust#viva-preview" className="font-medium text-muted-foreground hover:text-primary">Preview a code viva</Link>
               {signedIn ? (
                 <Link href="/dashboard" className="text-muted-foreground hover:text-foreground">
                   Open your dashboard

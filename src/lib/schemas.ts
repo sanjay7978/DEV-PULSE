@@ -120,6 +120,14 @@ export const analysisResultSchema = z.object({
     publicRepos: z.number(),
   }),
   score: z.number().min(0).max(100),
+  /** Absent on reports analyzed before evidence coverage was tracked. */
+  evidenceCoverage: z.object({
+    eligibleRepositories: z.number().int().nonnegative(),
+    inspectedRepositories: z.number().int().nonnegative(),
+    sourceSampledRepositories: z.number().int().nonnegative(),
+    unverifiedDependencies: z.number().int().nonnegative(),
+    calendarAvailable: z.boolean(),
+  }).optional(),
   scoring: z.object({
     version: z.string(),
     categories: z.array(categoryScoreSchema),
@@ -266,7 +274,9 @@ export const mockFeedbackResponseSchema = z.object({
 // ---------------------------------------------------------------- AI viva: questions about the candidate's own code
 
 export const VIVA_MAX_QUESTIONS = 5;
-export const vivaRequestSchema = z.object({ username: githubUsernameSchema }).strict();
+export const vivaCodeModeSchema = z.enum(["public", "commit"]);
+export type VivaCodeMode = z.infer<typeof vivaCodeModeSchema>;
+export const vivaRequestSchema = z.object({ username: githubUsernameSchema, codeMode: vivaCodeModeSchema.default("public") }).strict();
 
 export const vivaSnippetSchema = z.object({
   path: z.string(),
@@ -279,6 +289,11 @@ export const vivaSnippetSchema = z.object({
   /** Permalink to these lines at the commit. */
   url: z.string().url(),
   commit: z.string(),
+  authorship: z.object({
+    profileLines: z.number().int().min(0),
+    attributedLines: z.number().int().min(0),
+    codeLines: z.number().int().min(1).max(24),
+  }).optional(),
 });
 
 export const vivaQuestionSchema = z.object({
@@ -287,9 +302,11 @@ export const vivaQuestionSchema = z.object({
   outline: z.array(z.string()).max(4),
   source: z.enum(["ai", "template"]),
   snippet: vivaSnippetSchema,
+  answerContext: z.object({ technologies: z.array(z.string()), repoTechnologies: z.array(z.string()) }).optional(),
 });
 
 export const vivaQuestionsResponseSchema = z.object({
+  id: z.string().uuid(),
   username: z.string(),
   analyzedAt: z.string(),
   source: insightsSourceSchema,
@@ -297,12 +314,15 @@ export const vivaQuestionsResponseSchema = z.object({
   /** Why there are no questions (no readable source files, say); null otherwise. */
   reason: z.string().nullable(),
   generatedAt: z.string(),
+  partial: z.boolean(),
 });
 
-export const vivaFeedbackRequestSchema = mockFeedbackRequestSchema;
+export const vivaFeedbackRequestSchema = mockFeedbackRequestSchema.extend({ setId: z.string().uuid() });
 export const vivaAnswerFeedbackSchema = mockAnswerFeedbackSchema.extend({
   /** One sentence on whether the answer matches what the code does; null when skipped. */
   accuracy: z.string().nullable(),
+  /** Code correctness is scored separately from delivery, or unavailable without checked feedback. */
+  correctness: z.number().int().min(0).max(5).nullable(),
   /** Identifiers and technologies from the snippet the answer named, and the share of the code it covered (0-1). */
   grounding: z.object({ named: z.array(z.string()), share: z.number().min(0).max(1) }),
 });

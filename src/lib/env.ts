@@ -22,6 +22,7 @@ const authSchema = z.object({
 
 const githubSchema = z.object({
   GITHUB_TOKEN: optionalString,
+  HOMEPAGE_PROBES: z.enum(["enabled", "disabled"]).default("disabled"),
 });
 
 // Free chat models that exist as of 2026-10 and support JSON mode and streaming. Not "openrouter/free": the chat eval
@@ -43,9 +44,13 @@ const rateLimitSchema = z.object({
   AI_DAILY_CALL_LIMIT: positiveInt(200),
   // Fresh analyses a signed-out visitor may start per day (cache hits are free).
   ANON_ANALYSES_PER_DAY: positiveInt(1),
-  // Hashes visitor IPs before they become rate-limit keys; without it a built-in constant is used.
+  // Secret HMAC key for all IP-derived quota buckets.
   ANON_HASH_SALT: optionalString,
-});
+  GOOGLE_CLIENT_SECRET: optionalString,
+}).transform(({ GOOGLE_CLIENT_SECRET, ANON_HASH_SALT, ...limits }) => ({
+  ...limits,
+  ANON_HASH_SALT: ANON_HASH_SALT ?? GOOGLE_CLIENT_SECRET,
+}));
 
 const cacheSchema = z.object({
   ANALYSIS_CACHE_TTL_HOURS: positiveInt(24),
