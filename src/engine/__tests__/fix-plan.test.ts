@@ -126,11 +126,13 @@ describe("fixPlan", () => {
     const repos = Array.from({ length: 100 }, (_, index) => (index < 24 ? bareRepo(`repo-${index}`) : bareRepo(`repo-${index}`, { files: null, rootEntries: null })));
     const big = profile(repos, { contributions: weeklyContributions(40) });
     // CPU time of this test process, not wall time: other test files running
-    // in parallel would otherwise push a fast run over the budget.
+    // in parallel would otherwise push a fast run over the budget. The budget
+    // catches order-of-magnitude regressions (the analyze route has 60 s), so
+    // it leaves room for slow shared CI runners (1.57 s was seen on GitHub).
     const start = process.cpuUsage();
     fixPlan(big, NOW);
     const used = process.cpuUsage(start);
-    expect((used.user + used.system) / 1_000).toBeLessThan(1_500);
+    expect((used.user + used.system) / 1_000).toBeLessThan(3_000);
   });
 });
 
