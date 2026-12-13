@@ -105,7 +105,7 @@ export function Hero({
 
             <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border pt-5">
               <span className="text-xs text-subtle-foreground">
-                Analyzed <time dateTime={result.meta.analyzedAt}>{analyzedAt.toLocaleDateString("en-US", { dateStyle: "medium" })}</time>
+                Analyzed <time dateTime={result.meta.analyzedAt}>{analyzedAt.toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" })}</time>
                 {result.meta.cached && " (cached)"}, scoring v{result.scoring.version}
               </span>
               <span className="flex flex-wrap items-center gap-2 sm:ml-auto" data-print-hide>

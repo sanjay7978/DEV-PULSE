@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { getStoredReport } from "@/lib/analysis-cache";
 import { originStory } from "@/lib/origin-story";
 import { githubUsernameSchema } from "@/lib/schemas";
+import { decodeParam } from "@/lib/route-param";
 
 export const runtime = "nodejs";
 export const alt = "A DevPulse origin story: a developer's journey as a timeline, from public GitHub code";
@@ -25,7 +26,7 @@ const KIND_HEX: Record<string, string> = {
 };
 
 export default async function OpenGraphImage({ params }: { params: Promise<{ username: string }> }) {
-  const parsed = githubUsernameSchema.safeParse(decodeURIComponent((await params).username));
+  const parsed = githubUsernameSchema.safeParse(decodeParam((await params).username));
   const report = parsed.success ? await getStoredReport(parsed.data) : null;
   if (!report) {
     return new ImageResponse(

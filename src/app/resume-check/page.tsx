@@ -8,7 +8,7 @@ import { githubUsernameSchema } from "@/lib/schemas";
 export const metadata: Metadata = { title: "Resume check", robots: { index: false } };
 
 export default async function ResumeCheckPage({ searchParams }: { searchParams: Promise<{ u?: string | string[] }> }) {
-  const user = await requireSessionUser();
+  const user = await requireSessionUser("/resume-check");
   const { u } = await searchParams;
   const parsed = typeof u === "string" ? githubUsernameSchema.safeParse(u) : null;
 

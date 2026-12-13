@@ -20,7 +20,10 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"], channel: process.env.E2E_CHROMIUM_CHANNEL } },
+    ...(process.env.E2E_WEBKIT === "1" ? [{ name: "webkit", use: { ...devices["Desktop Safari"] } }] : []),
+  ],
   webServer: {
     command: `npm run start -- -p ${E2E_PORT}`,
     url: `http://localhost:${E2E_PORT}`,

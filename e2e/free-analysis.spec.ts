@@ -25,7 +25,7 @@ test("a visitor can start one analysis, then is asked to sign in", async ({ page
   await failed.getByRole("button", { name: "Try again" }).click();
   const limited = page.getByTestId("free-analysis-limit");
   await expect(limited).toContainText("Today's free analysis is used");
-  await expect(limited.getByRole("link", { name: /Sign in/ })).toHaveAttribute("href", "/api/auth/login");
+  await expect(limited.getByRole("link", { name: /Sign in/ })).toHaveAttribute("href", `/api/auth/login?next=${encodeURIComponent(`/dashboard?u=${UNCACHED_USER}`)}`);
 });
 
 test("over the limit the API says so, and a stored report still opens", async ({ request, baseURL }) => {
@@ -44,3 +44,26 @@ test("the landing search starts the free analysis for a profile without a report
   await expect(page).toHaveURL(new RegExp(`/report/${UNCACHED_USER}$`));
   await expect(page.getByTestId("free-analysis-limit")).toBeVisible();
 });
+
+for (const [code, message] of [
+  ["GITHUB_USER_NOT_FOUND", "No GitHub account exists with that username"],
+  ["GITHUB_ORGANIZATION", "That's an organization account"],
+]) {
+  test(`a visitor can recover after ${code}`, async ({ page }) => {
+    await page.route("**/api/analyze", (route) => route.fulfill({
+      status: 422,
+      json: { error: { code, message } },
+    }));
+    await page.goto("/");
+    const form = page.getByRole("search", { name: "Analyze a GitHub profile" });
+    await form.getByLabel("GitHub username").fill("bad user");
+    await form.getByRole("button", { name: "Analyze free" }).click();
+    await expect(form.getByRole("alert")).toContainText("Enter a GitHub username");
+    await form.getByLabel("GitHub username").fill("uncached-account");
+    await form.getByRole("button", { name: "Analyze free" }).click();
+    const error = page.getByRole("alert").filter({ hasText: message });
+    await expect(error).toBeVisible();
+    await error.getByRole("link", { name: "Analyze another profile" }).click();
+    await expect(page).toHaveURL("/");
+  });
+}

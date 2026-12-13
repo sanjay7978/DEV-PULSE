@@ -113,7 +113,7 @@ export function strongRepo(name: string, overrides: Partial<RepoInput> = {}): Re
 
 /** Source files that import what `strongRepo` declares. */
 export const STRONG_SOURCES: Record<string, string> = {
-  "src/app/page.tsx": 'import { useState } from "react";\nexport default function Page() { return null; }\n',
+  "src/app/page.tsx": 'import { useState } from "react";\nimport Link from "next/link";\nexport default function Page() { return null; }\n',
   "src/lib/db.ts": 'import { PrismaClient } from "@prisma/client";\nexport const db = new PrismaClient();\n',
   "src/lib/auth.ts": 'import NextAuth from "next-auth";\nexport const auth = NextAuth({});\n',
   "src/lib/payments.ts": 'import Stripe from "stripe";\nexport const stripe = new Stripe("key");\n',
@@ -121,7 +121,7 @@ export const STRONG_SOURCES: Record<string, string> = {
 };
 
 /** A real test file with test cases. */
-export const REAL_TEST = 'import { describe, expect, it } from "vitest";\n\ndescribe("stock", () => {\n  it("reserves items", () => {\n    expect(1).toBe(1);\n  });\n});\n';
+export const REAL_TEST = 'import { describe, expect, it } from "vitest";\nimport { reserve } from "../src/features/stock";\n\ndescribe("stock", () => {\n  it("reserves items", () => {\n    expect(reserve(5, 1)).toBe(4);\n  });\n});\n';
 
 /**
  * `strongRepo` with the proof the engine now asks for: a file tree with a

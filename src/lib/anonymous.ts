@@ -1,17 +1,17 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 
 /**
  * Signed-out visitors get a small number of fresh analyses per day. They are
  * counted twice, under a random cookie id and under a salted hash of the IP,
  * so clearing cookies or switching networks alone doesn't reset the count.
- * Neither key can be turned back into the IP or tied to a person, and both
- * rate-limit rows expire with their one-day window.
+ * The HMAC uses a deployment secret when configured. Both daily buckets
+ * expire after their one-day window.
  */
 
 export const ANON_COOKIE_NAME = "dp_anon";
 export const ANON_COOKIE_MAX_AGE_S = 365 * 24 * 60 * 60;
 const ANON_ID = /^[A-Za-z0-9_-]{22}$/;
-/** Used when ANON_HASH_SALT isn't set; a salt only makes the hash harder to brute-force across all IPv4 addresses. */
+/** Deterministic fallback for local setups. Deployed instances should configure ANON_HASH_SALT. */
 const DEFAULT_SALT = "devpulse-anonymous-visitor-v1";
 
 /** The visitor's id from the cookie, or a new random one (`fresh`) to set on the response. */
@@ -22,9 +22,15 @@ export function anonymousId(cookieValue: string | undefined): { id: string; fres
 
 const digest = (value: string) => createHash("sha256").update(value).digest("base64url").slice(0, 32);
 
+/** Namespace-separate HMAC identifiers so daily and hourly buckets cannot be joined by ID. */
+export function ipLimitKey(namespace: "analyze:ip" | "analyze:anon:ip", ip: string, salt = DEFAULT_SALT): string {
+  const hash = createHmac("sha256", salt).update(`${namespace}:${ip}`).digest("base64url");
+  return `${namespace}:${hash}`;
+}
+
 /** Rate-limit keys for one visitor. The IP only ever appears hashed. */
 export function anonymousLimitKeys(ip: string, id: string, salt: string = DEFAULT_SALT): { ip: string; id: string } {
-  return { ip: `analyze:anon:ip:${digest(`${salt}:${ip}`)}`, id: `analyze:anon:id:${digest(id)}` };
+  return { ip: ipLimitKey("analyze:anon:ip", ip, salt), id: `analyze:anon:id:${digest(id)}` };
 }
 
 export function anonymousCookieHeader(id: string, secure: boolean): string {

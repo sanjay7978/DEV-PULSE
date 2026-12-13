@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANON_COOKIE_NAME, anonymousCookieHeader, anonymousId, anonymousLimitKeys } from "@/lib/anonymous";
+import { ANON_COOKIE_NAME, anonymousCookieHeader, anonymousId, anonymousLimitKeys, ipLimitKey } from "@/lib/anonymous";
 
 describe("anonymous visitors", () => {
   it("keeps a valid cookie id and replaces anything else with a fresh random one", () => {
@@ -16,9 +16,12 @@ describe("anonymous visitors", () => {
   it("never puts the raw IP in a rate-limit key", () => {
     const ip = "203.0.113.42";
     const keys = anonymousLimitKeys(ip, "AbCdEfGhIjKlMnOpQrStUv");
-    expect(keys.ip).toMatch(/^analyze:anon:ip:[A-Za-z0-9_-]{32}$/);
+    expect(keys.ip).toMatch(/^analyze:anon:ip:[A-Za-z0-9_-]{43}$/);
     expect(keys.id).toMatch(/^analyze:anon:id:[A-Za-z0-9_-]{32}$/);
     expect(JSON.stringify(keys)).not.toContain(ip);
+    const hourlyKey = ipLimitKey("analyze:ip", ip);
+    expect(hourlyKey).toMatch(/^analyze:ip:[A-Za-z0-9_-]{43}$/);
+    expect(hourlyKey.split(":").at(-1)).not.toBe(keys.ip.split(":").at(-1));
     expect(JSON.stringify(keys)).not.toContain("AbCdEfGhIjKlMnOpQrStUv");
   });
 

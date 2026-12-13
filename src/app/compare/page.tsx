@@ -13,8 +13,12 @@ function param(value: string | string[] | undefined): string {
 }
 
 export default async function ComparePage({ searchParams }: { searchParams: Promise<{ a?: string | string[]; b?: string | string[]; mode?: string | string[] }> }) {
-  const user = await requireSessionUser();
   const { a, b, mode } = await searchParams;
+  const query = new URLSearchParams();
+  if (param(a)) query.set("a", param(a));
+  if (param(b)) query.set("b", param(b));
+  if (mode === "battle") query.set("mode", "battle");
+  const user = await requireSessionUser(query.size ? `/compare?${query}` : "/compare");
 
   return (
     <>

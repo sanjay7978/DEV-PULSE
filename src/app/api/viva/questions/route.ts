@@ -34,7 +34,7 @@ export const POST = withRequestLogging("viva-questions", async (request, log) =>
     const report = await getStoredReport(input.username);
     if (!report) throw new AppError("Analyze this profile first.", 404, "REPORT_NOT_FOUND");
 
-    const { response, cached } = await resolveViva(report, log, { userId: user.userId });
+    const { response, cached } = await resolveViva(report, log, { userId: user.userId, codeMode: input.codeMode });
     log.info("viva_questions", { username: input.username, userId: user.userId, cached, questions: response.questions.length, source: response.source });
     return Response.json(response, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

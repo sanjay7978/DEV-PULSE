@@ -9,6 +9,7 @@ import { getStoredReport } from "@/lib/analysis-cache";
 import { getSessionUser } from "@/lib/auth";
 import { lineFor, roastImagePath, roastPath } from "@/lib/roast";
 import { githubUsernameSchema } from "@/lib/schemas";
+import { decodeParam } from "@/lib/route-param";
 
 type Params = Promise<{ username: string }>;
 type Search = Promise<{ mode?: string | string[]; n?: string | string[] }>;
@@ -16,7 +17,7 @@ type Search = Promise<{ mode?: string | string[]; n?: string | string[] }>;
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
 const loadReport = cache(async (raw: string) => {
-  const parsed = githubUsernameSchema.safeParse(decodeURIComponent(raw));
+  const parsed = githubUsernameSchema.safeParse(decodeParam(raw));
   if (!parsed.success) return { username: null, report: null };
   return { username: parsed.data, report: await getStoredReport(parsed.data) };
 });
@@ -53,8 +54,11 @@ export default async function RoastPage({ params, searchParams }: { params: Para
   return (
     <AppShell user={user}>
       <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:py-14">
-        <p className="text-sm text-subtle-foreground">
-          Roast or toast · {n} of {total}
+        <h1 className="font-display text-3xl tracking-tight">
+          @{report.profile.username}&apos;s {mode}
+        </h1>
+        <p className="mt-1 text-sm text-subtle-foreground">
+          {n} of {total}
         </p>
         <QuoteCard line={line} username={report.profile.username} className="mt-3">
           {line.repos.length > 0 && (

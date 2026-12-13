@@ -86,7 +86,7 @@ export function classifyRepo(facts: RepoFacts, login: string, authorshipReliable
   const base = { name: repo.name, url: repo.url };
 
   if (repo.isFork) return { ...base, classification: "fork", weight: 0, reasons: ["Fork of another repository"] };
-  if (repo.isEmpty || repo.diskUsageKb === 0) {
+  if (repo.isEmpty) {
     return { ...base, classification: "empty", weight: 0, reasons: ["Repository is empty"] };
   }
 

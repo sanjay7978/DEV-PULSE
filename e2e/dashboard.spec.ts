@@ -60,6 +60,7 @@ test.describe.serial("signed-in flows", () => {
   });
 
   test("ask a question about the profile", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     // The tab is in the URL, so a link opens straight to it.
     await page.goto(`/dashboard?u=${CACHED_USER}#chat`);
     await expect(page.getByRole("tab", { name: "Chat" })).toHaveAttribute("aria-selected", "true");
@@ -77,6 +78,10 @@ test.describe.serial("signed-in flows", () => {
     await chat.getByLabel("Ask a question about this profile").fill("What databases do they use?");
     await chat.getByLabel("Ask a question about this profile").press("Enter");
     await expect(chat.getByTestId("chat-answer")).toHaveCount(2);
+
+    await chat.getByLabel("Ask a question about this profile").fill("zyzzyvafixturequorum");
+    await chat.getByLabel("Ask a question about this profile").press("Enter");
+    await expect(chat.getByTestId("chat-answer").nth(2)).toContainText("I couldn't find evidence");
 
     await chat.getByRole("button", { name: "Clear chat" }).click();
     await expect(chat.getByTestId("chat-answer")).toHaveCount(0);

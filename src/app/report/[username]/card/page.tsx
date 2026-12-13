@@ -11,11 +11,12 @@ import { getSessionUser } from "@/lib/auth";
 import { buildConstellation } from "@/lib/constellation";
 import { devCard, LEGENDARY_PRACTICE_REPOS } from "@/lib/dev-card";
 import { githubUsernameSchema } from "@/lib/schemas";
+import { decodeParam } from "@/lib/route-param";
 
 type Params = Promise<{ username: string }>;
 
 const loadReport = cache(async (raw: string) => {
-  const parsed = githubUsernameSchema.safeParse(decodeURIComponent(raw));
+  const parsed = githubUsernameSchema.safeParse(decodeParam(raw));
   if (!parsed.success) return { username: null, report: null };
   return { username: parsed.data, report: await getStoredReport(parsed.data) };
 });

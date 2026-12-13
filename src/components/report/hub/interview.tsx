@@ -19,7 +19,7 @@ export function InterviewTab({
   available: boolean;
   viewerSignedIn: boolean;
 }) {
-  if (!available) return <SignInPrompt tool="interview" signedIn={viewerSignedIn} />;
+  if (!available) return <SignInPrompt tool="interview" username={username} signedIn={viewerSignedIn} />;
   return (
     <div className="space-y-6">
       <VivaCard username={username} report={report} />

@@ -18,6 +18,8 @@ export function ScorePanel({ result, initialRole = "general", syncUrl = true }: 
   const [role, setRole] = useState<RoleId>(initialRole);
   const roleScore = scoreForRole({ categories: result.scoring.categories, skillCoverage: result.skillCoverage }, role);
   const preset = ROLE_PRESETS[role];
+  const coverage = result.evidenceCoverage;
+  const analyzedDate = result.meta.analyzedAt.slice(0, 10);
 
   function select(next: string) {
     if (!isRoleId(next)) return;
@@ -38,6 +40,17 @@ export function ScorePanel({ result, initialRole = "general", syncUrl = true }: 
 
       <ScoreGauge score={roleScore.score} />
       <p className="text-center text-sm font-medium">{scoreBand(roleScore.score)}</p>
+      <div className="max-w-xs space-y-1 text-center text-xs text-muted-foreground">
+        <p>Scoring {result.meta.scoringVersion} · <time dateTime={result.meta.analyzedAt}>{analyzedDate}</time></p>
+        {coverage && (
+          <>
+            <p>{coverage.inspectedRepositories} of {coverage.eligibleRepositories} eligible repositories inspected · {coverage.sourceSampledRepositories} with source samples</p>
+            {coverage.unverifiedDependencies > 0 && <p>{coverage.unverifiedDependencies} dependency claims had too little source evidence to earn points.</p>}
+            {!coverage.calendarAvailable && <p>Activity estimated from repository pushes.</p>}
+          </>
+        )}
+        <p>Limited samples and private work reduce what this score can tell you.</p>
+      </div>
 
       {role === "general" ? (
         <p className="max-w-[16rem] text-center text-xs text-muted-foreground">Deterministic score from public GitHub data. No AI is involved in the number.</p>

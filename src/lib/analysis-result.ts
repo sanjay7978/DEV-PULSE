@@ -41,6 +41,7 @@ export function assembleResult({
       publicRepos: profile.publicRepoCount,
     },
     score: engine.score,
+    evidenceCoverage: engine.evidenceCoverage,
     scoring: { version: engine.version, categories: engine.categories },
     technologies: engine.technologies.map((technology) => ({
       name: technology.name,

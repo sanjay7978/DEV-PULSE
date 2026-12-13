@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 import { CACHED_USER, UNCACHED_USER } from "./config";
 
@@ -39,6 +40,27 @@ test("the report's card button shows the card with its rarity and a download", a
   await expect(reveal).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+for (const width of [375, 1440]) {
+  test(`the card Download control saves a PNG at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/report/${CACHED_USER}#showcase`);
+    await page.getByTestId("card-button").click();
+    const reveal = page.getByRole("dialog", { name: `Developer card for @${CACHED_USER}` });
+    await expect(reveal.getByRole("link", { name: "Open image" })).toHaveAttribute("href", `/api/card/${CACHED_USER}`);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      reveal.getByTestId("card-download").click(),
+    ]);
+    expect(download.suggestedFilename()).toBe(`devpulse-card-${CACHED_USER}.png`);
+    const pngPath = testInfo.outputPath("developer-card.png");
+    await download.saveAs(pngPath);
+    const png = await readFile(pngPath);
+    expect(png.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+    expect(png.readUInt32BE(16)).toBe(1080);
+    expect(png.readUInt32BE(20)).toBe(1512);
+  });
+}
 
 test("the card image is a PNG, and only for stored reports", async ({ request }) => {
   const card = await request.get(`/api/card/${CACHED_USER}`);

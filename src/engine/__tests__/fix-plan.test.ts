@@ -126,11 +126,13 @@ describe("fixPlan", () => {
     const repos = Array.from({ length: 100 }, (_, index) => (index < 24 ? bareRepo(`repo-${index}`) : bareRepo(`repo-${index}`, { files: null, rootEntries: null })));
     const big = profile(repos, { contributions: weeklyContributions(40) });
     // CPU time of this test process, not wall time: other test files running
-    // in parallel would otherwise push a fast run over the budget.
+    // in parallel would otherwise push a fast run over the budget. The budget
+    // catches order-of-magnitude regressions (the analyze route has 60 s), so
+    // it leaves room for slow shared CI runners (1.57 s was seen on GitHub).
     const start = process.cpuUsage();
     fixPlan(big, NOW);
     const used = process.cpuUsage(start);
-    expect((used.user + used.system) / 1_000).toBeLessThan(1_500);
+    expect((used.user + used.system) / 1_000).toBeLessThan(3_000);
   });
 });
 
@@ -166,7 +168,7 @@ describe("applyFix", () => {
 
   it("only suggests a live demo for apps with a frontend", () => {
     expect(applyFix("demo", bareRepo("api"))).toBeNull();
-    expect(applyFix("demo", bareRepo("site", { files: { packageJson: packageJson(["react"]) } }))).not.toBeNull();
+    expect(applyFix("demo", bareRepo("site", { files: { packageJson: packageJson(["react"]) }, samples: { "src/main.ts": 'import React from "react";' } }))).not.toBeNull();
   });
 
   it("appends to a real README instead of replacing it", () => {
@@ -181,7 +183,10 @@ describe("applyFix", () => {
     const base = bareRepo("shop", {
       files: { packageJson: packageJson(["react"], ["vitest"]) },
       tree: [...sources, { path: "tests/cart.test.ts", size: 400 }],
-      samples: { "tests/cart.test.ts": 'it("adds", () => expect(1).toBe(1));' },
+      samples: {
+        "src/m0.ts": 'import React from "react";',
+        "tests/cart.test.ts": 'it("adds", () => expect(addToCart(item)).toContain(item));',
+      },
       recentCommits: [{ at: "2026-10-01T00:00:00Z", message: "work", author: "dev", ci: null }],
       homepageUrl: "https://shop.example.com",
       homepageCheck: { ok: false, status: 404, reason: "HTTP 404" },

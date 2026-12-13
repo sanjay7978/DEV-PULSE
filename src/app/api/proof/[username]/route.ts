@@ -5,6 +5,7 @@ import { withRequestLogging } from "@/lib/logger";
 import { allowedClaim, claimKey, parseClaim } from "@/lib/proof";
 import { githubUsernameSchema } from "@/lib/schemas";
 import { proofResponse, resolveProof } from "@/services/proof";
+import { decodeParam } from "@/lib/route-param";
 
 export const runtime = "nodejs";
 
@@ -20,7 +21,7 @@ const querySchema = z.object({
  */
 export const GET = withRequestLogging<{ params: Promise<{ username: string }> }>("proof", async (request, log, { params }) => {
   try {
-    const username = githubUsernameSchema.parse(decodeURIComponent((await params).username));
+    const username = githubUsernameSchema.parse(decodeParam((await params).username));
     const url = new URL(request.url);
     const query = querySchema.parse({ repo: url.searchParams.get("repo"), claim: url.searchParams.get("claim") });
     const claim = parseClaim(query.claim);

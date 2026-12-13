@@ -3,6 +3,7 @@ import { scoreBand } from "@/components/report/score-gauge";
 import { getStoredReport } from "@/lib/analysis-cache";
 import { buildConstellation } from "@/lib/constellation";
 import { githubUsernameSchema } from "@/lib/schemas";
+import { decodeParam } from "@/lib/route-param";
 
 export const runtime = "nodejs";
 export const alt = "DevPulse AI developer report";
@@ -21,7 +22,7 @@ const STAR_OTHER = "#aab0b8";
 const SKY_WIDTH = 480;
 
 export default async function OpenGraphImage({ params }: { params: Promise<{ username: string }> }) {
-  const raw = decodeURIComponent((await params).username);
+  const raw = decodeParam((await params).username);
   const parsed = githubUsernameSchema.safeParse(raw);
   const report = parsed.success ? await getStoredReport(parsed.data) : null;
 

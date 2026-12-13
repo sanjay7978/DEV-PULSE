@@ -10,6 +10,7 @@ import { isSameOrigin } from "@/lib/request";
 import { githubUsernameSchema, proofExplainRequestSchema, proofExplainResponseSchema } from "@/lib/schemas";
 import { explainProof } from "@/services/ai/proof-explain";
 import { resolveProof } from "@/services/proof";
+import { decodeParam } from "@/lib/route-param";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -28,7 +29,7 @@ export const POST = withRequestLogging<{ params: Promise<{ username: string }> }
     const user = await getSessionUser();
     if (!user) return jsonError("UNAUTHORIZED", "Please sign in", 401);
 
-    const username = githubUsernameSchema.parse(decodeURIComponent((await params).username));
+    const username = githubUsernameSchema.parse(decodeParam((await params).username));
     let body: unknown;
     try {
       body = await request.json();

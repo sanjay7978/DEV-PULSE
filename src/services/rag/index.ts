@@ -1,3 +1,4 @@
+import { AppError } from "@/lib/errors";
 import { Prisma } from "@prisma/client";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
@@ -34,39 +35,57 @@ export async function ensureProfileIndex(
   const username = report.profile.username.toLowerCase();
   const analyzedAt = new Date(report.meta.analyzedAt);
 
-  const existing = await prisma.profileChunk.findFirst({ where: { username }, select: { analyzedAt: true, embeddingModel: true } });
-  const sameReport = existing?.analyzedAt.getTime() === analyzedAt.getTime();
-  // Rebuild when the report changed or the embedding model changed. An index built without
-  // embeddings (no key, or embedding failed) is kept until the report changes, so a failing
-  // embeddings API can't trigger a rebuild on every question.
-  const modelChanged = Boolean(embedder && existing?.embeddingModel && existing.embeddingModel !== embedder.model);
-  if (existing && sameReport && !modelChanged) {
-    const [chunks, readmeChunks] = await Promise.all([
-      prisma.profileChunk.count({ where: { username } }),
-      prisma.profileChunk.count({ where: { username, kind: "readme" } }),
-    ]);
-    return { rebuilt: false, chunks, readmeChunks, embedded: existing.embeddingModel !== null };
-  }
-
-  let readmes = new Map<string, string>();
-  try {
-    readmes = await loadReadmes(report.profile.username, readmeRepos(report));
-  } catch (error) {
-    // The facts alone still answer most questions; don't fail the chat over READMEs.
-    logger.warn("profile_index_readmes_failed", { username, error });
-  }
-  const chunks = buildChunks(report, readmes);
-
-  let vectors: number[][] | null = null;
-  if (embedder) {
-    try {
-      vectors = await embedder.embed(chunks.map(chunkSearchText), "RETRIEVAL_DOCUMENT");
-    } catch (error) {
-      logger.warn("profile_index_embeddings_failed", { username, error });
+  const readExisting = async (db: Pick<Prisma.TransactionClient, "profileChunk">): Promise<IndexStatus | null> => {
+    const existing = await db.profileChunk.findFirst({ where: { username }, select: { analyzedAt: true, embeddingModel: true } });
+    if (existing && existing.analyzedAt > analyzedAt) {
+      throw new AppError("This report changed. Reopen it and try again.", 409, "REPORT_CHANGED");
     }
-  }
+    const sameReport = existing?.analyzedAt.getTime() === analyzedAt.getTime();
+    // Rebuild when the report changed or the embedding model changed. An index built without
+    // embeddings (no key, or embedding failed) is kept until the report changes, so a failing
+    // embeddings API can't trigger a rebuild on every question.
+    const modelChanged = Boolean(embedder && existing?.embeddingModel && existing.embeddingModel !== embedder.model);
+    if (existing && sameReport && !modelChanged) {
+      const [chunks, readmeChunks] = await Promise.all([
+        db.profileChunk.count({ where: { username } }),
+        db.profileChunk.count({ where: { username, kind: "readme" } }),
+      ]);
+      return { rebuilt: false, chunks, readmeChunks, embedded: existing.embeddingModel !== null };
+    }
+    return null;
+  };
 
-  await prisma.$transaction(async (tx) => {
+  const cached = await readExisting(prisma);
+  if (cached) return cached;
+
+  return prisma.$transaction(async (tx) => {
+    const [lock] = await tx.$queryRaw<Array<{ acquired: boolean }>>`
+      SELECT pg_try_advisory_xact_lock(hashtextextended(${`profile-index:${username}`}, 0)) AS acquired
+    `;
+    if (!lock?.acquired) {
+      throw new AppError("This profile is already being indexed. Try again in a few seconds.", 503, "SERVICE_UNAVAILABLE", 3);
+    }
+    const builtWhileWaiting = await readExisting(tx);
+    if (builtWhileWaiting) return builtWhileWaiting;
+
+    let readmes = new Map<string, string>();
+    try {
+      readmes = await loadReadmes(report.profile.username, readmeRepos(report), { signal: AbortSignal.timeout(12_000) });
+    } catch (error) {
+      // The facts alone still answer most questions; don't fail the chat over READMEs.
+      logger.warn("profile_index_readmes_failed", { username, error });
+    }
+    const chunks = buildChunks(report, readmes);
+
+    let vectors: number[][] | null = null;
+    if (embedder) {
+      try {
+        vectors = await embedder.embed(chunks.map(chunkSearchText), "RETRIEVAL_DOCUMENT", AbortSignal.timeout(10_000));
+      } catch (error) {
+        logger.warn("profile_index_embeddings_failed", { username, error });
+      }
+    }
+
     await tx.profileChunk.deleteMany({ where: { username } });
     await tx.profileChunk.createMany({
       data: chunks.map((chunk, index) => ({
@@ -88,9 +107,8 @@ export async function ensureProfileIndex(
         FROM (VALUES ${Prisma.join(rows)}) AS v("chunkId", embedding)
         WHERE c."username" = ${username} AND c."chunkId" = v."chunkId"`;
     }
-  });
-
-  return { rebuilt: true, chunks: chunks.length, readmeChunks: chunks.filter((chunk) => chunk.kind === "readme").length, embedded: vectors !== null };
+    return { rebuilt: true, chunks: chunks.length, readmeChunks: chunks.filter((chunk) => chunk.kind === "readme").length, embedded: vectors !== null };
+  }, { timeout: 35_000 });
 }
 
 export interface RetrievalResult {
@@ -142,10 +160,9 @@ export async function retrieve(
   }
 
   const [fullText, vector] = await Promise.all([fullTextCandidates(user, question), queryVector ? vectorCandidates(user, queryVector) : Promise.resolve([])]);
-  let ids = reciprocalRankFusion([vector, fullText]).slice(0, limit).map((item) => item.id);
-
-  // Nothing matched (e.g. no embeddings and no shared words): fall back to the profile summary and top repos.
-  if (ids.length === 0) ids = Array.from({ length: Math.min(limit, 4) }, (_, index) => index + 1);
+  const ids = reciprocalRankFusion([vector, fullText]).slice(0, limit).map((item) => item.id);
+  const candidates = { fullText: fullText.length, vector: vector.length };
+  if (ids.length === 0) return { chunks: [], usedVectors: queryVector !== null, candidates };
 
   const rows = await prisma.profileChunk.findMany({ where: { username: user, chunkId: { in: ids } } });
   const byId = new Map(rows.map((row) => [row.chunkId, row]));
@@ -154,5 +171,5 @@ export async function retrieve(
     return row ? [{ chunkId: row.chunkId, kind: row.kind === "readme" ? ("readme" as const) : ("fact" as const), repo: row.repo, heading: row.heading, text: row.text }] : [];
   });
 
-  return { chunks, usedVectors: queryVector !== null, candidates: { fullText: fullText.length, vector: vector.length } };
+  return { chunks, usedVectors: queryVector !== null, candidates };
 }

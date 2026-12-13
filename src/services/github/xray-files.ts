@@ -65,7 +65,7 @@ export function flattenTree(entries: Entry[] | null | undefined, prefix = "", ou
  * commit node_modules). If GitHub balks at the folders, they're read
  * one level deep instead.
  */
-export async function fetchXrayFiles(owner: string, repo: string): Promise<XrayInput | null> {
+export async function fetchXrayFiles(owner: string, repo: string, signal?: AbortSignal): Promise<XrayInput | null> {
   const { data } = await githubGraphQL<Response>(
     `query Xray($owner: String!, $name: String!) {
       repository(owner: $owner, name: $name) {
@@ -78,6 +78,7 @@ export async function fetchXrayFiles(owner: string, repo: string): Promise<XrayI
     }`,
     { owner, name: repo },
     15_000,
+    { signal },
   );
   const repository = data.repository;
   const commit = repository?.defaultBranchRef?.target?.oid;
@@ -104,6 +105,7 @@ export async function fetchXrayFiles(owner: string, repo: string): Promise<XrayI
       `query XrayFolders($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${fields.join("\n")} } }`,
       { owner, name: repo },
       20_000,
+      { signal },
     );
     return nested.repository ?? {};
   };
@@ -111,7 +113,8 @@ export async function fetchXrayFiles(owner: string, repo: string): Promise<XrayI
   if (folders.length > 0) {
     try {
       nested = await readFolders(2);
-    } catch {
+    } catch (error) {
+      if (signal?.aborted) throw error;
       nested = await readFolders(0);
     }
   }

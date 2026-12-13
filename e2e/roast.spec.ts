@@ -53,13 +53,15 @@ test("the share page shows one line and clamps bad links; unknown users go to th
   await page.goto(`/report/${CACHED_USER}/roast?mode=toast&n=1`);
   const quote = page.getByTestId("roast-quote");
   await expect(quote).toHaveAttribute("data-mode", "toast");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`@${CACHED_USER}'s toast`);
   await expect(page.getByTestId("roast-receipt")).not.toBeEmpty();
   const image = page.locator('meta[property="og:image"]');
   await expect(image).toHaveAttribute("content", new RegExp(`/api/roast/${CACHED_USER}\\?mode=toast&n=1`));
 
   await page.goto(`/report/${CACHED_USER}/roast?mode=nonsense&n=9999`);
   await expect(quote).toHaveAttribute("data-mode", "roast");
-  await expect(page.getByText(/Roast or toast · (\d+) of \1$/)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`@${CACHED_USER}'s roast`);
+  await expect(page.getByText(/^(\d+) of \1$/)).toBeVisible();
 
   await page.getByTestId("roast-page-flip").click();
   await expect(page).toHaveURL(new RegExp(`/report/${CACHED_USER}/roast\\?mode=toast&n=1$`));

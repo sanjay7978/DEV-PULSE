@@ -10,7 +10,12 @@ describe("classifyRepo", () => {
   it("gives forks and empty repos zero weight", () => {
     expect(classify({ isFork: true })).toMatchObject({ classification: "fork", weight: 0 });
     expect(classify({ isEmpty: true })).toMatchObject({ classification: "empty", weight: 0 });
-    expect(classify({ diskUsageKb: 0 })).toMatchObject({ classification: "empty", weight: 0 });
+  });
+
+  it("trusts the empty flag when disk usage is missing or zero", () => {
+    for (const diskUsageKb of [null, 0]) {
+      expect(classify({ diskUsageKb, isEmpty: false })).toMatchObject({ classification: "original", weight: 1 });
+    }
   });
 
   it("discounts tutorial-style names and boilerplate READMEs", () => {

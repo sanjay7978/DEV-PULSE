@@ -30,12 +30,17 @@ export async function getCachedAnalysis(username: string, now = new Date()): Pro
  * (the page shows when the analysis was run).
  */
 export async function getStoredReport(username: string): Promise<AnalysisResult | null> {
-  const row = await prisma.analysis.findUnique({
-    where: { username_scoringVersion: { username: username.toLowerCase(), scoringVersion: SCORING_VERSION } },
+  const rows = await prisma.analysis.findMany({
+    where: { username: username.toLowerCase() },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: { result: true, scoringVersion: true },
   });
-  if (!row) return null;
-  const parsed = analysisResultSchema.safeParse(row.result);
-  return parsed.success ? { ...parsed.data, meta: { ...parsed.data.meta, cached: true } } : null;
+  const current = rows.find((row) => row.scoringVersion === SCORING_VERSION);
+  for (const row of current ? [current, ...rows.filter((row) => row !== current)] : rows) {
+    const parsed = analysisResultSchema.safeParse(row.result);
+    if (parsed.success) return { ...parsed.data, meta: { ...parsed.data.meta, cached: true } };
+  }
+  return null;
 }
 
 export async function storeAnalysis(result: AnalysisResult, now = new Date()): Promise<void> {

@@ -23,9 +23,19 @@ async function readError(response: Response, fallback: string): Promise<string> 
 }
 
 /** Inline the page's colours and fonts, so a downloaded SVG looks the same outside the page. */
-function standaloneSvg(svg: SVGSVGElement): string {
+function standaloneSvg(svg: SVGSVGElement, width: number, height: number): string {
   const styles = getComputedStyle(document.documentElement);
-  return svg.outerHTML.replace(/var\((--[\w-]+)\)/g, (match, name: string) => styles.getPropertyValue(name).trim() || match);
+  const copy = svg.cloneNode(true) as SVGSVGElement;
+  // XMLSerializer emits the SVG namespace from the element itself.
+  copy.removeAttribute("xmlns");
+  copy.setAttribute("width", String(width * 2));
+  copy.setAttribute("height", String(height * 2));
+  for (const node of [copy, ...copy.querySelectorAll("*")]) {
+    for (const attribute of node.attributes) {
+      attribute.value = attribute.value.replace(/var\((--[\w-]+)\)/g, (match, name: string) => styles.getPropertyValue(name).trim() || match);
+    }
+  }
+  return new XMLSerializer().serializeToString(copy);
 }
 
 /**
@@ -43,6 +53,7 @@ export function XrayView({ username, signedIn, syncHash }: { username: string; s
   const [reduced, setReduced] = useState(false);
   const [selected, setSelected] = useState<XrayLayer | null>(null);
   const [descriptions, setDescriptions] = useState<XrayDescriptions | null>(null);
+  const [exportState, setExportState] = useState<"idle" | "saving" | "error">("idle");
   const [describing, setDescribing] = useState<"idle" | "loading" | "unavailable">("idle");
 
   const load = useCallback(
@@ -75,6 +86,7 @@ export function XrayView({ username, signedIn, syncHash }: { username: string; s
     (name: string) => {
       setRepo(name);
       setSelected(null);
+      setExportState("idle");
       setReduced(prefersReducedMotion());
       if (!dialog.current?.open) dialog.current?.showModal();
       if (syncHash) {
@@ -147,22 +159,28 @@ export function XrayView({ username, signedIn, syncHash }: { username: string; s
 
   async function download() {
     if (!svg.current || state.status !== "ready") return;
-    const markup = standaloneSvg(svg.current);
-    const { width, height } = state.data.xray;
-    const image = new Image();
-    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
-    await image.decode().catch(() => undefined);
-    const canvas = document.createElement("canvas");
-    canvas.width = width * 2;
-    canvas.height = height * 2;
-    const context = canvas.getContext("2d");
-    if (!context) return;
-    context.scale(2, 2);
-    context.drawImage(image, 0, 0, width, height);
-    const link = document.createElement("a");
-    link.download = `${state.data.repo}-xray.png`;
-    link.href = canvas.toDataURL("image/png");
-    link.click();
+    setExportState("saving");
+    try {
+      const { width, height } = state.data.xray;
+      const markup = standaloneSvg(svg.current, width, height);
+      const image = new Image();
+      image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = width * 2;
+      canvas.height = height * 2;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Canvas unavailable");
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const link = document.createElement("a");
+      link.download = `${state.data.repo}-xray.png`;
+      link.href = canvas.toDataURL("image/png");
+      if (link.href === "data:,") throw new Error("Canvas export failed");
+      link.click();
+      setExportState("idle");
+    } catch {
+      setExportState("error");
+    }
   }
 
   const data = state.status === "ready" ? state.data : null;
@@ -215,8 +233,8 @@ export function XrayView({ username, signedIn, syncHash }: { username: string; s
                       Sign in to explain the boxes
                     </a>
                   )}
-                  <button type="button" onClick={download} className="inline-flex items-center gap-1.5 rounded-full border border-night-border px-3 py-1.5 text-xs font-medium hover:border-night-foreground">
-                    <Download aria-hidden="true" className="size-3.5" /> PNG
+                  <button type="button" onClick={download} disabled={exportState === "saving"} className="inline-flex items-center gap-1.5 rounded-full border border-night-border px-3 py-1.5 text-xs font-medium hover:border-night-foreground">
+                    <Download aria-hidden="true" className="size-3.5" /> {exportState === "saving" ? "Saving PNG…" : exportState === "error" ? "Retry PNG" : "PNG"}
                   </button>
                 </>
               )}
@@ -224,6 +242,7 @@ export function XrayView({ username, signedIn, syncHash }: { username: string; s
                 <X aria-hidden="true" className="size-5" />
               </button>
             </div>
+            {exportState === "error" && <p className="mt-2 w-full text-sm text-night-muted" role="alert">Couldn&apos;t save this diagram. Try the PNG export again.</p>}
           </header>
 
           <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
@@ -248,7 +267,10 @@ export function XrayView({ username, signedIn, syncHash }: { username: string; s
               {data && !tooSmall && (
                 <div className="mx-auto max-w-5xl">
                   <div className="overflow-x-auto rounded-2xl border border-night-border">
-                    <XrayDiagram ref={svg} xray={data.xray} progress={progress} pulses={!reduced} selected={selected} onSelect={(layer) => setSelected((current) => (current === layer ? null : layer))} />
+                    <XrayDiagram xray={data.xray} progress={progress} pulses={!reduced} selected={selected} onSelect={(layer) => setSelected((current) => (current === layer ? null : layer))} />
+                  </div>
+                  <div hidden>
+                    <XrayDiagram ref={svg} xray={data.xray} progress={1} pulses={false} selected={null} onSelect={() => undefined} idPrefix="xray-export" />
                   </div>
                   <p className="mt-3 text-xs text-night-muted">
                     A box appears only when files of that kind exist, by their paths and the repo&apos;s dependencies. Click a box to see its files.

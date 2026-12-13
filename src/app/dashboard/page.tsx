@@ -3,13 +3,15 @@ import { Analyzer } from "@/components/analyzer/analyzer";
 import { AppShell } from "@/components/shell/app-shell";
 import { PageHeader } from "@/components/shell/page-header";
 import { requireSessionUser } from "@/lib/auth";
+import { githubUsernameSchema } from "@/lib/schemas";
 import { listHistory } from "@/lib/history";
 
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false } };
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ u?: string }> }) {
   // Auth is checked here, next to the data, rather than only in middleware.
-  const user = await requireSessionUser();
+  const username = githubUsernameSchema.safeParse((await searchParams).u);
+  const user = await requireSessionUser(username.success ? `/dashboard?u=${encodeURIComponent(username.data)}` : "/dashboard");
   const history = await listHistory(user.userId);
 
   return (

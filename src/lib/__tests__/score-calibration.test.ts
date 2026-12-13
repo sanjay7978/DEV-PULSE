@@ -44,6 +44,12 @@ describe("labels file", () => {
     expect(parseLabels("user,level\nx,Strong").errors[0]).toMatch(/header must be/);
   });
 
+  it("rejects missing and duplicate reviewer IDs", () => {
+    const { rows, errors } = parseLabels(csv(["octocat,Strong,a,", "Octocat,Intermediate,A,", "otter,Beginner,,"]));
+    expect(rows).toHaveLength(1);
+    expect(errors).toEqual(['line 4: reviewer "A" already labeled "Octocat"', "line 5: a reviewer identifier is required"]);
+  });
+
   it("combines several labelers by median, case-insensitively, and records their spread", () => {
     const { rows } = parseLabels(csv(["Octocat,Beginner,a,", "octocat,Strong,b,", "octocat,Intermediate,c,"]));
     expect(combineLabels(rows)).toEqual([{ username: "Octocat", level: expect.objectContaining({ label: "Intermediate" }), labels: 3, spread: 3 }]);
@@ -76,6 +82,20 @@ describe("calibrate", () => {
     expect(report.bias).toBeCloseTo((0 + 0 + 0 - 2 - 2) / 5);
     expect(report.confusion[4][2]).toBe(1); // human Exceptional, engine Intermediate
     expect(report.confusion.flat().reduce((sum, value) => sum + value, 0)).toBe(5);
+  });
+
+  it("measures observed agreement over independently reviewed scored profiles", () => {
+    const names = ["ana", "ben", "cy", "dee"];
+    const rows = parseLabels(csv([
+      "ana,Beginner,x,", "ana,Beginner,y,",
+      "ben,Developing,x,", "ben,Intermediate,y,",
+      "cy,Strong,x,", "cy,Beginner,y,",
+      "dee,Exceptional,x,",
+    ])).rows;
+    const report = calibrate(combineLabels(rows), names.map((name) => scored(name, 45)));
+    expect(report.doubleReviewedProfiles).toBe(3);
+    expect(report.reviewersExactAgreement).toBeCloseTo(1 / 3);
+    expect(report.reviewersWithinOneLevel).toBeCloseTo(2 / 3);
   });
 
   it("lists the biggest disagreements first, with the category breakdown", () => {

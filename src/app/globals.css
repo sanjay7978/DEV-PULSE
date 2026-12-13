@@ -1125,9 +1125,11 @@ body {
     display: none !important;
   }
 
-  /* Every tab of a report prints, one after another. */
-  [data-tab-panel][hidden] {
-    display: block !important;
+  /* Override Tailwind Preflight's important [hidden] rule in the same layer. */
+  @layer base {
+    [data-tab-panel][hidden] {
+      display: block !important;
+    }
   }
 
   .sky-title {
@@ -1146,6 +1148,33 @@ body {
 
   [data-print-avoid-break] {
     break-inside: avoid;
+  }
+
+  [data-print-flow] {
+    display: block;
+    height: auto;
+    break-inside: auto;
+  }
+
+  [data-print-flow] > :is(h2, h3, p:first-of-type) {
+    break-after: avoid;
+  }
+
+  [data-print-projects] {
+    display: block;
+  }
+
+  [data-print-projects] > li {
+    display: inline-block;
+    width: 48%;
+    height: auto;
+    margin: 0 1% 3mm;
+    vertical-align: top;
+    break-inside: avoid;
+  }
+
+  [data-print-projects] article {
+    height: auto;
   }
 
   main {

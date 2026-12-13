@@ -17,7 +17,7 @@ import type {
 } from "./types";
 
 /**
- * Developer Intelligence Score: five capped categories summing to 100.
+ * Developer Intelligence Score: six capped categories summing to 100.
  *
  * Design rules that make it hard to game:
  * - Signals come from structure (manifests, file listings, GitHub metadata,
@@ -203,7 +203,7 @@ function projectComplexity(counted: WeightedRepo[]): CategoryScore {
       "integration-breadth",
       "Breadth of integrations",
       POINTS.projectComplexity["integration-breadth"],
-      toward(breadth.size, "integrationBreadth"),
+      toward(breadth.size, "integrationBreadth") / toward(COMPLEXITY_CAPABILITIES.length, "integrationBreadth"),
       [...breadth.entries()]
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([capability, repos]) => ({ repo: repos.sort()[0], detail: `${capability}${repos.length > 1 ? ` (+${repos.length - 1} more repos)` : ""}` })),
@@ -240,7 +240,7 @@ function skillDiversity(counted: WeightedRepo[], technologies: DetectedTechnolog
         detail: `${technology.name} — ${technology.evidence.length} repo(s)`,
       })),
       counted.flatMap((repo) =>
-        [...repo.facts.unusedDependencies].sort(([a], [b]) => a.localeCompare(b)).map(([name, reason]) => ({ repo: repo.facts.repo.name, detail: `${name}: ${reason}` })),
+        [...repo.facts.unusedDependencies, ...repo.facts.unverifiedDependencies].sort(([a], [b]) => a.localeCompare(b)).map(([name, reason]) => ({ repo: repo.facts.repo.name, detail: `${name}: ${reason}` })),
       ),
     ),
   ]);

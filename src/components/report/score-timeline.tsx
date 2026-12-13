@@ -113,7 +113,7 @@ function ReasonList({ reasons, owner }: { reasons: ChangeReason[]; owner: string
             {signed(reason.delta)}
           </span>
           <span className="min-w-0">
-            <span className="leading-6">{reason.sentence}</span>
+            <span className="leading-6 [overflow-wrap:anywhere]">{reason.sentence}</span>
             <span className="block text-xs text-subtle-foreground">
               {reason.label}
               {REPO_SIGNALS.has(reason.signalId) &&
@@ -242,7 +242,7 @@ export function ScoreTimeline({ username, analyzedAt, categoryLabels }: { userna
         </p>
       )}
 
-      <div className="mt-5 grid gap-8 lg:grid-cols-[1fr_24rem]">
+      <div className="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div>
           <Chart entries={entries} selected={current} onSelect={setSelected} />
           {state.snapshots.some((snapshot) => snapshot.scoringVersion !== latest.snapshot.scoringVersion) && (

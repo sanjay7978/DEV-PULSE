@@ -22,23 +22,52 @@ async function errorText(response: Response, fallback: string): Promise<string> 
   return body.success ? body.data.error.message : fallback;
 }
 
-function CopyButton({ url }: { url: string }) {
-  const [copied, setCopied] = useState(false);
+async function copyLink(url: string): Promise<boolean> {
+  try {
+    if (!navigator.clipboard) return false;
+    await navigator.clipboard.writeText(url);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function LinkValue({ url }: { url: string }) {
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      onClick={() => {
-        void navigator.clipboard?.writeText(new URL(url, window.location.origin).toString()).then(() => {
-          setCopied(true);
-          window.setTimeout(() => setCopied(false), 1500);
-        });
-      }}
-      aria-label="Copy link"
-    >
-      {copied ? <Check aria-hidden="true" className="size-3.5 text-primary" /> : <Copy aria-hidden="true" className="size-3.5" />}
-    </Button>
+    <input
+      aria-label="Recruiter link URL"
+      className="w-full rounded-md border border-border bg-background px-2 py-1.5 font-mono text-xs"
+      onFocus={(event) => event.currentTarget.select()}
+      readOnly
+      value={url}
+    />
+  );
+}
+
+function CopyButton({ url }: { url: string }) {
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const [fullUrl, setFullUrl] = useState("");
+
+  async function copy() {
+    const absolute = new URL(url, window.location.origin).toString();
+    setFullUrl(absolute);
+    const copied = await copyLink(absolute);
+    setStatus(copied ? "copied" : "failed");
+    if (copied) window.setTimeout(() => setStatus((current) => current === "copied" ? "idle" : current), 1500);
+  }
+
+  return (
+    <>
+      <Button type="button" variant="ghost" size="sm" onClick={() => void copy()} aria-label={status === "copied" ? "Link copied" : "Copy link"}>
+        {status === "copied" ? <Check aria-hidden="true" className="size-3.5 text-primary" /> : <Copy aria-hidden="true" className="size-3.5" />}
+      </Button>
+      {status === "failed" && (
+        <div className="order-last w-full">
+          <p role="status" className="mb-1 text-xs text-muted-foreground">Clipboard unavailable. Select and copy the URL.</p>
+          <LinkValue url={fullUrl} />
+        </div>
+      )}
+    </>
   );
 }
 
@@ -54,7 +83,7 @@ export function RecruiterLinks({ username }: { username: string }) {
   const [attach, setAttach] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [created, setCreated] = useState<string | null>(null);
+  const [created, setCreated] = useState<{ path: string; url: string; copied: boolean } | null>(null);
   const [links, setLinks] = useState<RecruiterLinkSummaryDto[] | null>(null);
 
   const load = useCallback(async () => {
@@ -95,9 +124,10 @@ export function RecruiterLinks({ username }: { username: string }) {
         return;
       }
       const link = createRecruiterLinkResponseSchema.parse(await response.json());
-      setCreated(link.url);
-      await navigator.clipboard?.writeText(new URL(link.url, window.location.origin).toString()).catch(() => undefined);
-      toast("Recruiter link created and copied");
+      const url = new URL(link.url, window.location.origin).toString();
+      const copied = await copyLink(url);
+      setCreated({ path: link.url, url, copied });
+      toast(copied ? "Recruiter link created and copied" : "Recruiter link created");
       void load();
     } catch {
       setError("Couldn't create the link. Please try again.");
@@ -133,8 +163,7 @@ export function RecruiterLinks({ username }: { username: string }) {
               Recruiter link
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              A private one-page brief to send with an application: the score, the strongest code with proof links, and optionally a resume check. Only people
-              with the link can open it; it expires in 90 days and you can revoke it any time.
+              Share the score, code evidence and an optional resume check in a one-page brief. Anyone with the link can open it. It expires in 90 days, and you can revoke it at any time.
             </p>
           </div>
           <Button type="button" variant="ghost" size="sm" aria-label="Close" onClick={() => dialogRef.current?.close()}>
@@ -171,10 +200,18 @@ export function RecruiterLinks({ username }: { username: string }) {
               {busy ? (attach ? "Checking the resume…" : "Creating…") : "Create link"}
             </Button>
             {created && (
-              <a href={created} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-xs text-accent hover:underline" data-testid="created-link">
-                {created}
-                <ExternalLink aria-hidden="true" className="size-3" />
-              </a>
+              <div className="min-w-0 flex-1 space-y-1">
+                <a href={created.path} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 break-all font-mono text-xs text-accent hover:underline" data-testid="created-link">
+                  {created.path}
+                  <ExternalLink aria-hidden="true" className="size-3 shrink-0" />
+                </a>
+                {!created.copied && (
+                  <>
+                    <p role="status" className="text-xs text-muted-foreground">Clipboard unavailable. Select and copy the URL.</p>
+                    <LinkValue url={created.url} />
+                  </>
+                )}
+              </div>
             )}
           </div>
         </div>

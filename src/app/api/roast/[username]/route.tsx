@@ -5,6 +5,7 @@ import { withRequestLogging } from "@/lib/logger";
 import { lineFor } from "@/lib/roast";
 import { ROAST_CARD_SIZE, RoastCard } from "@/lib/roast-card";
 import { githubUsernameSchema } from "@/lib/schemas";
+import { decodeParam } from "@/lib/route-param";
 
 export const runtime = "nodejs";
 
@@ -15,7 +16,7 @@ export const runtime = "nodejs";
  */
 export const GET = withRequestLogging<{ params: Promise<{ username: string }> }>("roast_card", async (request, log, { params }) => {
   try {
-    const parsed = githubUsernameSchema.safeParse(decodeURIComponent((await params).username));
+    const parsed = githubUsernameSchema.safeParse(decodeParam((await params).username));
     if (!parsed.success) return jsonError("VALIDATION_ERROR", "That isn't a valid GitHub username.", 400);
     const report = await getStoredReport(parsed.data);
     if (!report) return jsonError("REPORT_NOT_FOUND", "There's no report for this user yet.", 404);

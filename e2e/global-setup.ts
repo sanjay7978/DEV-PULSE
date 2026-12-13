@@ -11,14 +11,14 @@ import { locateProof, PROOF_VERSION, type ProofClaim, type ProofFiles, snippetUr
 import { PROOF_TTL_MS } from "../src/lib/proof-cache";
 import { buildXray, XRAY_VERSION } from "../src/lib/xray";
 import { XRAY_TTL_MS } from "../src/lib/xray-cache";
-import { pickSnippet, templateOutline, templateQuestion, VIVA_VERSION, withPermalink } from "../src/lib/viva";
+import { pickSnippet, templateOutline, templateQuestion, vivaAnswerContext, VIVA_VERSION, withPermalink } from "../src/lib/viva";
 import { VIVA_TTL_MS } from "../src/lib/viva-cache";
 import { snapshotSignals } from "../src/lib/score-explain";
 import { analysisResultSchema } from "../src/lib/schemas";
 import { hashResumeText } from "../src/lib/resume-claims-cache";
 import { normalizeResumeText, redactContactDetails, stripInstructions } from "../src/lib/resume-text";
 import { RESUME_EXTRACTOR_VERSION } from "../src/services/ai/resume-claims";
-import { CACHED_USER, E2E_DATABASE_URL, E2E_PORT, EXPIRED_RECRUITER_TOKEN, OTHER_RECRUITER_LINK_ID, OTHER_ROADMAP_ID, RESUME_TEXT_FIXTURE, SECOND_USER, STORAGE_STATE } from "./config";
+import { CACHED_USER, E2E_DATABASE_URL, E2E_PORT, EXPIRED_RECRUITER_TOKEN, LEGACY_USER, LEGACY_VERSION, OTHER_RECRUITER_LINK_ID, OTHER_ROADMAP_ID, RESUME_TEXT_FIXTURE, SECOND_USER, STORAGE_STATE } from "./config";
 
 /** Resets the e2e database, seeds a signed-in user and two cached reports, and writes the session cookie. */
 export default async function globalSetup() {
@@ -136,6 +136,20 @@ export default async function globalSetup() {
         },
       });
     }
+    const legacy = {
+      ...second,
+      scoring: { ...second.scoring, version: LEGACY_VERSION },
+      profile: { ...second.profile, username: LEGACY_USER, url: `https://github.com/${LEGACY_USER}` },
+      meta: { ...second.meta, scoringVersion: LEGACY_VERSION },
+    };
+    await prisma.analysis.create({
+      data: {
+        username: LEGACY_USER,
+        scoringVersion: LEGACY_VERSION,
+        result: legacy as unknown as Prisma.InputJsonValue,
+        expiresAt: new Date(0),
+      },
+    });
     if (base.profile.username.toLowerCase() !== CACHED_USER) throw new Error("the frozen sample report no longer matches CACHED_USER");
 
     // The sample resume's claims, as a grounded LLM extraction would cache them.
@@ -280,16 +294,18 @@ export default async function globalSetup() {
     // AI Viva: two template questions about real-looking Python from kernel-log-root-cause-analyzer, as if read at the commit above.
     const vivaProject = base.projects.find((item) => item.name === "kernel-log-root-cause-analyzer");
     if (!vivaProject) throw new Error("the frozen sample report no longer has kernel-log-root-cause-analyzer");
+    const vivaReport = analysisResultSchema.parse(base);
     const vivaQuestions = Object.entries(VIVA_SOURCES).map(([path, text]) => {
       const snippet = pickSnippet(path, text, vivaProject.technologies);
       if (!snippet) throw new Error(`The viva fixture ${path} produced no snippet`);
-      return {
+      const question = {
         repo: vivaProject.name,
         question: templateQuestion(snippet, vivaProject.name),
         outline: templateOutline(snippet),
         source: "template" as const,
         snippet: withPermalink(snippet, vivaProject.url, commit),
       };
+      return { ...question, answerContext: vivaAnswerContext(question, vivaReport) };
     });
     await prisma.vivaSet.create({
       data: {

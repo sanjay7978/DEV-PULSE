@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { analyzeProfile, CATEGORY_MAX, type EngineResult, SCORING_CONFIG, SCORING_VERSION } from "../index";
-import { GOOD_README, NOW, profile, repo, strongProfile, strongRepo, weeklyContributions } from "./fixtures";
+import { GOOD_README, NOW, profile, provenRepo, repo, strongProfile, strongRepo, weeklyContributions } from "./fixtures";
 
 const categoryScore = (result: EngineResult, id: string) => result.categories.find((item) => item.id === id)?.score ?? -1;
 
 describe("analyzeProfile — structure", () => {
   const result = analyzeProfile(
-    profile([strongRepo("inventory-service"), strongRepo("billing-api")], { contributions: weeklyContributions(40) }),
+    profile([provenRepo("inventory-service"), provenRepo("billing-api")], { contributions: weeklyContributions(40) }),
     NOW,
   );
 
@@ -30,6 +30,21 @@ describe("analyzeProfile — structure", () => {
         expect(signal.points).toBeLessThanOrEqual(signal.maxPoints);
       }
     }
+  });
+
+  it("reports how many eligible repositories were inspected and source sampled", () => {
+    const sampled = provenRepo("sampled");
+    const metadataOnly = repo({ name: "metadata-only", rootEntries: null });
+    const inspected = strongRepo("inspected");
+    const fork = provenRepo("fork", { isFork: true });
+    const result = analyzeProfile(profile([sampled, metadataOnly, inspected, fork], { contributions: null }), NOW);
+    expect(result.evidenceCoverage).toMatchObject({
+      eligibleRepositories: 3,
+      inspectedRepositories: 2,
+      sourceSampledRepositories: 1,
+      calendarAvailable: false,
+    });
+    expect(result.evidenceCoverage.unverifiedDependencies).toBeGreaterThan(0);
   });
 
   it("stamps the scoring version", () => {
@@ -124,7 +139,7 @@ describe("analyzeProfile — activity", () => {
 
 describe("analyzeProfile — technologies", () => {
   it("separates strong (scored) and weak (shown only) technologies", () => {
-    const result = analyzeProfile(profile([strongRepo("app", { files: { ...strongRepo("app").files, readme: `${GOOD_README}\nDeployed on Kubernetes.` } })]), NOW);
+    const result = analyzeProfile(profile([provenRepo("app", { files: { ...strongRepo("app").files, readme: `${GOOD_README}\nDeployed on Kubernetes.` } })]), NOW);
     const kubernetes = result.technologies.find((item) => item.name === "Kubernetes");
     expect(kubernetes?.strength).toBe("weak");
     expect(result.techByCategory.devops).not.toContain("Kubernetes");

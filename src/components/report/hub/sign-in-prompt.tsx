@@ -1,4 +1,5 @@
 import { ArrowRight, Lock } from "lucide-react";
+import { authLoginHref } from "@/lib/auth-return";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
@@ -14,7 +15,7 @@ const COPY: Record<"job-fit" | "resume" | "interview" | "roadmap" | "chat", { ti
  * Shown in a tab whose tool isn't available here: to visitors, a way to sign
  * in; to signed-in viewers of the static demo, a way to the dashboard.
  */
-export function SignInPrompt({ tool, signedIn = false }: { tool: keyof typeof COPY; signedIn?: boolean }) {
+export function SignInPrompt({ tool, username, signedIn = false }: { tool: keyof typeof COPY; username: string; signedIn?: boolean }) {
   const { title, body } = COPY[tool];
   return (
     <Card className="flex flex-col items-center gap-4 p-10 text-center" data-testid="sign-in-prompt" data-print-hide>
@@ -31,7 +32,7 @@ export function SignInPrompt({ tool, signedIn = false }: { tool: keyof typeof CO
             Try it on any profile <ArrowRight aria-hidden="true" className="size-4" />
           </a>
         ) : (
-          <a href="/api/auth/login">
+          <a href={authLoginHref(`/report/${encodeURIComponent(username)}#${tool}`)}>
             Sign in with Google to use it <ArrowRight aria-hidden="true" className="size-4" />
           </a>
         )}

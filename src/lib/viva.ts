@@ -5,13 +5,15 @@ import { termPattern } from "@/lib/job-match";
 import {
   AI_WEIGHT,
   type AiScores,
+  type AnswerContext,
+  answerContextFor,
   INJECTION,
   type InterviewScore,
   ruleScores,
   type ScoredAnswer,
 } from "@/lib/mock-interview";
 import { MAX_FILE_CHARS, type ProofLine, snippetUrl } from "@/lib/proof";
-import type { AnalysisResult } from "@/lib/schemas";
+import type { AnalysisResult, VivaQuestion as VivaQuestionDto } from "@/lib/schemas";
 import { ownOriginals } from "@/lib/versus";
 import { classifyPath, type PathContext } from "@/lib/xray";
 
@@ -27,7 +29,7 @@ import { classifyPath, type PathContext } from "@/lib/xray";
  */
 
 /** Bump when the ranking, the window rules or the templates change; it keys the cache. */
-export const VIVA_VERSION = "2026.12.1";
+export const VIVA_VERSION = "2026.12.3";
 
 export const MAX_SNIPPET_LINES = 24;
 export const MIN_FILE_LINES = 30;
@@ -47,6 +49,7 @@ export interface VivaSnippet {
   identifiers: string[];
   /** Report-backed technologies the window shows. */
   technologies: string[];
+  authorship?: { profileLines: number; attributedLines: number; codeLines: number };
 }
 
 export interface VivaQuestion {
@@ -156,7 +159,12 @@ function identifiersIn(lines: string[]): string[] {
  * comments and blank lines don't. Null for files that are too short, too
  * big, binary, or whose path can't be quoted safely.
  */
-export function pickSnippet(path: string, text: string, technologies: string[]): VivaSnippet | null {
+export function pickSnippet(
+  path: string,
+  text: string,
+  technologies: string[],
+  { lineAuthors, owner, requireOwner = false }: { lineAuthors?: ReadonlyMap<number, string>; owner?: string; requireOwner?: boolean } = {},
+): VivaSnippet | null {
   if (text.length > MAX_FILE_CHARS || text.includes("\u0000") || INJECTION.test(path)) return null;
   const all = text.split(/\r?\n/).map((line) => (line.length > MAX_LINE_CHARS ? `${line.slice(0, MAX_LINE_CHARS - 1)}…` : line));
   if (all.at(-1) === "") all.pop();
@@ -174,17 +182,31 @@ export function pickSnippet(path: string, text: string, technologies: string[]):
     return 0.4 + (definitionOf(line) ? 2 : 0) + (CONTROL_FLOW.test(line) ? 1 : 0) + (imported ? 3 : techs.length > 0 ? 1 : 0);
   });
   const prefix = [0];
-  for (const weight of weights) prefix.push(prefix[prefix.length - 1] + weight);
+  const codePrefix = [0];
+  const ownerPrefix = [0];
+  for (const [index, weight] of weights.entries()) {
+    const code = weight > 0;
+    prefix.push(prefix[index] + weight);
+    codePrefix.push(codePrefix[index] + Number(code));
+    ownerPrefix.push(ownerPrefix[index] + Number(code && owner !== undefined && lineAuthors?.get(index + 1)?.toLowerCase() === owner.toLowerCase()));
+  }
 
   let best = 0;
   let bestScore = -1;
   for (let start = 0; start + MAX_SNIPPET_LINES <= all.length; start += 1) {
-    const score = prefix[start + MAX_SNIPPET_LINES] - prefix[start];
+    const end = start + MAX_SNIPPET_LINES;
+    if (requireOwner) {
+      const ownerLines = ownerPrefix[end] - ownerPrefix[start];
+      const codeLines = codePrefix[end] - codePrefix[start];
+      if (ownerLines < 6 || ownerLines * 2 <= codeLines) continue;
+    }
+    const score = prefix[end] - prefix[start];
     if (score > bestScore + 1e-9) {
       best = start;
       bestScore = score;
     }
   }
+  if (bestScore < 0) return null;
   let from = best;
   let to = best + MAX_SNIPPET_LINES - 1;
   while (from < to && !all[from].trim()) from += 1;
@@ -198,7 +220,21 @@ export function pickSnippet(path: string, text: string, technologies: string[]):
     text: line,
     hit: Boolean(line.trim()) && !COMMENT_LINE.test(line) && (definitionOf(line) !== null || techOf(line).length > 0),
   }));
-  return { path, startLine: from + 1, lines, identifiers: identifiersIn(window), technologies: shown };
+  const attributedLines = lines.filter((line) => weights[line.n - 1] > 0 && lineAuthors?.has(line.n)).length;
+  const authorship = attributedLines > 0 ? {
+    profileLines: ownerPrefix[to + 1] - ownerPrefix[from],
+    attributedLines,
+    codeLines: codePrefix[to + 1] - codePrefix[from],
+  } : undefined;
+  return { path, startLine: from + 1, lines, identifiers: identifiersIn(window), technologies: shown, ...(authorship && { authorship }) };
+}
+
+/** Describe Git attribution and the visible sample coverage without asserting who wrote the code. */
+export function vivaAuthorshipLabel(authorship: VivaSnippet["authorship"]): string {
+  if (!authorship) return "Line authorship unverified";
+  const { profileLines, attributedLines, codeLines } = authorship;
+  const unknown = codeLines - attributedLines;
+  return `Git blame links ${profileLines} of ${codeLines} code lines to this profile${unknown > 0 ? ` · ${unknown} unverified` : ""}`;
 }
 
 // ---------------------------------------------------------------- which repos and snippets
@@ -366,6 +402,13 @@ export function checkVivaQuestion(text: string, { snippet, allowed }: { snippet:
 }
 
 // ---------------------------------------------------------------- scoring an answer against the code
+
+/** Freeze grading and follow-up inputs alongside the question so a refreshed report cannot change them. */
+export function vivaAnswerContext(question: VivaQuestionDto, report?: Parameters<typeof answerContextFor>[0]): AnswerContext {
+  if (question.answerContext) return question.answerContext;
+  const context = report ? answerContextFor(report, question) : { technologies: [], repoTechnologies: [] };
+  return { ...context, repoTechnologies: [...new Set([...context.repoTechnologies, ...question.snippet.technologies])].sort() };
+}
 
 const spokenPattern = (identifier: string): RegExp => {
   const parts = identifier.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[\s_$-]+/).filter(Boolean);

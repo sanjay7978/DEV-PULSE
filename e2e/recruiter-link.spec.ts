@@ -15,8 +15,12 @@ test.describe.serial("signed in", () => {
   test.use({ storageState: STORAGE_STATE, reducedMotion: "reduce" });
   let plainUrl = "";
 
-  test("Share ▾ makes a link, and the brief shows the evidence", async ({ page, context }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  test("Share ▾ makes a link, and the brief shows the evidence", async ({ page, browser }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: () => Promise.reject(new DOMException("Clipboard denied", "NotAllowedError")) },
+      });
+    });
     await page.goto(`/report/${CACHED_USER}`);
     await page.getByTestId("share-menu").click();
     await page.getByRole("menuitem", { name: /Recruiter link/ }).click();
@@ -28,7 +32,20 @@ test.describe.serial("signed in", () => {
     const created = dialog.getByTestId("created-link");
     await expect(created).toHaveText(/^\/r\/[A-Za-z0-9_-]{22}/);
     plainUrl = (await created.getAttribute("href"))!;
-    await expect(dialog.getByTestId("recruiter-link-list").locator("li")).toHaveCount(1);
+    const row = dialog.getByTestId("recruiter-link-list").locator("li");
+    await expect(row).toHaveCount(1);
+    await expect(dialog.getByLabel("Recruiter link URL")).toHaveValue(`${ORIGIN}${plainUrl}`);
+    await row.getByRole("button", { name: "Copy link" }).click();
+    await expect(row.getByLabel("Recruiter link URL")).toHaveValue(`${ORIGIN}${plainUrl}`);
+
+    const recipient = await browser.newPage({ baseURL: ORIGIN, storageState: { cookies: [], origins: [] } });
+    try {
+      expect((await recipient.goto(plainUrl))?.status()).toBe(200);
+      expect(await recipient.context().cookies()).toHaveLength(0);
+      await expect(recipient.getByTestId("candidate-brief")).toBeVisible();
+    } finally {
+      await recipient.close();
+    }
 
     const response = await page.goto(plainUrl);
     expect(response?.status()).toBe(200);
@@ -82,7 +99,7 @@ test.describe.serial("signed in", () => {
     await expect(dialog.getByRole("alert")).toContainText(`must link to github.com/${CACHED_USER}`);
   });
 
-  test("revoking makes the link stop opening", async ({ page }) => {
+  test("revoking makes the link stop opening", async ({ page, browser }) => {
     await page.goto(`/report/${CACHED_USER}`);
     await page.getByTestId("share-menu").click();
     await page.getByRole("menuitem", { name: /Recruiter link/ }).click();
@@ -90,8 +107,12 @@ test.describe.serial("signed in", () => {
     await expect(list).toHaveCount(2);
     await list.filter({ hasText: "Backend" }).getByRole("button", { name: "Revoke" }).click();
     await expect(list).toHaveCount(1);
-    const response = await page.goto(plainUrl);
-    expect(response?.status()).toBe(404);
+    const recipient = await browser.newPage({ baseURL: ORIGIN, storageState: { cookies: [], origins: [] } });
+    try {
+      expect((await recipient.goto(plainUrl))?.status()).toBe(404);
+    } finally {
+      await recipient.close();
+    }
   });
 
   test("⌘K opens the dialog", async ({ page }) => {

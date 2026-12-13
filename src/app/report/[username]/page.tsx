@@ -8,8 +8,10 @@ import { scoreBand } from "@/components/report/score-gauge";
 import { AppShell } from "@/components/shell/app-shell";
 import { Button } from "@/components/ui/button";
 import { getStoredReport } from "@/lib/analysis-cache";
+import { authLoginHref } from "@/lib/auth-return";
 import { getSessionUser } from "@/lib/auth";
 import { githubUsernameSchema } from "@/lib/schemas";
+import { SCORING_VERSION } from "@/engine";
 import { isRoleId } from "@/engine/roles";
 
 type Params = Promise<{ username: string }>;
@@ -17,7 +19,7 @@ type SearchParams = Promise<{ role?: string | string[]; run?: string | string[] 
 
 // One DB read per request, shared by generateMetadata and the page.
 const loadReport = cache(async (raw: string) => {
-  const parsed = githubUsernameSchema.safeParse(decodeURIComponent(raw));
+  const parsed = githubUsernameSchema.safeParse(raw);
   if (!parsed.success) return { username: null, report: null };
   return { username: parsed.data, report: await getStoredReport(parsed.data) };
 });
@@ -53,7 +55,23 @@ export default async function ReportPage({ params, searchParams }: { params: Par
     <>
       <AppShell user={user}>
         {report ? (
-          <Report result={report} headingLevel="h1" initialRole={isRoleId(role) ? role : "general"} interviewQuestions={signedIn} />
+          <>
+            {report.meta.scoringVersion !== SCORING_VERSION && (
+              <aside className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-sm">
+                <p>Saved snapshot from {report.meta.analyzedAt.slice(0, 10)} · scoring version {report.meta.scoringVersion}</p>
+                {signedIn ? (
+                  <Button asChild size="sm">
+                    <Link href={`/dashboard?u=${encodeURIComponent(username)}`}>Run with current scoring</Link>
+                  </Button>
+                ) : (
+                  <Button asChild size="sm">
+                    <Link href={authLoginHref(`/dashboard?u=${encodeURIComponent(username)}`)}>Sign in to refresh</Link>
+                  </Button>
+                )}
+              </aside>
+            )}
+            <Report result={report} headingLevel="h1" initialRole={isRoleId(role) ? role : "general"} interviewQuestions={signedIn} />
+          </>
         ) : !signedIn ? (
           <FreeAnalysis username={username} autoStart={run === "1"} />
         ) : (
@@ -61,7 +79,7 @@ export default async function ReportPage({ params, searchParams }: { params: Par
             <p className="text-sm font-semibold">No report yet</p>
             <h1 className="mt-2 font-display text-4xl">@{username}</h1>
             <p className="mt-3 text-sm text-muted-foreground">
-              Nobody has analyzed this profile with the current scoring version. It takes about 15 seconds.
+              Nobody has analyzed this profile yet. It takes about 15 seconds.
             </p>
             <Button asChild className="mt-6">
               <Link href={`/dashboard?u=${encodeURIComponent(username)}`}>Analyze @{username}</Link>

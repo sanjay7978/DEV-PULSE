@@ -5,6 +5,9 @@ import type { AnalysisResult, AnalysisStage } from "@/lib/schemas";
 import { generateInsights, type InsightsOutcome } from "@/services/ai";
 import { fetchGitHubProfile } from "@/services/github/profile";
 
+const GITHUB_BUDGET_MS = 43_000;
+const ANALYSIS_BUDGET_MS = 52_000;
+
 export interface AnalysisRun {
   result: AnalysisResult;
   outcome: InsightsOutcome;
@@ -25,7 +28,8 @@ export async function runAnalysis(
 
   onStage("fetching");
   const githubStart = Date.now();
-  const { profile, stats } = await fetchGitHubProfile(username);
+  const signal = AbortSignal.timeout(GITHUB_BUDGET_MS);
+  const { profile, stats } = await fetchGitHubProfile(username, { signal });
   const githubMs = Date.now() - githubStart;
 
   onStage("detecting");
@@ -37,7 +41,11 @@ export async function runAnalysis(
 
   onStage("insights");
   const aiStart = Date.now();
-  const outcome = await generateInsights({ profile, engine }, { aiAllowed: options.aiAllowed });
+  const remainingMs = ANALYSIS_BUDGET_MS - (aiStart - githubStart);
+  const outcome = await generateInsights({ profile, engine }, {
+    aiAllowed: options.aiAllowed && remainingMs > 0,
+    budgetMs: Math.min(25_000, remainingMs),
+  });
   const aiMs = Date.now() - aiStart;
 
   const result = assembleResult({ profile, engine, plan, insights: outcome, now });

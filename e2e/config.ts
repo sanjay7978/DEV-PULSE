@@ -6,6 +6,8 @@ export const STORAGE_STATE = "e2e/.auth/user.json";
 /** Profiles seeded into the analysis cache. */
 export const CACHED_USER = "sanjay7978";
 export const SECOND_USER = "e2e-fixture";
+export const LEGACY_USER = "e2e-legacy";
+export const LEGACY_VERSION = "2026.12.4";
 /** Not cached: analyzing it needs GitHub, which the e2e server has no token for. */
 export const UNCACHED_USER = "not-in-cache";
 

@@ -139,7 +139,7 @@ export default async function TrustPage() {
         </section>
 
         <section aria-labelledby="score-heading" className="space-y-6">
-          <SectionHeading id="score-heading" eyebrow="02 · The score" title="Five categories, 100 points, all from structure">
+          <SectionHeading id="score-heading" eyebrow="02 · The score" title="Six categories, 100 points, all from structure">
             Every point needs evidence you can click through to in a report. README text and topics are shown as mentions, never scored. Forks and empty repos count
             for nothing; tutorials and repos mostly written by others are discounted, with the reason shown.
           </SectionHeading>
@@ -148,10 +148,29 @@ export default async function TrustPage() {
 
         <section aria-labelledby="ai-heading" className="space-y-6">
           <SectionHeading id="ai-heading" eyebrow="03 · The AI" title="The AI writes. Code checks.">
-            AI never sets a score or a verdict. Wherever it writes, its output is checked by code before you see it, and anything it writes from your text is fenced
-            off as data, not instructions. Each check links to the file that does it.
+            The developer score comes from the scoring engine. DevPulse checks the AI output and treats text from profiles and forms as untrusted input. Each check links to the file that implements it.
           </SectionHeading>
           <Guardrails />
+        </section>
+
+        <section id="viva-preview" aria-labelledby="viva-preview-heading" className="space-y-5 rounded-2xl border border-border bg-card p-6 sm:p-8">
+          <h2 id="viva-preview-heading" className="font-display text-3xl">Code viva preview</h2>
+          <p className="max-w-2xl text-muted-foreground">
+            Try a question from a sample excerpt. In a live viva, the report links each excerpt to its repository and shows what is known about authorship.
+          </p>
+          <pre className="overflow-x-auto rounded-lg border border-border bg-muted p-4 text-sm"><code>{`function warningCount(events: { severity: string }[]) {
+  return events.filter((event) => event.severity === "warning").length;
+}`}</code></pre>
+          <p className="font-medium">What does this return for two warnings and one error? What does it return for an empty array?</p>
+          <details className="rounded-lg border border-border p-4">
+            <summary className="cursor-pointer font-medium">See example answers and grading</summary>
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-muted-foreground">
+              <li><strong>Correct.</strong> “Two and zero. Only warning entries survive the filter.” This gives both results and explains the condition.</li>
+              <li><strong>Partial.</strong> “Two because errors are excluded.” This explains the filter and omits the empty case.</li>
+              <li><strong>Incorrect.</strong> “Three and one.” Neither result follows from the filtered array length.</li>
+              <li><strong>Skipped.</strong> A blank answer adds zero to the overall session score.</li>
+            </ul>
+          </details>
         </section>
 
         <section aria-labelledby="evals-heading" className="space-y-6">

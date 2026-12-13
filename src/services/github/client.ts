@@ -1,3 +1,5 @@
+import { setTimeout as delay } from "node:timers/promises";
+import { z } from "zod";
 import { getGitHubEnv } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
@@ -21,6 +23,18 @@ export interface GraphQLResult<T> {
   errors: GraphQLError[];
 }
 
+export interface GitHubRequestOptions {
+  signal?: AbortSignal;
+  onRequest?: () => void;
+  onGraphQLCost?: (cost: number) => void;
+}
+
+const rateLimitCostSchema = z.object({ rateLimit: z.object({ cost: z.number() }) });
+
+function timeoutError(): AppError {
+  return new AppError("GitHub took too long to respond", 504, "GITHUB_TIMEOUT");
+}
+
 function rateLimited(retryAfterSeconds: number): AppError {
   return new AppError("GitHub's API rate limit was reached. Please try again later.", 503, "GITHUB_RATE_LIMITED", retryAfterSeconds);
 }
@@ -34,28 +48,32 @@ function secondsUntil(resetEpoch: string | null): number {
  * Minimal GitHub GraphQL client. GraphQL requires authentication, so
  * GITHUB_TOKEN is mandatory. Errors map to user-safe AppErrors.
  */
-export async function githubGraphQL<T>(query: string, variables: Record<string, unknown>, timeoutMs = 20_000): Promise<GraphQLResult<T>> {
+export async function githubGraphQL<T>(query: string, variables: Record<string, unknown>, timeoutMs = 20_000, options: GitHubRequestOptions = {}): Promise<GraphQLResult<T>> {
   try {
-    return await githubGraphQLOnce<T>(query, variables, timeoutMs);
+    return await githubGraphQLOnce<T>(query, variables, timeoutMs, options);
   } catch (error) {
     // GitHub's GraphQL gateway returns transient 502s under load; retry once.
-    if (error instanceof AppError && error.code === "GITHUB_API_ERROR" && error.statusCode === 502) {
-      await new Promise((resolve) => setTimeout(resolve, 500 + Math.random() * 500));
-      return githubGraphQLOnce<T>(query, variables, timeoutMs);
+    if (!options.signal?.aborted && error instanceof AppError && error.code === "GITHUB_API_ERROR" && error.statusCode === 502) {
+      await delay(500 + Math.random() * 500, undefined, { signal: options.signal }).catch(() => { throw timeoutError(); });
+      return githubGraphQLOnce<T>(query, variables, timeoutMs, options);
     }
     throw error;
   }
 }
 
-async function githubGraphQLOnce<T>(query: string, variables: Record<string, unknown>, timeoutMs: number): Promise<GraphQLResult<T>> {
+async function githubGraphQLOnce<T>(query: string, variables: Record<string, unknown>, timeoutMs: number, options: GitHubRequestOptions): Promise<GraphQLResult<T>> {
+  if (options.signal?.aborted) throw timeoutError();
   const token = getGitHubEnv().GITHUB_TOKEN;
   if (!token) {
     logger.error("github_token_missing", { hint: "Set GITHUB_TOKEN; the GraphQL API requires one." });
     throw new AppError("GitHub analysis is temporarily unavailable", 503, "SERVICE_UNAVAILABLE");
   }
 
+  const attemptTimeout = AbortSignal.timeout(timeoutMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, attemptTimeout]) : attemptTimeout;
   let response: Response;
   try {
+    options.onRequest?.();
     response = await fetch(GRAPHQL_ENDPOINT, {
       method: "POST",
       headers: {
@@ -64,12 +82,12 @@ async function githubGraphQLOnce<T>(query: string, variables: Record<string, unk
         "User-Agent": "dev-pulse",
       },
       body: JSON.stringify({ query, variables }),
-      signal: AbortSignal.timeout(timeoutMs),
+      signal,
       cache: "no-store",
     });
   } catch (error) {
-    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
-      throw new AppError("GitHub took too long to respond", 504, "GITHUB_TIMEOUT");
+    if (signal.aborted || (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError"))) {
+      throw timeoutError();
     }
     throw new AppError("GitHub could not be reached", 502, "GITHUB_API_ERROR");
   }
@@ -89,9 +107,12 @@ async function githubGraphQLOnce<T>(query: string, variables: Record<string, unk
   try {
     payload = (await response.json()) as GraphQLResponse<T>;
   } catch {
+    if (signal.aborted) throw timeoutError();
     // GitHub occasionally truncates large responses under load; treat as a retryable 502.
     throw new AppError("GitHub API request failed", 502, "GITHUB_API_ERROR");
   }
+  const cost = rateLimitCostSchema.safeParse(payload.data);
+  if (cost.success) options.onGraphQLCost?.(cost.data.rateLimit.cost);
   const errors = payload.errors ?? [];
   if (errors.some((error) => error.type === "RATE_LIMITED")) {
     throw rateLimited(secondsUntil(response.headers.get("x-ratelimit-reset")));
@@ -113,22 +134,38 @@ async function githubGraphQLOnce<T>(query: string, variables: Record<string, unk
  * (Selecting Organization fields in GraphQL requires read:org.)
  * Returns null when no account exists.
  */
-export async function getAccountType(login: string): Promise<"User" | "Organization" | null> {
+export async function getAccountType(login: string, options: GitHubRequestOptions = {}): Promise<"User" | "Organization" | null> {
+  if (options.signal?.aborted) throw timeoutError();
   const token = getGitHubEnv().GITHUB_TOKEN;
+  const attemptTimeout = AbortSignal.timeout(10_000);
+  const signal = options.signal ? AbortSignal.any([options.signal, attemptTimeout]) : attemptTimeout;
+  let response: Response;
   try {
-    const response = await fetch(`https://api.github.com/users/${encodeURIComponent(login)}`, {
+    options.onRequest?.();
+    response = await fetch(`https://api.github.com/users/${encodeURIComponent(login)}`, {
       headers: {
         Accept: "application/vnd.github+json",
         "User-Agent": "dev-pulse",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      signal: AbortSignal.timeout(10_000),
+      signal,
       cache: "no-store",
     });
-    if (!response.ok) return null;
-    const body = (await response.json()) as { type?: string };
-    return body.type === "Organization" ? "Organization" : "User";
-  } catch {
-    return null;
+  } catch (error) {
+    if (signal.aborted || (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError"))) {
+      throw timeoutError();
+    }
+    throw new AppError("GitHub could not be reached", 502, "GITHUB_API_ERROR");
   }
+  if (response.status === 404) return null;
+  const retryAfter = response.headers.get("retry-after");
+  if (response.status === 429 || (response.status === 403 && (retryAfter !== null || response.headers.get("x-ratelimit-remaining") === "0"))) {
+    throw rateLimited(Number(retryAfter) || secondsUntil(response.headers.get("x-ratelimit-reset")));
+  }
+  if (!response.ok) throw new AppError("GitHub account lookup is temporarily unavailable", 503, "SERVICE_UNAVAILABLE");
+
+  const body = z.object({ type: z.enum(["Organization", "User", "Bot"]) }).safeParse(await response.json().catch(() => null));
+  if (signal.aborted) throw timeoutError();
+  if (!body.success) throw new AppError("GitHub account lookup returned an unexpected response", 502, "GITHUB_API_ERROR");
+  return body.data.type === "Organization" ? "Organization" : "User";
 }

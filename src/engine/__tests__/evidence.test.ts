@@ -18,6 +18,8 @@ describe("paths", () => {
     expect(isSourcePath("src/cart.ts")).toBe(true);
     expect(isSourcePath("node_modules/react/index.js")).toBe(false);
     expect(isSourcePath("vite.config.ts")).toBe(false);
+    expect(isSourcePath("src/__generated__/client.ts")).toBe(false);
+    expect(isSourcePath("src/client.generated.ts")).toBe(false);
     expect(isSourcePath("src/types.d.ts")).toBe(false);
     expect(isSourcePath("README.md")).toBe(false);
   });
@@ -51,6 +53,7 @@ describe("paths", () => {
 describe("tests need real test cases", () => {
   it("recognizes test cases in several languages", () => {
     expect(hasTestCases(REAL_TEST)).toBe(true);
+    expect(hasTestCases('it("always passes", () => expect(1).toBe(1));')).toBe(false);
     expect(hasTestCases("def test_total():\n    assert total([1]) == 1\n")).toBe(true);
     expect(hasTestCases("#[test]\nfn adds() {}")).toBe(true);
     expect(hasTestCases("// TODO: write tests\nexport {};\n")).toBe(false);
@@ -74,6 +77,16 @@ describe("tests need real test cases", () => {
     expect(testProof(hollow, []).value).toBe(0);
   });
 
+  it("does not reward suites of constant expectations", () => {
+    const padded = provenRepo("padded", {
+      samples: {
+        "tests/stock.test.ts": 'it("truth", () => expect(true).toBeTruthy());',
+        "tests/orders.test.ts": 'it("number", () => expect(1).toBe(1));',
+      },
+    });
+    expect(testProof(padded, []).value).toBe(0);
+  });
+
   it("scores a suite by its test-to-source ratio", () => {
     const proof = extractRepoFacts(provenRepo("shop")).testProof;
     expect(proof).toMatchObject({ testFiles: 3, sourceFiles: 12, value: 1 });
@@ -91,6 +104,35 @@ describe("CI must be passing and recent", () => {
 
   it("counts a recent passing run", () => {
     expect(ciProof(repo({ recentCommits: [commit("2026-10-01T00:00:00Z", "success")] }), ["ci.yml"], NOW)).toMatchObject({ state: "passing", value: 1 });
+  });
+
+  it("does not credit an unrelated passing deployment workflow", () => {
+    const files = { workflows: { "deploy.yml": "steps:\n  - run: npm run deploy", "test.yml": "steps:\n  - run: npm test" } };
+    const recent = commit("2026-10-01T00:00:00Z", "success");
+    const deployment = repo({ files, recentCommits: [{ ...recent, passingWorkflows: [".github/workflows/deploy.yml"] }] });
+    const testing = repo({ files, recentCommits: [{ ...recent, passingWorkflows: [".github/workflows/test.yml"] }] });
+    expect(ciProof(deployment, Object.keys(files.workflows), NOW)).toMatchObject({ state: "tests-unverified", value: 0 });
+    expect(ciProof(testing, Object.keys(files.workflows), NOW)).toMatchObject({ state: "passing", value: 1 });
+  });
+
+  it("requires a successful test step for the inspected revision", () => {
+    const files = { workflows: { "ci.yml": "steps:\n  - run: npm ci\n  - run: npm test" } };
+    const past = commit("2026-10-01T00:00:00Z", "success");
+    const head = { oid: "inspected-head", committedAt: "2026-10-10T00:00:00Z" };
+    const historical = repo({ files, recentCommits: [past], head: { ...head, passingSteps: null } });
+    const skipped = repo({ files, recentCommits: [past], head: { ...head, passingSteps: { ".github/workflows/ci.yml": ["Run npm ci"] } } });
+    const verified = repo({ files, recentCommits: [past], head: { ...head, passingSteps: { ".github/workflows/ci.yml": ["Run npm test"] } } });
+    expect(ciProof(historical, ["ci.yml"], NOW)).toMatchObject({ state: "unknown", value: 0 });
+    expect(ciProof(skipped, ["ci.yml"], NOW)).toMatchObject({ state: "tests-unverified", value: 0 });
+    expect(ciProof(verified, ["ci.yml"], NOW)).toMatchObject({ state: "passing", value: 1, at: head.committedAt });
+  });
+
+  it("does not count a custom step name that impersonates a test command", () => {
+    const project = repo({
+      head: { oid: "pinned-head", committedAt: "2026-10-10T00:00:00Z", passingSteps: { ".github/workflows/main.yml": ["Run npm test"] } },
+      files: { workflows: { "main.yml": "steps:\n  - name: 'Run npm test'\n    run: npm run deploy\n  - if: false\n    run: npm test" } },
+    });
+    expect(ciProof(project, ["main.yml"], NOW)).toMatchObject({ state: "tests-unverified", value: 0 });
   });
 
   it("gives failing, stale and never-run CI nothing", () => {
@@ -124,8 +166,13 @@ describe("dependencies must be imported", () => {
     expect(check).toMatchObject({ checked: true, imported: false });
   });
 
-  it("doesn't judge with too few source files read", () => {
-    expect(importCheck(rule("Stripe"), { npm: ["stripe"], python: [] }, repo({ samples: { "src/a.ts": "" } }))).toMatchObject({ checked: false, imported: true });
+  it("keeps unverified dependencies weak and accepts proof from a single sample", () => {
+    expect(importCheck(rule("Stripe"), { npm: ["stripe"], python: [] }, repo({ samples: { "src/a.ts": "" } }))).toMatchObject({ checked: false, imported: false });
+    const sparse = extractRepoFacts(strongRepo("sparse", { samples: { "src/a.ts": "export const a = 1;" } }));
+    expect(sparse.weakTech.get("Stripe")).toBe("dependency");
+    expect(sparse.capabilities.has("payments")).toBe(false);
+    expect(sparse.unverifiedDependencies.get("Stripe")).toMatch(/too few source files/);
+    expect(importCheck(rule("Stripe"), { npm: ["stripe"], python: [] }, repo({ samples: { "src/a.ts": 'import Stripe from "stripe";' } }))).toMatchObject({ checked: true, imported: true });
   });
 
   it("accepts a file only that technology uses as proof", () => {

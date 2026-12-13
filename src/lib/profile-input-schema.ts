@@ -16,7 +16,7 @@ const repoInputSchema = z.object({
   isArchived: z.boolean(),
   isTemplate: z.boolean(),
   isEmpty: z.boolean(),
-  diskUsageKb: z.number(),
+  diskUsageKb: z.number().nullable(),
   stars: z.number(),
   forks: z.number(),
   createdAt: z.string(),
@@ -26,6 +26,8 @@ const repoInputSchema = z.object({
   topics: z.array(z.string()),
   languages: z.record(z.string(), z.number()),
   rootEntries: z.array(z.object({ name: z.string(), type: z.enum(["blob", "tree"]) })).nullable(),
+  rootTreeOid: z.string().nullable().optional(),
+  head: z.object({ oid: z.string(), committedAt: z.string(), passingSteps: z.record(z.string(), z.array(z.string())).nullable() }).nullable().optional(),
   commitCount: z.number().nullable(),
   authoredCommitCount: z.number().nullable(),
   files: z
@@ -38,10 +40,10 @@ const repoInputSchema = z.object({
     })
     .nullable(),
   defaultBranch: z.string().nullable().optional(),
-  tree: z.array(z.object({ path: z.string(), size: z.number().nullable() })).nullable().optional(),
+  tree: z.array(z.object({ path: z.string(), size: z.number().nullable(), oid: z.string().optional() })).nullable().optional(),
   samples: z.record(z.string(), z.string()).nullable().optional(),
   recentCommits: z
-    .array(z.object({ at: z.string(), message: z.string(), author: z.string().nullable(), ci: z.enum(["success", "failure"]).nullable(), additions: z.number().nullable().optional() }))
+    .array(z.object({ at: z.string(), message: z.string(), author: z.string().nullable(), ci: z.enum(["success", "failure"]).nullable(), passingWorkflows: z.array(z.string()).optional(), additions: z.number().nullable().optional() }))
     .nullable()
     .optional(),
   homepageCheck: z.object({ ok: z.boolean(), status: z.number().nullable(), reason: z.string() }).nullable().optional(),

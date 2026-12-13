@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { CACHED_USER, E2E_PORT, STORAGE_STATE } from "./config";
 
@@ -13,7 +14,7 @@ test.describe("signed out", () => {
   test("a project card opens the diagram, boxes open their files, and Escape returns focus", async ({ page }) => {
     await page.goto(`/report/${CACHED_USER}#projects`);
     const button = page.locator("#project-bakery-ai-agent").getByTestId("xray-button");
-    await button.click();
+    await button.press("Enter");
 
     const view = page.getByRole("dialog", { name: "bakery-ai-agent" });
     await expect(view).toBeVisible();
@@ -37,6 +38,37 @@ test.describe("signed out", () => {
     await expect(view).toBeHidden();
     await expect(button).toBeFocused();
     await expect(page).toHaveURL(/#projects$/);
+  });
+
+  test("PNG export reports a decode error and retries with a valid PNG", async ({ page }, testInfo) => {
+    await page.addInitScript(() => {
+      const decode = HTMLImageElement.prototype.decode;
+      let failExport = true;
+      HTMLImageElement.prototype.decode = function () {
+        if (failExport && this.src.startsWith("data:image/svg+xml;charset=utf-8,")) {
+          failExport = false;
+          return Promise.reject(new DOMException("Image decode failed", "EncodingError"));
+        }
+        return decode.call(this);
+      };
+    });
+    await page.goto(`/report/${CACHED_USER}#xray=bakery-ai-agent`);
+    const view = page.getByTestId("xray-view");
+    await view.getByRole("button", { name: "PNG", exact: true }).click();
+    await expect(view.getByRole("alert")).toContainText("save this diagram");
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      view.getByRole("button", { name: "Retry PNG" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe("bakery-ai-agent-xray.png");
+    const pngPath = testInfo.outputPath("xray.png");
+    await download.saveAs(pngPath);
+    const png = await readFile(pngPath);
+    expect(png.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+    expect(png.readUInt32BE(16)).toBeGreaterThan(680);
+    expect(png.readUInt32BE(20)).toBeGreaterThan(200);
+    await expect(view.getByRole("alert")).toHaveCount(0);
   });
 
   test("a #xray= link opens straight to it; tiny repos and unreachable ones say so", async ({ page }) => {

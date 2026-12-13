@@ -1,8 +1,10 @@
+import { authReturnPath } from "@/lib/auth-return";
 import { randomBytes } from "node:crypto";
 import { CodeChallengeMethod } from "google-auth-library";
 import { NextResponse } from "next/server";
 import {
   createGoogleClient,
+  OAUTH_RETURN_COOKIE,
   OAUTH_STATE_COOKIE,
   OAUTH_VERIFIER_COOKIE,
   oauthCookieOptions,
@@ -35,5 +37,7 @@ export async function GET(request: Request) {
   const response = NextResponse.redirect(authorizationUrl);
   response.cookies.set({ ...oauthCookieOptions(OAUTH_STATE_COOKIE), value: state });
   response.cookies.set({ ...oauthCookieOptions(OAUTH_VERIFIER_COOKIE), value: codeVerifier });
+  const next = authReturnPath(new URL(request.url).searchParams.get("next"));
+  response.cookies.set({ ...oauthCookieOptions(OAUTH_RETURN_COOKIE), value: next ?? "", ...(next ? {} : { maxAge: 0 }) });
   return response;
 }
