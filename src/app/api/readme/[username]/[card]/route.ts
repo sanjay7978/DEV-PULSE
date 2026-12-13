@@ -2,6 +2,7 @@ import { getStoredReport } from "@/lib/analysis-cache";
 import { withRequestLogging } from "@/lib/logger";
 import { isReadmeCardKind, placeholderCard, readmeCardData, renderReadmeCard, type ReadmeCardTheme } from "@/lib/readme-cards";
 import { githubUsernameSchema } from "@/lib/schemas";
+import { decodeParam } from "@/lib/route-param";
 
 export const runtime = "nodejs";
 
@@ -22,12 +23,12 @@ const HEADERS = {
  */
 export const GET = withRequestLogging<{ params: Promise<{ username: string; card: string }> }>("readme_card", async (request, log, { params }) => {
   const { username: rawUsername, card: rawCard } = await params;
-  const kind = decodeURIComponent(rawCard).replace(/\.svg$/i, "");
+  const kind = decodeParam(rawCard).replace(/\.svg$/i, "");
   if (!isReadmeCardKind(kind)) return new Response("Unknown card", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   const themeParam = new URL(request.url).searchParams.get("theme");
   const theme: ReadmeCardTheme = themeParam === "light" || themeParam === "transparent" ? themeParam : "dark";
 
-  const parsed = githubUsernameSchema.safeParse(decodeURIComponent(rawUsername));
+  const parsed = githubUsernameSchema.safeParse(decodeParam(rawUsername));
   if (!parsed.success) return new Response(placeholderCard(kind, "unknown", theme), { status: 400, headers: HEADERS });
   const username = parsed.data;
 

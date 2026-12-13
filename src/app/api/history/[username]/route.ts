@@ -4,6 +4,7 @@ import { removeHistory } from "@/lib/history";
 import { withRequestLogging } from "@/lib/logger";
 import { isSameOrigin } from "@/lib/request";
 import { githubUsernameSchema } from "@/lib/schemas";
+import { decodeParam } from "@/lib/route-param";
 
 export const runtime = "nodejs";
 
@@ -14,7 +15,7 @@ export const DELETE = withRequestLogging<{ params: Promise<{ username: string }>
     const user = await getSessionUser();
     if (!user) return jsonError("UNAUTHORIZED", "Please sign in", 401);
 
-    const username = githubUsernameSchema.parse(decodeURIComponent((await params).username));
+    const username = githubUsernameSchema.parse(decodeParam((await params).username));
     await removeHistory(user.userId, username);
     return new Response(null, { status: 204 });
   } catch (error) {

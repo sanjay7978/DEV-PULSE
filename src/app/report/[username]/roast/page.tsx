@@ -9,6 +9,7 @@ import { getStoredReport } from "@/lib/analysis-cache";
 import { getSessionUser } from "@/lib/auth";
 import { lineFor, roastImagePath, roastPath } from "@/lib/roast";
 import { githubUsernameSchema } from "@/lib/schemas";
+import { decodeParam } from "@/lib/route-param";
 
 type Params = Promise<{ username: string }>;
 type Search = Promise<{ mode?: string | string[]; n?: string | string[] }>;
@@ -16,7 +17,7 @@ type Search = Promise<{ mode?: string | string[]; n?: string | string[] }>;
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
 const loadReport = cache(async (raw: string) => {
-  const parsed = githubUsernameSchema.safeParse(decodeURIComponent(raw));
+  const parsed = githubUsernameSchema.safeParse(decodeParam(raw));
   if (!parsed.success) return { username: null, report: null };
   return { username: parsed.data, report: await getStoredReport(parsed.data) };
 });

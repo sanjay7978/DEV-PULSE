@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { getStoredReport } from "@/lib/analysis-cache";
 import { githubUsernameSchema } from "@/lib/schemas";
 import { compose } from "@/lib/symphony";
+import { decodeParam } from "@/lib/route-param";
 
 export const runtime = "nodejs";
 export const alt = "A DevPulse Code symphony: a year of GitHub contributions as sheet music";
@@ -14,7 +15,7 @@ const MUTED = "#9198a1";
 const CONTRIB = ["#161b22", "#033a16", "#196c2e", "#2ea043", "#56d364"];
 
 export default async function OpenGraphImage({ params }: { params: Promise<{ username: string }> }) {
-  const parsed = githubUsernameSchema.safeParse(decodeURIComponent((await params).username));
+  const parsed = githubUsernameSchema.safeParse(decodeParam((await params).username));
   const report = parsed.success ? await getStoredReport(parsed.data) : null;
   const score = report ? compose(report) : null;
   const name = report ? (report.profile.name ?? report.profile.username) : "DevPulse";

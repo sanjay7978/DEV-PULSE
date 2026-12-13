@@ -9,11 +9,12 @@ import { getStoredReport } from "@/lib/analysis-cache";
 import { getSessionUser } from "@/lib/auth";
 import { githubUsernameSchema } from "@/lib/schemas";
 import { compose, explainScore } from "@/lib/symphony";
+import { decodeParam } from "@/lib/route-param";
 
 type Params = Promise<{ username: string }>;
 
 const loadReport = cache(async (raw: string) => {
-  const parsed = githubUsernameSchema.safeParse(decodeURIComponent(raw));
+  const parsed = githubUsernameSchema.safeParse(decodeParam(raw));
   if (!parsed.success) return { username: null, report: null };
   return { username: parsed.data, report: await getStoredReport(parsed.data) };
 });

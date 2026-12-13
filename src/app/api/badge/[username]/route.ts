@@ -3,6 +3,7 @@ import { getStoredReport } from "@/lib/analysis-cache";
 import { type BadgeComponent, renderBadge } from "@/lib/badge";
 import { withRequestLogging } from "@/lib/logger";
 import { githubUsernameSchema } from "@/lib/schemas";
+import { decodeParam } from "@/lib/route-param";
 
 export const runtime = "nodejs";
 
@@ -28,7 +29,7 @@ export const GET = withRequestLogging<{ params: Promise<{ username: string }> }>
   const roleParam = searchParams.get("role");
   const role = isRoleId(roleParam) && roleParam !== "general" ? roleParam : null;
 
-  const parsed = githubUsernameSchema.safeParse(decodeURIComponent((await params).username).replace(/\.svg$/i, ""));
+  const parsed = githubUsernameSchema.safeParse(decodeParam((await params).username).replace(/\.svg$/i, ""));
   if (!parsed.success) {
     return new Response(renderBadge({ username: "unknown", score: null, style, theme }), { status: 400, headers: HEADERS });
   }

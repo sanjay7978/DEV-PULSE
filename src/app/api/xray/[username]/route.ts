@@ -4,6 +4,7 @@ import { errorResponse, jsonError } from "@/lib/api";
 import { withRequestLogging } from "@/lib/logger";
 import { githubUsernameSchema } from "@/lib/schemas";
 import { resolveXray, xrayResponse } from "@/services/xray";
+import { decodeParam } from "@/lib/route-param";
 
 export const runtime = "nodejs";
 
@@ -16,7 +17,7 @@ const querySchema = z.object({ repo: z.string().trim().min(1).max(100).regex(/^[
  */
 export const GET = withRequestLogging<{ params: Promise<{ username: string }> }>("xray", async (request, log, { params }) => {
   try {
-    const username = githubUsernameSchema.parse(decodeURIComponent((await params).username));
+    const username = githubUsernameSchema.parse(decodeParam((await params).username));
     const query = querySchema.parse({ repo: new URL(request.url).searchParams.get("repo") });
     const report = await getStoredReport(username);
     if (!report) return jsonError("REPORT_NOT_FOUND", `No report for @${username} yet`, 404);
