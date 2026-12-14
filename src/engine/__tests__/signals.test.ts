@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { analyzeProfile, CATEGORY_MAX, SCORING_CONFIG } from "../index";
 import { isDescriptiveMessage } from "../scoring";
 import type { MergedPullRequest, RecentCommit } from "../types";
-import { NOW, profile, provenRepo } from "./fixtures";
+import { NOW, profile, provenRepo, weeklyContributions } from "./fixtures";
 
 const signalOf = (result: ReturnType<typeof analyzeProfile>, id: string) =>
   result.categories.flatMap((category) => category.signals).find((item) => item.id === id)!;
@@ -39,6 +39,15 @@ describe("weights", () => {
     const all = Object.values(SCORING_CONFIG.points).flatMap((group) => Object.entries(group as Record<string, number>));
     const strongest = all.sort((a, b) => b[1] - a[1])[0];
     expect(strongest[0]).toBe("external-prs");
+  });
+});
+
+describe("bounded signals can reach full points", () => {
+  it("a contribution every week of the year earns the whole consistency signal", () => {
+    const result = analyzeProfile(profile([provenRepo("shop")], { contributions: weeklyContributions(52) }), NOW);
+    expect(signalOf(result, "consistency").points).toBe(SCORING_CONFIG.points.activity.consistency);
+    const most = analyzeProfile(profile([provenRepo("shop")], { contributions: weeklyContributions(40) }), NOW);
+    expect(signalOf(most, "consistency").points).toBeLessThan(SCORING_CONFIG.points.activity.consistency);
   });
 });
 

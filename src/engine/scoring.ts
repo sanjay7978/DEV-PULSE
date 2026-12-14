@@ -1,4 +1,4 @@
-import { SCORING_CONFIG, toward } from "./config";
+import { SCORING_CONFIG, type ScoringTarget, toward } from "./config";
 import { isBotLogin } from "./classify";
 import { ciProof } from "./evidence";
 import { LIFESPAN_DAYS } from "./config";
@@ -203,7 +203,7 @@ function projectComplexity(counted: WeightedRepo[]): CategoryScore {
       "integration-breadth",
       "Breadth of integrations",
       POINTS.projectComplexity["integration-breadth"],
-      toward(breadth.size, "integrationBreadth") / toward(COMPLEXITY_CAPABILITIES.length, "integrationBreadth"),
+      bounded(breadth.size, "integrationBreadth", COMPLEXITY_CAPABILITIES.length),
       [...breadth.entries()]
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([capability, repos]) => ({ repo: repos.sort()[0], detail: `${capability}${repos.length > 1 ? ` (+${repos.length - 1} more repos)` : ""}` })),
@@ -247,6 +247,18 @@ function skillDiversity(counted: WeightedRepo[], technologies: DetectedTechnolog
 }
 
 /** Longest run of consecutive indices in a set (weeks or months, newest = 0). */
+/** A year has at most 52 full weeks in the window (a partial 53rd can appear). */
+const WEEKS_IN_YEAR = 52;
+
+/**
+ * `toward` for a count that can't exceed `max` (weeks in a year, months, the
+ * eight capabilities): reaching the maximum earns full points even when
+ * 1.5× the target is out of reach, so 100 stays attainable.
+ */
+function bounded(value: number, target: ScoringTarget, max: number): number {
+  return Math.min(1, toward(value, target) / toward(max, target));
+}
+
 function longestRun(indices: Set<number>): number {
   let best = 0;
   for (const index of indices) {
@@ -268,7 +280,7 @@ function activity(counted: WeightedRepo[], contributions: ContributionDay[] | nu
     const total = active.reduce((sum, day) => sum + day.count, 0);
     const stretch = longestRun(weeks);
     signals.push(
-      signal("consistency", "Consistent contributions", POINTS.activity.consistency, toward(weeks.size, "activeWeeks"), [
+      signal("consistency", "Consistent contributions", POINTS.activity.consistency, bounded(weeks.size, "activeWeeks", WEEKS_IN_YEAR), [
         { repo: PROFILE, detail: `${weeks.size} of the last 52 weeks with contributions (${total.toLocaleString("en-US")} total)` },
       ]),
       signal("stretch", "Longest active stretch", POINTS.activity.stretch, toward(stretch, "activeStretch"), stretch > 0 ? [{ repo: PROFILE, detail: `${stretch} week(s) in a row with contributions` }] : []),
@@ -298,7 +310,7 @@ function activity(counted: WeightedRepo[], contributions: ContributionDay[] | nu
     );
     const stretch = longestRun(months);
     signals.push(
-      signal("consistency", "Consistent contributions", POINTS.activity.consistency, toward(months.size, "activeMonthsFallback"), [
+      signal("consistency", "Consistent contributions", POINTS.activity.consistency, bounded(months.size, "activeMonthsFallback", 12), [
         { repo: PROFILE, detail: `Pushes in ${months.size} of the last 12 months (contribution calendar unavailable)` },
       ]),
       signal(

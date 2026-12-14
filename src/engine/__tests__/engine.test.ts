@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyzeProfile, CATEGORY_MAX, type EngineResult, SCORING_CONFIG, SCORING_VERSION } from "../index";
-import { GOOD_README, NOW, profile, provenRepo, repo, strongProfile, strongRepo, weeklyContributions } from "./fixtures";
+import { GOOD_README, maximalProfile, NOW, profile, provenRepo, repo, strongProfile, strongRepo, weeklyContributions } from "./fixtures";
 
 const categoryScore = (result: EngineResult, id: string) => result.categories.find((item) => item.id === id)?.score ?? -1;
 
@@ -54,6 +54,12 @@ describe("analyzeProfile — structure", () => {
   it("doesn't call two good projects strong", () => {
     expect(result.score).toBeGreaterThanOrEqual(40);
     expect(result.score).toBeLessThan(75);
+  });
+
+  it("can reach the full 100: every signal has an attainable maximum", () => {
+    const result = analyzeProfile(maximalProfile(), NOW);
+    expect(result.categories.map((item) => [item.id, item.score])).toEqual(result.categories.map((item) => [item.id, item.max]));
+    expect(result.score).toBe(100);
   });
 
   it("scores a genuinely strong profile as strong", () => {
