@@ -58,12 +58,35 @@ export function isSourcePath(path: string): boolean {
 /** Calls that define a test case, in the languages DevPulse reads. */
 const TEST_CASE = /\b(?:it|test|describe)(?:\.each\([^)]*\))?\s*\(\s*["'`]|^\s*(?:async\s+)?def\s+test_\w+|\bassert(?:Equal|True|_eq|That)?\b|@Test\b|#\[test\]|\bfunc\s+Test\w+\s*\(/m;
 
+/** An expression made only of literals and operators: it can't exercise project code. */
+export function isLiteralExpression(expression: string): boolean {
+  const stripped = expression
+    .replace(/(["'`])(?:\\.|(?!\1).)*\1/g, "0")
+    .replace(/\b(?:true|false|null|undefined|None|True|False|and|or|not|is|in)\b/g, "0")
+    .trim();
+  return stripped.length > 0 && /^[\d\s+\-*/%().,<>=!&|[\]{}]+$/.test(stripped);
+}
+
+/** The argument of each `expect(…)`, allowing one level of nested parentheses. */
+function expectArguments(text: string): string[] {
+  return [...text.matchAll(/\bexpect\s*\(((?:[^()]|\([^()]*\))*)\)/g)].map((match) => match[1]);
+}
+
+/** The expression of each Python `assert`, without its message. */
+function pythonAsserts(text: string): string[] {
+  return [...text.matchAll(/^\s*assert\s+(.+?)\s*(?:,\s*["'].*)?$/gm)].map((match) => match[1]);
+}
+
+/**
+ * True when a test file defines test cases that can exercise project code.
+ * Assertions made only of literals (`expect(1 + 1).toBe(2)`, `assert 1 + 1 == 2`)
+ * are not tests of anything; a file whose every JS `expect` and Python `assert`
+ * is literal doesn't count. Other languages keep the test-case check alone.
+ */
 export function hasTestCases(text: string): boolean {
   if (!TEST_CASE.test(text)) return false;
-  const literalExpectation = /\bexpect\s*\(\s*(?:true|false|null|undefined|-?\d+(?:\.\d+)?|["'][^"'\r\n]*["'])\s*\)/g;
-  const expectations = [...text.matchAll(/\bexpect\s*\(/g)];
-  // A suite made entirely of literal assertions never exercises project code.
-  return expectations.length === 0 || expectations.length > [...text.matchAll(literalExpectation)].length;
+  const assertions = [...expectArguments(text), ...pythonAsserts(text)];
+  return assertions.length === 0 || assertions.some((expression) => !isLiteralExpression(expression));
 }
 
 /** Source files whose names hint at wiring (entry points, data, auth, APIs) are read first: that's where imports live. */

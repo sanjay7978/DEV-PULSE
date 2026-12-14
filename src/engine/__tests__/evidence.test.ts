@@ -50,6 +50,21 @@ describe("paths", () => {
   });
 });
 
+describe("trivial tests don't count", () => {
+  it("rejects assertions made only of literals, in JS and Python", () => {
+    expect(hasTestCases('it("adds", () => { expect(1 + 1).toBe(2); });')).toBe(false);
+    expect(hasTestCases('test("true", () => expect("a" + "b").toEqual("ab"));')).toBe(false);
+    expect(hasTestCases("def test_math():\n    assert 1 + 1 == 2\n    assert True\n")).toBe(false);
+  });
+
+  it("accepts a file with one assertion that exercises project code", () => {
+    expect(hasTestCases('import { add } from "../src/add";\nit("adds", () => { expect(1).toBe(1); expect(add(1, 1)).toBe(2); });')).toBe(true);
+    expect(hasTestCases("from shop import total\n\ndef test_total():\n    assert total([1]) == 1, 'one item'\n")).toBe(true);
+    // Languages DevPulse can't parse this far keep the test-case check alone.
+    expect(hasTestCases("#[test]\nfn adds() { assert_eq!(1 + 1, 2); }")).toBe(true);
+  });
+});
+
 describe("tests need real test cases", () => {
   it("recognizes test cases in several languages", () => {
     expect(hasTestCases(REAL_TEST)).toBe(true);

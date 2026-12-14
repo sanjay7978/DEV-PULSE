@@ -84,7 +84,7 @@ export function labRepo(state: LabState): RepoInput {
   const imports = state.importsDependencies ? Object.keys(dependencies).map((dependency) => `import ${dependency.replace(/\W/g, "_")} from "${dependency}";`).join("\n") : "";
   const sources = ["src/index.js", "src/app.js", "src/routes.js", "src/db.js"];
   const tests = state.testsFolder && state.testCases ? ["tests/app.test.js", "tests/routes.test.js", "tests/db.test.js"] : [];
-  const realTest = 'import { describe, expect, it } from "vitest";\n\ndescribe("app", () => {\n  it("adds an expense", () => {\n    expect(1 + 1).toBe(2);\n  });\n});\n';
+  const realTest = 'import { describe, expect, it } from "vitest";\nimport { part1 } from "../src/app.js";\n\ndescribe("app", () => {\n  it("adds an expense", () => {\n    expect(part1()).toBe(1);\n  });\n});\n';
   const recentCommits = Array.from({ length: Math.min(total, 10) }, (_, index) => ({
     at: new Date(Date.parse("2026-10-01T00:00:00Z") - index * 3 * 86_400_000).toISOString(),
     message: `Add expense category filter step ${index + 1}`,
