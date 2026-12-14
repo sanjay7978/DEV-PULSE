@@ -42,6 +42,19 @@ describe("resolveViva", () => {
     expect(fetchVivaFiles).not.toHaveBeenCalled();
   });
 
+  it("waits for a set another instance is generating instead of generating a second one", async () => {
+    const published = { id: "b716a923-1262-482a-92e9-9c3af3f2f775", analyzedAt: report.meta.analyzedAt, source: "rules" as const, questions: [], generatedAt: report.meta.analyzedAt, partial: false };
+    vi.mocked(consumeRateLimits)
+      .mockResolvedValueOnce(allow(true)) // per-user quota
+      .mockResolvedValueOnce(allow(false)); // the generation claim is held elsewhere
+    vi.mocked(getVivaSet).mockResolvedValueOnce(null).mockResolvedValueOnce(published as never);
+    const { response, cached } = await resolveViva(report, log, { userId: "test" });
+    expect(cached).toBe(true);
+    expect(response.id).toBe(published.id);
+    expect(fetchVivaFiles).not.toHaveBeenCalled();
+    expect(vi.mocked(consumeRateLimits).mock.calls[1][0][0]).toMatchObject({ limit: 1, key: expect.stringMatching(/^viva:generate:/) });
+  });
+
   it("does not publish an empty set when GitHub reads fail", async () => {
     vi.mocked(fetchVivaFiles).mockRejectedValue(new Error("Timeout"));
     await expect(resolveViva(report, log, { userId: "test" })).rejects.toMatchObject({ statusCode: 503 });
