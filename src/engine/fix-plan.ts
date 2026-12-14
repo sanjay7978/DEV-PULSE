@@ -144,11 +144,11 @@ function testFile(ecosystem: Ecosystem, repo: RepoInput): { path: string; conten
     }
     case "python": {
       const subject = subjectFile(repo, /\.py$/);
-      const module = subject ? subject.replace(/\.py$/, "").replace(/\/(?:__init__)?$/, "").replace(/\//g, ".") : null;
+      const moduleName = subject ? subject.replace(/\.py$/, "").replace(/\/(?:__init__)?$/, "").replace(/\//g, ".") : null;
       return {
         path: "tests/test_smoke.py",
-        content: module
-          ? `# A starting point: replace it with a test of one real function from ${repo.name}.\nimport ${module} as subject\n\n\ndef test_loads():\n    assert subject is not None\n`
+        content: moduleName
+          ? `# A starting point: replace it with a test of one real function from ${repo.name}.\nimport ${moduleName} as subject\n\n\ndef test_loads():\n    assert subject is not None\n`
           : `# Replace this with a test of one real function from ${repo.name}:\n# from your_module import your_function\n\n\ndef test_does_the_thing_it_promises():\n    # assert your_function(input) == expected\n    pass\n`,
       };
     }
