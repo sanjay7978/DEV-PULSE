@@ -18,7 +18,7 @@ export { MAX_ACTIVITY_DAYS, normalizeActivity } from "./activity";
  * Bump whenever scoring logic changes in a way that changes results.
  * Cached analyses are keyed by this, so a bump invalidates them.
  */
-export const SCORING_VERSION = "2026.12.6";
+export const SCORING_VERSION = "2026.12.7";
 
 function rankRepos(facts: RepoFacts[], assessments: Map<string, RepoAssessment>): string[] {
   const value = (item: RepoFacts) => {

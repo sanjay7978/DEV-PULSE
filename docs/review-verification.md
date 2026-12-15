@@ -28,8 +28,40 @@ The latest public CI run seen during this check was on commit `d4efa1a`. The Pla
 
 ## Remaining release evidence
 
-The [score calibration protocol](../eval/score-labels/README.md) defines the blinded sample and agreement gates. The label file still needs independent human ratings. Viva now offers commit-backed excerpts using GitHub blame at the displayed revision. The independent grading pilot is still pending. Viva grading stays bound to the published set when separate instances race, although those instances may still duplicate generation work.
+The [score calibration protocol](../eval/score-labels/README.md) defines the blinded sample and agreement gates. The label file still needs independent human ratings. Viva now offers commit-backed excerpts using GitHub blame at the displayed revision. The independent grading pilot is still pending. Viva grading stays bound to the published set when separate instances race, and the first instance now holds a short Postgres claim so the others wait for its set instead of generating their own.
 
-Scoring version `2026.12.6` deduplicates identical inspected trees and repositories with substantial overlap in sampled source blobs. Uninspected trees and copies outside the matching threshold remain limitations. CI credit requires a recognized test command and a matching successful GitHub Actions step on the inspected commit. Custom-named steps and reusable workflows can lack CI credit.
+Scoring version `2026.12.6` (now `2026.12.7`, which also makes 100 reachable and rejects literal-only tests) deduplicates identical inspected trees and repositories with substantial overlap in sampled source blobs. Uninspected trees and copies outside the matching threshold remain limitations. CI credit requires a recognized test command and a matching successful GitHub Actions step on the inspected commit. Custom-named steps and reusable workflows can lack CI credit.
 
 The browser results cover a seeded local production build. A deployed CI result, a signed-in production pass with real providers, an independent contributor walkthrough and native Safari/Edge print and download checks remain release gates.
+
+## Status by finding
+
+Every numbered finding in the review, where it was fixed and what checks it. "Release gate" rows need people, accounts or browsers this repository can't supply.
+
+| # | Finding | Status | Fix and check |
+|---|---|---|---|
+| B1 | Viva sets could differ across cold starts; grading reloaded by position | Fixed | Immutable set IDs, grading by `getPublishedVivaSet`; a cross-instance generation claim (`VIVA_CLAIM_MS`). [Viva service tests](../src/services/__tests__/viva.test.ts) |
+| B2 | A scoring-version bump hid shared reports | Fixed | Previous-version reports render as a labelled snapshot with a refresh link. [Public report tests](../e2e/public.spec.ts) |
+| B3 | The 100-point scale topped out at 99 | Fixed | `bounded()` for counts with a hard maximum (weeks, months, capabilities); `maximalProfile` scores 100. [Engine tests](../src/engine/__tests__/engine.test.ts) |
+| B4 | REST failures made an organization look nonexistent | Fixed | [Account type tests](../src/services/github/__tests__/account-type.test.ts) |
+| B5 | Failed code reads looked like "no readable code" | Fixed | Failures and incomplete blame are reported apart from empty data. [Viva service tests](../src/services/__tests__/viva.test.ts) |
+| B6 | Shared AI capacity charged for ineligible feedback | Fixed | Charged only after eligibility (an answer and a provider available). [Viva feedback route](../src/app/api/viva/feedback/route.ts) |
+| B7 | Unknown disk size counted as empty | Fixed | `diskUsageKb` is nullable; the explicit empty flag decides. [Classify tests](../src/engine/__tests__/classify.test.ts) |
+| B8 | Double URI decode of usernames | Fixed | Commit `1f91517`, route tests |
+| B9 | Too few source samples granted full dependency credit | Fixed | Unverified dependencies earn nothing and are counted in the coverage note. [Evidence tests](../src/engine/__tests__/evidence.test.ts) |
+| B10 | Hydration error #418 on the report | Fixed | The render suite fails on hydration errors at 375, 768 and 1440 px. [Render tests](../e2e/report-rendering.spec.ts) |
+| B11 | Roast page had no H1 | Fixed | [Roast page](../src/app/report/%5Busername%5D/roast/page.tsx) |
+| B12, B16 | Viva and mock interview stalled on prompt playback | Fixed | Manual advance no longer waits for speech callbacks. [Mock tests](../e2e/mock-interview.spec.ts) · [Viva tests](../e2e/viva.spec.ts) |
+| B13 | No separate correctness grade in Viva | Fixed | Correctness is graded and shown per answer, apart from clarity. [Scorecard](../src/components/interview/scorecard.tsx) |
+| B14 | X-ray PNG export failed on a broken image | Fixed | The image is decoded before drawing, with a retry state. [Render tests](../e2e/report-rendering.spec.ts) |
+| B15 | "Download PDF" opened the print dialog | Fixed | Labelled "Print / save as PDF" |
+| S1 | Homepage probe address validation | Fixed | Non-global addresses rejected at parse and connect time; probes off by default. [Homepage tests](../src/services/__tests__/homepage-check.test.ts) |
+| S2 | Raw IPs in hourly rate-limit keys | Fixed | Namespaced HMACs; a migration clears the old buckets. [Anonymous tests](../src/lib/__tests__/anonymous.test.ts) |
+| S3 | Repository strings in trusted Viva metadata | Fixed | Trusted metadata is indexes and line numbers only. [Viva prompt tests](../src/services/ai/__tests__/viva-questions.test.ts) |
+| §8 | Shared deadlines, RAG and Viva cold-start coordination, provider telemetry | Fixed | Shared GitHub deadline, advisory lock for the chat index, generation claim for Viva, per-attempt tokens and latency |
+| §12 | Padding: duplicate projects, trivial tests, unrelated CI, bursts | Fixed | Renamed copies count once; literal-only assertions don't count; CI needs a matching test step; a one-day burst counts as one. [Attack tests](../src/engine/__tests__/attacks.test.ts) |
+| §9 | Contributor docs and templates | Fixed | [Contributing](../CONTRIBUTING.md), [Security](../SECURITY.md), issue and PR templates |
+| §12 | Score calibration with independent raters | Release gate | Protocol in [score labels](../eval/score-labels/README.md); needs human ratings |
+| §12 | Viva grading against human marks | Release gate | Rubric in [viva rubric](../eval/viva-rubric.md); needs a graded pilot |
+| §12–16 | Deployed CI on the final commit, signed-in production pass, Safari/Edge print and downloads, an outside contributor walkthrough | Release gate | Needs accounts, devices or people outside this repository |
+

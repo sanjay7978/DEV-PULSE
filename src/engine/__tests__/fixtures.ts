@@ -262,3 +262,45 @@ export const ATTACK_PROFILES: Record<string, () => ProfileInput> = {
       ),
     ),
 };
+
+const MAX_DEPENDENCIES = [
+  "next", "react", "@prisma/client", "next-auth", "stripe", "socket.io", "openai", "express", "bullmq", "@aws-sdk/client-s3",
+  "mongoose", "ioredis", "pg", "graphql", "fastify", "drizzle-orm", "@anthropic-ai/sdk", "langchain", "@google/generative-ai", "vue", "hono", "mysql2",
+];
+
+/**
+ * Every signal at its maximum: fourteen proven, released, long-lived
+ * products using every capability, a contribution every week, PRs merged
+ * into established projects, and stars. Exists to prove 100 is reachable.
+ */
+export function maximalProfile(): ProfileInput {
+  const extra: Record<string, string> = {
+    "src/lib/stack.ts": MAX_DEPENDENCIES.map((name, index) => `import m${index} from "${name}";`).join("\n"),
+  };
+  const repos = Array.from({ length: 14 }, (_, index) => {
+    const name = `product-${index}`;
+    const base = provenRepo(name);
+    return provenRepo(name, {
+      releases: 3,
+      closedIssues: 12,
+      earlyAuthoredCommits: 15,
+      commitCount: 120,
+      authoredCommitCount: 110,
+      stars: 40,
+      forks: 10,
+      files: { ...base.files, packageJson: packageJson(MAX_DEPENDENCIES, ["vitest", "typescript", "@playwright/test", "jest"]) },
+      tree: [...(base.tree ?? []), ...Object.keys(extra).map((path) => ({ path, size: 900 }))],
+      samples: { ...base.samples, ...extra },
+      recentCommits: Array.from({ length: 12 }, (_, day) => ({
+        at: `2026-10-${String(day + 1).padStart(2, "0")}T00:00:00Z`,
+        message: `Add order webhook number ${day}`,
+        author: "dev",
+        ci: "success" as const,
+      })),
+    });
+  });
+  return profile(repos, {
+    contributions: weeklyContributions(52),
+    mergedPullRequests: Array.from({ length: 6 }, (_, index) => ({ repo: `org${index}/lib`, owner: `org${index}`, stars: 5_000, mergedAt: "2026-08-01T00:00:00Z", mergedBy: "maintainer" })),
+  });
+}

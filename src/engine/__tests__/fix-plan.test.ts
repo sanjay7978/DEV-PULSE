@@ -204,4 +204,13 @@ describe("applyFix", () => {
     expect(tests.repo.tree?.some((file) => file.path === tests.file?.path)).toBe(true);
     expect(extractRepoFacts(tests.repo).testProof.value).toBeGreaterThan(0);
   });
+
+  it("offers a starter test that loads a real module, so it counts and isn't a literal assertion", () => {
+    const sources = Array.from({ length: 4 }, (_, index) => ({ path: `src/m${index}.ts`, size: 900 }));
+    const node = bareRepo("shop", { files: { packageJson: packageJson(["express"], ["vitest"]) }, tree: [...sources, { path: "tests/a.test.ts", size: 400 }], samples: { "tests/a.test.ts": 'import { m } from "../src/m0";\nit("m", () => expect(m()).toBe(1));' } });
+    const patch = applyFix("tests", node)!;
+    expect(patch.file?.content).toContain('import * as subject from "../src/m0";');
+    expect(patch.file?.content).not.toMatch(/expect\(1 \+ 1\)/);
+    expect(extractRepoFacts(patch.repo).testProof.value).toBeGreaterThan(0);
+  });
 });

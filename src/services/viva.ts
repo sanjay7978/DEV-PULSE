@@ -39,9 +39,43 @@ export interface ResolvedViva {
   cached: boolean;
 }
 
-// Concurrent starts on the same instance can reuse one publication. IDs still
-// address individual immutable sets when different instances start together.
+// Concurrent starts on the same instance share one generation. Across
+// instances, the first start takes a short claim in Postgres (the atomic
+// rate-limit table, one slot) and the others wait for its published set
+// instead of spending GitHub reads and AI calls on a second one. If the
+// claimant fails or takes too long, a waiter generates its own; each set
+// still has its own immutable ID, so grading never mixes them.
 const pending = new Map<string, Promise<ResolvedViva>>();
+
+/** How long a generation claim holds, how long a waiter waits for its set, and how often it looks. */
+export const VIVA_CLAIM_MS = 60_000;
+export const VIVA_CLAIM_WAIT_MS = 20_000;
+export const VIVA_CLAIM_POLL_MS = 500;
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function waitForPublished(username: string, analyzedAt: string, codeMode: VivaCodeMode): Promise<CachedViva | null> {
+  for (let waited = 0; waited < VIVA_CLAIM_WAIT_MS; waited += VIVA_CLAIM_POLL_MS) {
+    await sleep(VIVA_CLAIM_POLL_MS);
+    const hit = await getVivaSet(username, analyzedAt, codeMode);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+async function claimThenGenerate(report: AnalysisResult, repos: ReturnType<typeof vivaRepos>, log: Logger, codeMode: VivaCodeMode, cacheKey: string): Promise<ResolvedViva> {
+  const username = report.profile.username;
+  const claim = await consumeRateLimits([{ key: `viva:generate:${cacheKey}`, limit: 1, windowMs: VIVA_CLAIM_MS }]);
+  if (!claim.allowed) {
+    const published = await waitForPublished(username, report.meta.analyzedAt, codeMode);
+    if (published) {
+      log.info("viva_claim_waited", { codeMode });
+      return { response: toResponse(username, published, codeMode), cached: true };
+    }
+    log.warn("viva_claim_timed_out", { codeMode });
+  }
+  return generateViva(report, repos, log, codeMode);
+}
 
 export async function resolveViva(report: AnalysisResult, log: Logger, { userId, codeMode = "public" }: { userId: string; codeMode?: VivaCodeMode }): Promise<ResolvedViva> {
   const username = report.profile.username;
@@ -59,7 +93,7 @@ export async function resolveViva(report: AnalysisResult, log: Logger, { userId,
   const cacheKey = JSON.stringify([username.toLowerCase(), analyzedAt, codeMode]);
   const existing = pending.get(cacheKey);
   if (existing) return existing;
-  const started = generateViva(report, repos, log, codeMode);
+  const started = claimThenGenerate(report, repos, log, codeMode, cacheKey);
   pending.set(cacheKey, started);
   try {
     return await started;

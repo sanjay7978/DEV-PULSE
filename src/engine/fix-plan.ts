@@ -1,4 +1,5 @@
 import { looksLikeTutorialName } from "./classify";
+import { pickSampleFiles } from "./evidence";
 import { extractRepoFacts, type RepoFacts } from "./facts";
 import { type Ecosystem, FIX_KINDS, type FixKind } from "./fix-kinds";
 import { analyzeProfile } from "./index";
@@ -123,20 +124,34 @@ function ciWorkflow(ecosystem: Ecosystem, repo: RepoInput): string | null {
   }
 }
 
+/** A real source file the starter test can load: the first one `pickSampleFiles` would read, in the ecosystem's language. */
+function subjectFile(repo: RepoInput, extensions: RegExp): string | null {
+  return pickSampleFiles(repo.tree ?? []).sources.find((path) => extensions.test(path)) ?? null;
+}
+
 function testFile(ecosystem: Ecosystem, repo: RepoInput): { path: string; content: string } | null {
   switch (ecosystem) {
     case "node": {
       const typescript = (repo.languages.TypeScript ?? 0) > 0;
+      // A test must exercise project code to count (literal-only assertions don't), so it loads a real module.
+      const subject = subjectFile(repo, /\.(?:[cm]?[jt]sx?)$/);
+      const importLine = subject ? `import * as subject from "../${subject.replace(/\.[cm]?[jt]sx?$/, "")}";` : `// import * as subject from "../src/your-module";`;
+      const assertion = subject ? "expect(subject).toBeDefined();" : "// expect(yourFunction(input)).toEqual(expected);";
       return {
         path: `tests/smoke.test.${typescript ? "ts" : "js"}`,
-        content: `import { describe, expect, it } from "vitest";\n\n// Replace this with a test of one real function from ${repo.name}:\n// import { yourFunction } from "../src/your-module";\n\ndescribe("${repo.name}", () => {\n  it("does the thing it promises", () => {\n    expect(1 + 1).toBe(2);\n  });\n});\n`,
+        content: `import { describe, expect, it } from "vitest";\n${importLine}\n\n// A starting point: replace it with a test of one real function from ${repo.name}.\ndescribe("${repo.name}", () => {\n  it("loads", () => {\n    ${assertion}\n  });\n});\n`,
       };
     }
-    case "python":
+    case "python": {
+      const subject = subjectFile(repo, /\.py$/);
+      const moduleName = subject ? subject.replace(/\.py$/, "").replace(/\/(?:__init__)?$/, "").replace(/\//g, ".") : null;
       return {
         path: "tests/test_smoke.py",
-        content: `# Replace this with a test of one real function from ${repo.name}:\n# from your_module import your_function\n\n\ndef test_does_the_thing_it_promises():\n    assert 1 + 1 == 2\n`,
+        content: moduleName
+          ? `# A starting point: replace it with a test of one real function from ${repo.name}.\nimport ${moduleName} as subject\n\n\ndef test_loads():\n    assert subject is not None\n`
+          : `# Replace this with a test of one real function from ${repo.name}:\n# from your_module import your_function\n\n\ndef test_does_the_thing_it_promises():\n    # assert your_function(input) == expected\n    pass\n`,
       };
+    }
     case "rust":
       return {
         path: "tests/smoke.rs",

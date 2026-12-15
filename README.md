@@ -325,7 +325,7 @@ Six capped categories sum to 100. Each category is a set of signals; each signal
 - 30 empty repos, or a forks-only profile, score 0.
 - Ten polished-looking tutorial clones score well below two real projects.
 - Repositories with the same inspected Git root tree count once. Edited copies also count once when at least four files totaling 2 KB match by source path and Git blob ID, covering at least 80% of the observed source files and bytes in each copy. The [renamed-copy regression](src/engine/__tests__/attacks.test.ts) now scores 29 for 1, 3, 8 or 12 copies. The review's pre-fix fixture scored 28, 45, 67 and 69. Two distinct root trees still earn separate credit.
-- An empty tests folder, one sample test, a failing or abandoned workflow, a dead demo link and an unused dependency each earn 0.
+- An empty tests folder, one sample test, tests that only assert literals (`expect(1 + 1).toBe(2)`, `assert 1 + 1 == 2`), a failing or abandoned workflow, a dead demo link and an unused dependency each earn 0.
 - Stars can add at most 3 points; PRs you merged yourself, or into tiny repos, add little.
 - Committed secrets (a `.env` file, or an AWS/GitHub/OpenAI/Stripe/Google key or a private key in the files read) take up to 4 points off practices. The report names the file and the kind of key, never the value.
 - Six adversarial profiles (20 forks, 15 tutorial clones, empty test folders, keyword-stuffed READMEs, one giant bulk-uploaded repo, CI that always fails) each score under 30 and gain less than one real project would; a genuinely strong profile scores 75+. `/trust` lets you try the same attacks on a single repo.
