@@ -53,7 +53,7 @@ test.describe("public", () => {
     await page.goto(`/report/${CACHED_USER}`);
     await settle(page);
     await expect(page.getByTestId("score-timeline-headline")).toBeVisible();
-    const card = page.getByRole("heading", { name: "Progress and next steps" }).locator("..");
+    const card = page.locator("#score-timeline");
     await shootPadded(page, card, `${DIR}/progress.png`, 0);
   });
 
