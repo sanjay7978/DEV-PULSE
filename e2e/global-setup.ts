@@ -6,7 +6,8 @@ import { PrismaClient, type Prisma } from "@prisma/client";
 import { SCORING_VERSION } from "../src/engine";
 // The frozen sample, not the live landing one: the e2e scenarios (repos, job
 // match gaps, proofs) are written against its data, and a demo refresh must not move them.
-import demoReport from "../src/lib/__tests__/fixtures/sample-report.json";
+import frozenReport from "../src/lib/__tests__/fixtures/sample-report.json";
+import landingReport from "../src/demo/demo-report";
 import { locateProof, PROOF_VERSION, type ProofClaim, type ProofFiles, snippetUrl } from "../src/lib/proof";
 import { PROOF_TTL_MS } from "../src/lib/proof-cache";
 import { buildXray, XRAY_VERSION } from "../src/lib/xray";
@@ -19,6 +20,13 @@ import { hashResumeText } from "../src/lib/resume-claims-cache";
 import { normalizeResumeText, redactContactDetails, stripInstructions } from "../src/lib/resume-text";
 import { RESUME_EXTRACTOR_VERSION } from "../src/services/ai/resume-claims";
 import { CACHED_USER, E2E_DATABASE_URL, E2E_PORT, EXPIRED_RECRUITER_TOKEN, LEGACY_USER, LEGACY_VERSION, OTHER_RECRUITER_LINK_ID, OTHER_ROADMAP_ID, RESUME_TEXT_FIXTURE, SECOND_USER, STORAGE_STATE } from "./config";
+
+/**
+ * README captures (`npm run screenshots`, `npm run demo:video`) show the landing page's
+ * sample, scored by the current engine, so no picture carries a score the engine no longer gives.
+ */
+const capturing = Boolean(process.env.SCREENSHOTS || process.env.DEMO);
+const demoReport = capturing ? (landingReport as unknown as typeof frozenReport) : frozenReport;
 
 /** Resets the e2e database, seeds a signed-in user and two cached reports, and writes the session cookie. */
 export default async function globalSetup() {
@@ -106,7 +114,7 @@ export default async function globalSetup() {
     const base = {
       ...demoReport,
       scoring: { ...demoReport.scoring, version: SCORING_VERSION },
-      fixPlan,
+      fixPlan: capturing ? landingReport.fixPlan : fixPlan,
       meta: { ...demoReport.meta, scoringVersion: SCORING_VERSION, analyzedAt: now.toISOString() },
     };
     // A synthetic second profile with a different shape, so comparisons and role weighting show real differences.

@@ -14,6 +14,7 @@ npm run build        # next build
 npm test             # vitest run (unit tests, no network)
 npm run test:e2e     # Playwright against the production build (npm run build first; local Postgres on :55432 or E2E_DATABASE_URL)
 npm run screenshots  # regenerate docs/screenshots (after npm run build)
+npm run readme:art   # redraw docs/readme/ (hero + attack chart) from the engine; run after any scoring change, then recheck the numbers README.md quotes
 npm run demo:video   # re-record the 60 s demo (e2e/demo.spec.ts → scripts/make-demo.mjs, needs ffmpeg): public/demo/{devpulse-demo.mp4,.webm,poster.jpg} + docs/demo.gif
 npm run eval         # AI insights eval against real profiles (needs GITHUB_TOKEN + an LLM key)
 npm run ai:status    # provider chain + remaining free AI quota (OpenRouter key info; -- --gemini spends 1 Gemini request)
