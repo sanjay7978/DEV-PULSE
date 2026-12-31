@@ -4,9 +4,10 @@ import { matchJob } from "@/lib/job-match";
 import { type AnalysisResult, githubUsernameSchema, type JobRequirement } from "@/lib/schemas";
 
 /**
- * Shortlist mode: parse a pasted list of candidates, rank analyzed profiles
- * (by job fit when a job description is given, otherwise by role-weighted
- * score), and export the ranking as CSV. Pure and client-safe.
+ * Shortlist mode: parse a pasted list of candidates, rank analyzed profiles by
+ * the evidence for one job, and export the result as CSV. The profile score
+ * never decides an order: it isn't validated against human judgement, and it
+ * doesn't know the job. Pure and client-safe.
  */
 
 export const SHORTLIST_MAX = 10;
@@ -52,6 +53,7 @@ export type CandidateState =
 
 export interface RankedCandidate {
   username: string;
+  /** Null without a job to rank against. Equal evidence shares a rank. */
   rank: number | null;
   status: CandidateState["status"];
   message?: string;
@@ -103,8 +105,9 @@ function summarize(candidate: CandidateState, role: RoleId, requirements: JobReq
 
 /**
  * Ranks finished candidates; unfinished and failed ones follow in input order.
- * With a job description: fit score, then required skills demonstrated, then
- * score. Without: role-weighted score, then score. Ties keep input order.
+ * With a job description: fit, then required skills demonstrated; candidates
+ * equal on both share a rank. Without one there is no ranking, only the input
+ * order.
  */
 export function rankShortlist(candidates: CandidateState[], { role, requirements }: { role: RoleId; requirements: JobRequirement[] | null }): RankedCandidate[] {
   const rows = candidates.map((candidate, index) => ({ row: summarize(candidate, role, requirements), index }));
@@ -112,21 +115,18 @@ export function rankShortlist(candidates: CandidateState[], { role, requirements
   const pending = rows.filter(({ row }) => row.status === "queued" || row.status === "running");
   const failed = rows.filter(({ row }) => row.status === "error");
 
-  done.sort((a, b) => {
-    const x = a.row, y = b.row;
-    if (requirements) {
-      const fitDelta = (y.fit?.fitScore ?? -1) - (x.fit?.fitScore ?? -1);
-      if (fitDelta !== 0) return fitDelta;
-      const demonstratedDelta = (y.fit?.demonstrated ?? 0) - (x.fit?.demonstrated ?? 0);
-      if (demonstratedDelta !== 0) return demonstratedDelta;
-    } else {
-      const roleDelta = (y.roleScore ?? 0) - (x.roleScore ?? 0);
-      if (roleDelta !== 0) return roleDelta;
-    }
-    return (y.score ?? 0) - (x.score ?? 0) || a.index - b.index;
-  });
+  const byEvidence = (x: RankedCandidate, y: RankedCandidate) =>
+    (y.fit?.fitScore ?? -1) - (x.fit?.fitScore ?? -1) || (y.fit?.demonstrated ?? 0) - (x.fit?.demonstrated ?? 0);
+  done.sort((a, b) => byEvidence(a.row, b.row) || a.index - b.index);
 
-  return [...done.map(({ row }, i) => ({ ...row, rank: i + 1 })), ...pending.map(({ row }) => row), ...failed.map(({ row }) => row)];
+  const ranked: RankedCandidate[] = [];
+  for (const [index, { row }] of done.entries()) {
+    const previous = ranked[index - 1];
+    // Nothing in the job could be checked against code: no evidence, no rank.
+    const rank = typeof row.fit?.fitScore !== "number" ? null : previous && byEvidence(previous, row) === 0 ? previous.rank : index + 1;
+    ranked.push({ ...row, rank });
+  }
+  return [...ranked, ...pending.map(({ row }) => row), ...failed.map(({ row }) => row)];
 }
 
 /**
@@ -147,9 +147,9 @@ export function toCsv(rows: RankedCandidate[], { role, hasJob, siteUrl }: { role
     "Rank",
     "Username",
     "Name",
-    "Score",
-    ...(role === "general" ? [] : [`${roleLabel} score`]),
     ...(hasJob ? ["Job fit", "Required skills demonstrated", "Required gaps"] : []),
+    "Profile score (not used to rank)",
+    ...(role === "general" ? [] : [`${roleLabel} score (not used to rank)`]),
     "Top technologies",
     "Report",
     "Status",
@@ -159,9 +159,9 @@ export function toCsv(rows: RankedCandidate[], { role, hasJob, siteUrl }: { role
       row.rank ?? "",
       row.username,
       row.report?.profile.name ?? "",
+      ...(hasJob ? [row.fit?.fitScore ?? "", row.fit ? `${row.fit.demonstrated}/${row.fit.assessable}` : "", row.fit?.gaps.join("; ") ?? ""] : []),
       row.score ?? "",
       ...(role === "general" ? [] : [row.roleScore ?? ""]),
-      ...(hasJob ? [row.fit?.fitScore ?? "", row.fit ? `${row.fit.demonstrated}/${row.fit.assessable}` : "", row.fit?.gaps.join("; ") ?? ""] : []),
       row.technologies?.join("; ") ?? "",
       row.status === "done" ? `${siteUrl.replace(/\/$/, "")}/report/${row.username.toLowerCase()}` : "",
       row.status === "done" ? (partialCaption(row.report?.partial) ?? "analyzed") : row.status === "error" ? `error: ${row.message ?? ""}` : row.status,

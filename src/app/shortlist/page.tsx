@@ -22,7 +22,7 @@ export default async function ShortlistPage({ searchParams }: { searchParams: Pr
     <>
       <AppShell user={user}>
         <PageHeader icon="shortlist" path="workspace / shortlist" title="Rank candidates for a role">
-          Paste up to ten GitHub usernames, optionally with a job description. Everyone is scored by the same deterministic engine and ranked side by side; export the result as CSV.
+          Paste up to ten GitHub usernames and the job description. Candidates are ranked only by what their public code shows for that job, never by their profile score; export the result as CSV.
         </PageHeader>
         <div>
           <Shortlister initialUsernames={initial} initialRole={initialRole} />
