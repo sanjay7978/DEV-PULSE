@@ -7,10 +7,13 @@ import { type AnalysisResult, analysisResultSchema } from "@/lib/schemas";
 /**
  * Postgres cache for finished analyses. Repeat lookups skip GitHub and the
  * LLM entirely. Rule-based results (an LLM failure or the daily cap) are
- * kept only briefly, so a transient outage doesn't pin a worse report.
+ * kept only briefly, so a transient outage doesn't pin a worse report, and so
+ * are partial reads of GitHub, which also never replace a complete report
+ * that is still current.
  */
 
 export const RULES_TTL_MS = 60 * 60 * 1_000;
+export const PARTIAL_TTL_MS = 10 * 60 * 1_000;
 
 export async function getCachedAnalysis(username: string, now = new Date()): Promise<AnalysisResult | null> {
   const row = await prisma.analysis.findUnique({
@@ -44,7 +47,11 @@ export async function getStoredReport(username: string): Promise<AnalysisResult 
 }
 
 export async function storeAnalysis(result: AnalysisResult, now = new Date()): Promise<void> {
-  const ttlMs = result.insightsSource === "rules" ? RULES_TTL_MS : getCacheEnv().ANALYSIS_CACHE_TTL_HOURS * 60 * 60 * 1_000;
+  if (result.partial) {
+    const current = await getCachedAnalysis(result.profile.username, now);
+    if (current && !current.partial) return;
+  }
+  const ttlMs = result.partial ? PARTIAL_TTL_MS : result.insightsSource === "rules" ? RULES_TTL_MS : getCacheEnv().ANALYSIS_CACHE_TTL_HOURS * 60 * 60 * 1_000;
   const key = { username: result.profile.username.toLowerCase(), scoringVersion: result.meta.scoringVersion };
   const data = { result: result as unknown as Prisma.InputJsonValue, createdAt: now, expiresAt: new Date(now.getTime() + ttlMs) };
 

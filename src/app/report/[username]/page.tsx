@@ -9,6 +9,7 @@ import { AppShell } from "@/components/shell/app-shell";
 import { Button } from "@/components/ui/button";
 import { getStoredReport } from "@/lib/analysis-cache";
 import { authLoginHref } from "@/lib/auth-return";
+import { partialCaption } from "@/lib/partial-score";
 import { getSessionUser } from "@/lib/auth";
 import { githubUsernameSchema } from "@/lib/schemas";
 import { SCORING_VERSION } from "@/engine";
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
   const name = report.profile.name ?? report.profile.username;
   const title = `${name} — ${report.score}/100`;
-  const description = `${scoreBand(report.score)}. ${report.summary}`.slice(0, 200);
+  const description = `${partialCaption(report.partial) ?? scoreBand(report.score)}. ${report.summary}`.slice(0, 200);
   return {
     title,
     description,

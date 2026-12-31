@@ -6,6 +6,7 @@ import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ROLE_IDS, ROLE_PRESETS, type RoleId } from "@/engine/roles";
+import { partialCaption } from "@/lib/partial-score";
 import { AnalyzeError, requestAnalysis } from "@/lib/analyze-client";
 import {
   apiErrorSchema,
@@ -113,6 +114,7 @@ function CandidateRow({ row, role, hasJob }: { row: RankedCandidate; role: RoleI
       <td className="px-4 py-4">
         <span className="font-mono text-xl tabular-nums">{role === "general" ? row.score : row.roleScore}</span>
         {role !== "general" && <span className="block text-xs text-subtle-foreground">General {row.score}</span>}
+        {row.report?.partial && <span className="block text-xs text-warning">{partialCaption(row.report.partial)}</span>}
       </td>
       {hasJob && (
         <td className="px-4 py-4">

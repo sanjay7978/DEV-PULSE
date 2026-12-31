@@ -1,4 +1,4 @@
-import type { EngineResult, ProfileInput } from "@/engine";
+import type { EngineResult, PartialRead, ProfileInput } from "@/engine";
 import type { FixPlan } from "@/engine/fix-plan";
 import type { AnalysisResult } from "@/lib/schemas";
 
@@ -17,12 +17,14 @@ export function assembleResult({
   engine,
   plan,
   insights,
+  partial = null,
   now,
 }: {
   profile: ProfileInput;
   engine: EngineResult;
   plan: FixPlan;
   insights: ReportInsights;
+  partial?: PartialRead | null;
   now: Date;
 }): AnalysisResult {
   const repoByName = new Map(profile.repos.map((repo) => [repo.name, repo]));
@@ -42,6 +44,7 @@ export function assembleResult({
     },
     score: engine.score,
     evidenceCoverage: engine.evidenceCoverage,
+    ...(partial ? { partial } : {}),
     scoring: { version: engine.version, categories: engine.categories },
     technologies: engine.technologies.map((technology) => ({
       name: technology.name,

@@ -236,7 +236,7 @@ export function ciProof(repo: RepoInput, workflows: string[], now: Date): CiProo
 // ---------------------------------------------------------------- imports
 
 /** PyPI names whose import name differs. */
-const PYTHON_MODULES: Record<string, string> = {
+export const PYTHON_MODULES: Record<string, string> = {
   "psycopg2-binary": "psycopg2",
   pyjwt: "jwt",
   "python-jose": "jose",

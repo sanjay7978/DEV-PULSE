@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { topProgrammingLanguages } from "@/lib/languages";
+import { partialCaption } from "@/lib/partial-score";
 import { cn } from "@/lib/utils";
 
 function strongTech(result: AnalysisResult): Set<string> {
@@ -78,6 +79,7 @@ export function CompareView({ a, b, onBattle }: { a: AnalysisResult; b: Analysis
             </div>
             <ScoreGauge score={scores[index].score} size={140} />
             <p className="text-sm font-medium">{scoreBand(scores[index].score)}</p>
+            {person.partial && <p className="text-xs text-warning">{partialCaption(person.partial)}</p>}
             <p className="text-xs text-muted-foreground">
               {person.repoStats.original} original repos · {topProgrammingLanguages(person).join(", ") || "no languages"}
             </p>

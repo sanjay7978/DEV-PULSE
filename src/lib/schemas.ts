@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ECOSYSTEMS, FIX_KINDS } from "@/engine/fix-kinds";
+import { UNREAD_PARTS } from "@/engine/types";
 import { ERROR_CODES } from "@/lib/errors";
 
 /**
@@ -128,6 +129,15 @@ export const analysisResultSchema = z.object({
     unverifiedDependencies: z.number().int().nonnegative(),
     calendarAvailable: z.boolean(),
   }).optional(),
+  /** Set when GitHub didn't return everything: the scores a complete read could have given. */
+  partial: z
+    .object({
+      low: z.number().min(0).max(100),
+      high: z.number().min(0).max(100),
+      openEnded: z.boolean(),
+      missing: z.array(z.enum(UNREAD_PARTS)).min(1),
+    })
+    .optional(),
   scoring: z.object({
     version: z.string(),
     categories: z.array(categoryScoreSchema),
