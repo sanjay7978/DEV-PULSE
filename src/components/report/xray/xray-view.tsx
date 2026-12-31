@@ -1,13 +1,14 @@
 "use client";
 
 import { Download, ExternalLink, GitCommitHorizontal, LoaderCircle, ScanLine, Sparkles, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { apiErrorSchema, type XrayDescriptions, type XrayResponse, xrayDescribeResponseSchema, xrayResponseSchema } from "@/lib/schemas";
 import { prefersReducedMotion } from "@/lib/use-in-view";
 import { cn } from "@/lib/utils";
 import { LAYER_LABELS, type XrayLayer, xrayUrl } from "@/lib/xray";
-import { ProofButton } from "../proof/proof-context";
+import { xrayProjects } from "@/lib/own-projects";
+import { ProofButton, useProofReport } from "../proof/proof-context";
 import { OPEN_XRAY_EVENT } from "./xray-context";
 import { LAYER_COLORS, XrayDiagram } from "./xray-diagram";
 
@@ -44,11 +45,14 @@ function standaloneSvg(svg: SVGSVGElement, width: number, height: number): strin
  * every path, linked to GitHub at that commit.
  */
 export function XrayView({ username, signedIn, syncHash }: { username: string; signedIn: boolean; syncHash: boolean }) {
+  const report = useProofReport();
+  const projects = useMemo(() => (report ? xrayProjects(report) : []), [report]);
   const dialog = useRef<HTMLDialogElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const previousHash = useRef<string | null>(null);
   const [repo, setRepo] = useState<string | null>(null);
-  const [state, setState] = useState<State>({ status: "loading" });
+  const latest = useRef<string | null>(null);
+  const [state, applyState] = useState<State>({ status: "loading" });
   const [progress, setProgress] = useState(0);
   const [reduced, setReduced] = useState(false);
   const [selected, setSelected] = useState<XrayLayer | null>(null);
@@ -58,6 +62,11 @@ export function XrayView({ username, signedIn, syncHash }: { username: string; s
 
   const load = useCallback(
     async (name: string) => {
+      latest.current = name;
+      const setState = (next: State) => {
+        // A slower answer for a project they've since left is dropped.
+        if (latest.current === name) applyState(next);
+      };
       setState({ status: "loading" });
       setDescriptions(null);
       setDescribing("idle");
@@ -72,6 +81,7 @@ export function XrayView({ username, signedIn, syncHash }: { username: string; s
           setState({ status: "error", message: "Couldn't read this X-ray." });
           return;
         }
+        if (latest.current !== name) return;
         setState({ status: "ready", data: parsed.data });
         setDescriptions(parsed.data.descriptions);
         setProgress(prefersReducedMotion() ? 1 : 0);
@@ -99,10 +109,14 @@ export function XrayView({ username, signedIn, syncHash }: { username: string; s
   );
 
   useEffect(() => {
-    const onOpen = (event: Event) => show((event as CustomEvent<string>).detail);
+    const onOpen = (event: Event) => {
+      const name = (event as CustomEvent<string | null>).detail ?? projects[0];
+      if (name) show(name);
+      else toast("This profile has no projects to X-ray");
+    };
     window.addEventListener(OPEN_XRAY_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_XRAY_EVENT, onOpen);
-  }, [show]);
+  }, [show, projects]);
 
   // A shared #xray= link opens straight to it.
   useEffect(() => {
@@ -216,6 +230,21 @@ export function XrayView({ username, signedIn, syncHash }: { username: string; s
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2" data-print-hide>
+              {projects.length > 1 && (
+                <select
+                  aria-label="Project to X-ray"
+                  value={repo}
+                  onChange={(event) => show(event.target.value)}
+                  className="h-8 max-w-52 rounded-full border border-night-border bg-night px-3 text-xs font-medium text-night-foreground hover:border-night-foreground"
+                  data-testid="xray-project"
+                >
+                  {(projects.includes(repo) ? projects : [repo, ...projects]).map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              )}
               {data && !tooSmall && (
                 <>
                   {signedIn ? (

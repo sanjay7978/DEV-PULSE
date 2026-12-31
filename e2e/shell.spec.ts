@@ -86,8 +86,11 @@ test.describe("signed in", () => {
 
     // The playful extras live in the Showcase tab, not the dock: nothing appears twice.
     await expect(dock.getByRole("button", { name: "Wrapped" })).toHaveCount(0);
+    // The main project's X-ray isn't seeded and the server can't reach GitHub: answer with the seeded one.
+    await page.route("**/api/xray/**", (route) => route.continue({ url: route.request().url().replace(/repo=[^&]*/, "repo=bakery-ai-agent") }));
     await dock.getByRole("button", { name: "Repo X-ray" }).click();
-    await expect(page.getByRole("tab", { name: "Projects" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("xray-view").getByTestId("xray-box")).toHaveCount(4);
+    await page.keyboard.press("Escape");
 
     await dock.getByRole("link", { name: `Compare @${CACHED_USER} with…` }).click();
     await expect(page).toHaveURL(`/compare?a=${CACHED_USER}`);

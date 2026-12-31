@@ -41,6 +41,7 @@ export type ReportAction =
   | { type: "readme" }
   | { type: "story" }
   | { type: "viva" }
+  | { type: "xray" }
   | { type: "three-way" }
   | { type: "recruiter" }
   | { type: "scroll"; target: string; tab?: ReportTabId };
@@ -169,7 +170,7 @@ export const FEATURES: Feature[] = [
     id: "xray",
     label: "Repo X-ray",
     icon: "xray",
-    action: { type: "scroll", target: "projects-grid", tab: "projects" },
+    action: { type: "xray" },
     description: "See any project's architecture as a live diagram.",
     keywords: "architecture diagram layers structure",
     requiresAuth: false,

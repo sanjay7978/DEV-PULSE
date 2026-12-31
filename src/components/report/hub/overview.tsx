@@ -9,6 +9,7 @@ import { NextSteps } from "../next-steps";
 import { ScoreBreakdown } from "../score-breakdown";
 import { ScoreTimeline } from "../score-timeline";
 import { ProofButton } from "../proof/proof-context";
+import { XrayShortcuts } from "../xray/xray-context";
 import { type HubSectionProps, RepoLink, SectionLabel } from "./shared";
 
 const SOURCE_LABELS: Record<AnalysisResult["insightsSource"], string> = {
@@ -76,6 +77,8 @@ export function OverviewTab({ result, Section, Sub, history, recheck }: HubSecti
                 <p className="mt-2 whitespace-pre-line text-sm leading-7 text-muted-foreground">{insights.projectInsights}</p>
               </>
             )}
+
+            <XrayShortcuts />
 
             {(insights.recommendedRoles.length > 0 || insights.profileAssessment) && (
               <div className="mt-8 rounded-lg border border-border bg-muted/60 p-4">

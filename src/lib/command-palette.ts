@@ -19,6 +19,7 @@ export type Command =
   | { id: string; kind: "three-way"; label: string; hint: string }
   | { id: string; kind: "fix"; label: string; hint: string }
   | { id: string; kind: "timeline"; label: string; hint: string }
+  | { id: string; kind: "xray"; label: string; hint: string }
   | { id: string; kind: "recruiter"; label: string; hint: string }
   | { id: string; kind: "features"; label: string; hint: string };
 
@@ -43,6 +44,7 @@ export function paletteCommands(
     fix = false,
     timeline = false,
     recruiter = false,
+    xray = false,
   }: {
     onReport: boolean;
     wrapped?: boolean;
@@ -53,6 +55,7 @@ export function paletteCommands(
     fix?: boolean;
     timeline?: boolean;
     recruiter?: boolean;
+    xray?: boolean;
   },
 ): Command[] {
   const trimmed = query.trim().replace(/^@/, "");
@@ -85,6 +88,9 @@ export function paletteCommands(
   }
   if (timeline && (!query.trim() || matches(query, "score timeline history progress what changed over time trend"))) {
     commands.push({ id: "timeline", kind: "timeline", label: "Score timeline", hint: "What changed and why" });
+  }
+  if (xray && (!query.trim() || matches(query, "repo x-ray xray architecture diagram structure layers how it is built"))) {
+    commands.push({ id: "xray", kind: "xray", label: "Repo X-ray", hint: "Architecture diagram" });
   }
   if (recruiter && (!query.trim() || matches(query, "recruiter link brief share hiring manager application pdf one page"))) {
     commands.push({ id: "recruiter", kind: "recruiter", label: "Make a recruiter link", hint: "Private one-page brief" });

@@ -6,6 +6,7 @@ import type { ReportAction } from "@/lib/features";
 import { OPEN_LAUNCHER_EVENT } from "@/lib/features";
 import { OPEN_THREE_WAY_EVENT } from "@/lib/report-tabs";
 import { prefersReducedMotion } from "@/lib/use-in-view";
+import { openXray } from "@/components/report/xray/xray-context";
 import { openReadmeCards } from "@/components/report/readme-cards";
 import { toast } from "@/components/ui/toast";
 import { openRecruiterLink } from "@/components/brief/recruiter-links";
@@ -52,6 +53,11 @@ export function runReportAction(action: ReportAction): void {
       // The viva is mounted only for signed-in users; otherwise the tab explains why.
       if (document.querySelector('[data-testid="viva-dialog"]')) openViva();
       else openTab("interview");
+      break;
+    case "xray":
+      // The diagram needs a stored report; the landing sample shows its projects instead.
+      if (document.querySelector('[data-testid="xray-view"]')) openXray();
+      else openTab("projects");
       break;
     case "three-way":
       openTab("job-fit");
