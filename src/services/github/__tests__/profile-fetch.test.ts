@@ -50,6 +50,39 @@ function fakeGitHub(total: number, fail: Fail = () => false) {
 const NONE = { repositories: false, details: [], authorship: [], trees: [], samples: [], maintenance: false };
 
 describe("fetchGitHubProfile", () => {
+  it("asks for the last finished run only when tests are still running", async () => {
+    const ci = (status: string, conclusion: string | null) => ({ app: { slug: "github-actions" }, status, conclusion, workflowRun: { file: { path: ".github/workflows/ci.yml" } } });
+    const base = fakeGitHub(1);
+    const inner = globalThis.fetch;
+    const pendingQueries: string[] = [];
+    const answer = (status: string, conclusion: string | null) => vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      const { query } = JSON.parse(String(init.body)) as Body;
+      if (query.startsWith("query PendingRuns")) {
+        pendingQueries.push(query);
+        const job = { conclusion: "SUCCESS", steps: { nodes: [{ name: "Run npm test", conclusion: "SUCCESS" }] } };
+        return Response.json({ data: { r0: { object: { testSuites: { nodes: [{ ...ci("COMPLETED", "SUCCESS"), checkRuns: { nodes: [job] } }] } } } } });
+      }
+      const response = await inner(url, init);
+      if (!query.startsWith("query Details")) return response;
+      const body = await response.json();
+      const target = body.data.r0.defaultBranchRef.target;
+      target.testSuites = { nodes: [{ ...ci(status, conclusion), checkRuns: { nodes: [] } }] };
+      target.recent = { nodes: [{ oid: "older", committedDate: "2025-12-31T00:00:00Z", messageHeadline: "work", author: null, checkSuites: { nodes: [ci("COMPLETED", "SUCCESS")] } }] };
+      body.data.r0.workflows = { entries: [{ name: "ci.yml", object: { text: "steps:\n  - run: npm test" } }] };
+      return Response.json(body);
+    });
+    answer("IN_PROGRESS", null);
+    const running = await fetchGitHubProfile("dev");
+    expect(running.profile.repos[0].head?.pendingRuns).toEqual([{ path: ".github/workflows/ci.yml", committedAt: "2025-12-31T00:00:00Z", passingSteps: ["Run npm test"] }]);
+    expect(pendingQueries).toHaveLength(1);
+    expect(pendingQueries[0]).toContain('object(oid: "older")');
+    answer("COMPLETED", "SUCCESS");
+    const finished = await fetchGitHubProfile("dev");
+    expect(finished.profile.repos[0].head?.pendingRuns).toBeUndefined();
+    expect(pendingQueries).toHaveLength(1);
+    expect(base.length).toBeGreaterThan(0);
+  });
+
   it("reads up to 100 repos in pages of 50 and reports no gaps", async () => {
     const calls = fakeGitHub(240);
     const { profile } = await fetchGitHubProfile("dev");

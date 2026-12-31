@@ -201,6 +201,24 @@ function passedTestWorkflow(repo: RepoInput, workflows: string[], passingSteps: 
   });
 }
 
+/** Workflow files that run a recognized test command: the only ones whose result matters here. */
+export function testWorkflowPaths(workflows: Record<string, string>): string[] {
+  return Object.entries(workflows).flatMap(([name, definition]) => (testCommands(definition).length > 0 ? [WORKFLOW_PATH_PREFIX + name] : []));
+}
+
+/**
+ * The newest commit's tests may still be running, which says nothing about them yet:
+ * the same workflow's last finished run is the latest result there is.
+ */
+function pendingProof(repo: RepoInput, workflows: string[], now: Date): CiProof | null {
+  for (const run of repo.head?.pendingRuns ?? []) {
+    if (Math.floor((now.getTime() - Date.parse(run.committedAt)) / DAY_MS) > CI_FRESH_DAYS) continue;
+    const workflow = passedTestWorkflow(repo, workflows, { [run.path]: run.passingSteps });
+    if (workflow) return { state: "passing", at: run.committedAt, value: 1, note: `Test step passed on the last finished run (${workflow}); the newest commit's run hasn't finished` };
+  }
+  return null;
+}
+
 /** The latest GitHub Actions result on the default branch, judged at `now`. */
 export function ciProof(repo: RepoInput, workflows: string[], now: Date): CiProof {
   if (workflows.length === 0) return { state: "never-ran", at: null, value: 0, note: "" };
@@ -211,7 +229,7 @@ export function ciProof(repo: RepoInput, workflows: string[], now: Date): CiProo
     if (!passingSteps) return { state: "unknown", at, value: 0, note: "Could not check test steps on the inspected revision" };
     const workflow = passedTestWorkflow(repo, workflows, passingSteps);
     if (!workflow) {
-      return { state: "tests-unverified", at, value: 0, note: "No successful recognized test step on the inspected revision" };
+      return pendingProof(repo, workflows, now) ?? { state: "tests-unverified", at, value: 0, note: "No successful recognized test step on the inspected revision" };
     }
     return { state: "passing", at, value: 1, note: `Test step passed on the inspected revision (${workflow})` };
   }

@@ -27,7 +27,7 @@ const repoInputSchema = z.object({
   languages: z.record(z.string(), z.number()),
   rootEntries: z.array(z.object({ name: z.string(), type: z.enum(["blob", "tree"]) })).nullable(),
   rootTreeOid: z.string().nullable().optional(),
-  head: z.object({ oid: z.string(), committedAt: z.string(), passingSteps: z.record(z.string(), z.array(z.string())).nullable() }).nullable().optional(),
+  head: z.object({ oid: z.string(), committedAt: z.string(), passingSteps: z.record(z.string(), z.array(z.string())).nullable(), pendingRuns: z.array(z.object({ path: z.string(), committedAt: z.string(), passingSteps: z.array(z.string()) })).optional() }).nullable().optional(),
   commitCount: z.number().nullable(),
   authoredCommitCount: z.number().nullable(),
   files: z

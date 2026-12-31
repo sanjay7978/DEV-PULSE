@@ -142,6 +142,20 @@ describe("CI must be passing and recent", () => {
     expect(ciProof(verified, ["ci.yml"], NOW)).toMatchObject({ state: "passing", value: 1, at: head.committedAt });
   });
 
+  it("uses the last finished run while the newest commit's tests are still running", () => {
+    const files = { workflows: { "ci.yml": "steps:\n  - run: npm test", "deploy.yml": "steps:\n  - run: npm run deploy" } };
+    const path = ".github/workflows/ci.yml";
+    const head = (pendingRuns?: Array<{ path: string; committedAt: string; passingSteps: string[] }>) =>
+      repo({ files, recentCommits: [], head: { oid: "new", committedAt: "2026-10-10T00:00:00Z", passingSteps: {}, pendingRuns } });
+    const judge = (project: ReturnType<typeof repo>) => ciProof(project, Object.keys(files.workflows), NOW);
+    expect(judge(head([{ path, committedAt: "2026-10-01T00:00:00Z", passingSteps: ["Run npm test"] }]))).toMatchObject({ state: "passing", value: 1, at: "2026-10-01T00:00:00Z" });
+    // Nothing running, a last run that failed, one that is too old, and a pass from another workflow earn nothing.
+    expect(judge(head())).toMatchObject({ value: 0 });
+    expect(judge(head([{ path, committedAt: "2026-10-01T00:00:00Z", passingSteps: [] }]))).toMatchObject({ value: 0 });
+    expect(judge(head([{ path, committedAt: "2026-05-01T00:00:00Z", passingSteps: ["Run npm test"] }]))).toMatchObject({ value: 0 });
+    expect(judge(head([{ path: ".github/workflows/deploy.yml", committedAt: "2026-10-01T00:00:00Z", passingSteps: ["Run npm test"] }]))).toMatchObject({ value: 0 });
+  });
+
   it("does not count a custom step name that impersonates a test command", () => {
     const project = repo({
       head: { oid: "pinned-head", committedAt: "2026-10-10T00:00:00Z", passingSteps: { ".github/workflows/main.yml": ["Run npm test"] } },
