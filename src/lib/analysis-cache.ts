@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { SCORING_VERSION } from "@/engine";
 import { getCacheEnv } from "@/lib/env";
+import { isOptedOut } from "@/lib/opt-out";
 import { prisma } from "@/lib/prisma";
 import { type AnalysisResult, analysisResultSchema } from "@/lib/schemas";
 
@@ -30,14 +31,16 @@ export async function getCachedAnalysis(username: string, now = new Date()): Pro
 /**
  * Latest stored report for a username, even if past its cache TTL. Used by
  * public share links, which should keep working after the cache expires
- * (the page shows when the analysis was run).
+ * (the page shows when the analysis was run). Null once the owner had it
+ * removed, even if an analysis was still running at that moment.
  */
 export async function getStoredReport(username: string): Promise<AnalysisResult | null> {
-  const rows = await prisma.analysis.findMany({
+  const [optedOut, rows] = await Promise.all([isOptedOut(username), prisma.analysis.findMany({
     where: { username: username.toLowerCase() },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: { result: true, scoringVersion: true },
-  });
+  })]);
+  if (optedOut) return null;
   const current = rows.find((row) => row.scoringVersion === SCORING_VERSION);
   for (const row of current ? [current, ...rows.filter((row) => row !== current)] : rows) {
     const parsed = analysisResultSchema.safeParse(row.result);

@@ -105,6 +105,7 @@ flowchart LR
 
 - **Insights** must cite repositories that exist. A sentence naming a technology the engine didn't detect is removed.
 - **Job matching** lets the model read the job description, never the candidate. The match itself is deterministic, so a profile can't talk its way into a better fit.
+- **Reports can be removed.** The owner of a GitHub account can [delete its report](https://dev-pulse-alpha-nine.vercel.app/remove-report) and block new ones, without a DevPulse account. Signed-in users can delete theirs. [Code](src/lib/opt-out.ts)
 - **Resumes** are never stored or logged. Contact details are redacted before a model sees the text, and only the extracted claims are cached, for seven days.
 - **Without an API key**, reports still work, with insights written from rules.
 

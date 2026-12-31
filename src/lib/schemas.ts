@@ -833,3 +833,10 @@ export type RecruiterLinkSummaryDto = z.infer<typeof recruiterLinkSummarySchema>
 export const recruiterLinkListSchema = z.object({ links: z.array(recruiterLinkSummarySchema) });
 
 export const createRecruiterLinkResponseSchema = z.object({ id: z.string(), url: z.string(), expiresAt: z.string(), hasResume: z.boolean() });
+
+// ---------------------------------------------------------------- report removal
+
+export const removalRequestSchema = z.object({ username: githubUsernameSchema, step: z.enum(["code", "verify"]) });
+/** `code` is what the owner must put on GitHub next; null once the change is done. */
+export const removalResponseSchema = z.object({ removed: z.boolean(), code: z.string().nullable() });
+export type RemovalResponse = z.infer<typeof removalResponseSchema>;

@@ -229,18 +229,20 @@ export function Sidebar({ user, recent }: { user: ShellUser; recent: RecentItem[
                 <RailTip label="Log out" />
               </button>
             </form>
-            <span className="group relative mt-1 grid place-items-center" tabIndex={0} aria-label={`Signed in as ${user.name}`}>
+            <Link href="/account" className="group relative mt-1 grid place-items-center rounded-full" aria-label={`Account, signed in as ${user.name}`}>
               <Avatar user={user} />
-              <RailTip label={user.name} />
-            </span>
+              <RailTip label="Account" />
+            </Link>
           </div>
         ) : (
           <div className="flex items-center gap-2.5">
-            <Avatar user={user} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">{user.name}</span>
-              <span className="block font-mono text-[11px] text-subtle-foreground">signed in</span>
-            </span>
+            <Link href="/account" aria-label={`Account, signed in as ${user.name}`} className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-md">
+              <Avatar user={user} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium group-hover:underline">{user.name}</span>
+                <span className="block font-mono text-[11px] text-subtle-foreground">account</span>
+              </span>
+            </Link>
             <ThemeToggle />
             <form action="/api/auth/logout" method="post">
               <button type="submit" aria-label="Log out" title="Log out" className="grid size-9 place-items-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground">

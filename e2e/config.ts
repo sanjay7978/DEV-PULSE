@@ -8,6 +8,10 @@ export const CACHED_USER = "sanjay7978";
 export const SECOND_USER = "e2e-fixture";
 export const LEGACY_USER = "e2e-legacy";
 export const LEGACY_VERSION = "2026.12.4";
+/** Has a cached report, but its owner asked for no report: nothing may show it. */
+export const REMOVED_USER = "e2e-removed";
+/** Session of a throwaway user, for the test that deletes its account. */
+export const DELETABLE_SESSION_TOKEN = "e2eDeletableAccountSession0000000000000000a";
 /** Not cached: analyzing it needs GitHub, which the e2e server has no token for. */
 export const UNCACHED_USER = "not-in-cache";
 

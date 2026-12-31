@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, CircleUserRound, Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CommandPaletteButton } from "@/components/command-palette";
@@ -15,6 +15,8 @@ import type { ShellUser } from "./types";
 function crumb(pathname: string): string | null {
   const report = pathname.match(/^\/report\/([^/]+)(\/wrapped)?/);
   if (report) return report[2] ? `${decodeURIComponent(report[1])} / wrapped` : decodeURIComponent(report[1]);
+  if (pathname === "/account") return "Account";
+  if (pathname === "/remove-report") return "Remove report";
   const page = FEATURES.find((feature) => feature.kind === "page" && feature.href !== "/" && isActive(feature.href, pathname));
   return page?.label ?? null;
 }
@@ -55,6 +57,9 @@ export function TopBar({ user }: { user: ShellUser | null }) {
             <span className="lg:hidden">
               <ThemeToggle />
             </span>
+            <Link href="/account" aria-label="Account" className="grid size-9 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden">
+              <CircleUserRound aria-hidden="true" className="size-4" />
+            </Link>
             <Button asChild size="sm" className="hidden sm:inline-flex">
               <Link href="/dashboard">
                 <Plus aria-hidden="true" className="size-4" />

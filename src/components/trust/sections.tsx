@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CircleCheck, ExternalLink, ShieldOff } from "lucide-react";
 import type { EvalCard } from "@/lib/eval-summary";
 import type { AnalysisResult } from "@/lib/schemas";
@@ -159,6 +160,17 @@ export function DataLedger({ rows }: { rows: RetentionRow[] }) {
             <li key={item}>{item}</li>
           ))}
         </ul>
+        <p className="mt-5 border-t border-border pt-4 text-sm text-muted-foreground">
+          Is a report about you?{" "}
+          <Link href="/remove-report" className="text-accent underline underline-offset-2">
+            Remove it
+          </Link>
+          . Have an account?{" "}
+          <Link href="/account" className="text-accent underline underline-offset-2">
+            Delete it
+          </Link>
+          .
+        </p>
       </div>
     </div>
   );
