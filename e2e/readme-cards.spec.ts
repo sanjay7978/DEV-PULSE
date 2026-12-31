@@ -6,7 +6,7 @@ import { CACHED_USER } from "./config";
 test.use({ reducedMotion: "reduce" });
 
 test("every card is a cached, script-free SVG with the report's numbers", async ({ request }) => {
-  for (const kind of ["stats", "streak", "skills", "badges"]) {
+  for (const kind of ["stats", "streak", "skills"]) {
     for (const theme of ["dark", "light", "transparent"]) {
       const response = await request.get(`/api/readme/${CACHED_USER}/${kind}.svg?theme=${theme}`);
       expect(response.status()).toBe(200);
@@ -27,6 +27,11 @@ test("unknown users get a placeholder, unknown cards a 404", async ({ request })
   expect((await request.get(`/api/readme/${CACHED_USER}/nope.svg`)).status()).toBe(404);
 });
 
+test("the retired badges card, still embedded in READMEs, serves the stats card", async ({ request }) => {
+  const [retired, stats] = await Promise.all(["badges", "stats"].map(async (kind) => (await request.get(`/api/readme/${CACHED_USER}/${kind}.svg?theme=light`)).text()));
+  expect(retired).toBe(stats);
+});
+
 test("the dialog previews every card and copies ready-made Markdown", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(`/report/${CACHED_USER}`);
@@ -36,7 +41,7 @@ test("the dialog previews every card and copies ready-made Markdown", async ({ p
   await expect(dialog).toBeVisible();
 
   const images = dialog.locator("[data-testid=readme-card] img");
-  await expect(images).toHaveCount(6);
+  await expect(images).toHaveCount(5);
   await expect.poll(() => images.evaluateAll((items) => items.every((image) => (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
 
   // Auto theme: a <picture> that follows the reader's GitHub theme.
@@ -55,5 +60,5 @@ test("the dialog previews every card and copies ready-made Markdown", async ({ p
 
   await dialog.getByTestId("readme-copy-all").click();
   const all = await page.evaluate(() => navigator.clipboard.readText());
-  for (const kind of ["stats", "streak", "skills", "badges"]) expect(all).toContain(`/api/readme/${CACHED_USER}/${kind}.svg`);
+  for (const kind of ["stats", "streak", "skills"]) expect(all).toContain(`/api/readme/${CACHED_USER}/${kind}.svg`);
 });

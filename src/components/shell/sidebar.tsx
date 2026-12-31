@@ -236,7 +236,7 @@ export function Sidebar({ user, recent }: { user: ShellUser; recent: RecentItem[
           </div>
         ) : (
           <div className="flex items-center gap-2.5">
-            <Link href="/account" aria-label={`Account, signed in as ${user.name}`} className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-md">
+            <Link href="/account" className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-md">
               <Avatar user={user} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium group-hover:underline">{user.name}</span>

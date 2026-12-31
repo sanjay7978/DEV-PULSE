@@ -4,6 +4,7 @@ import { BackToTop } from "@/components/back-to-top";
 import { CommandPalette } from "@/components/command-palette";
 import { Toaster } from "@/components/ui/toast";
 import { Suspense } from "react";
+import { HYDRATION_GUARD } from "@/lib/hydration-guard";
 import { NavigationProgress } from "@/components/shell/navigation-progress";
 import "./globals.css";
 
@@ -43,6 +44,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" suppressHydrationWarning className={`dark ${geist.variable} ${geistMono.variable} ${instrumentSerif.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* Must run before the page data that Next.js puts at the end of <body>. */}
+        <script dangerouslySetInnerHTML={{ __html: HYDRATION_GUARD }} />
       </head>
       <body>
         <a

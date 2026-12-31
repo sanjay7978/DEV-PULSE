@@ -18,6 +18,8 @@ import {
   threeWayMatchResultSchema,
 } from "@/lib/schemas";
 import { OPEN_THREE_WAY_EVENT } from "@/lib/report-tabs";
+import { SAMPLE_JOB } from "@/lib/sample-texts";
+import { SampleNote } from "./sample-note";
 import { ScoreGauge } from "./score-gauge";
 
 type State =
@@ -96,9 +98,13 @@ function RequirementList({ title, matches, owner, Sub }: { title: string; matche
   );
 }
 
-/** Paste a job description; see which requirements this profile's code evidences. */
-export function JobMatch({ username, owner, headingLevel }: { username: string; owner: string; headingLevel: "h2" | "h3" }) {
-  const [text, setText] = useState("");
+/**
+ * Paste a job description; see which requirements this profile's code
+ * evidences. `sample` (the landing page) starts with an example and runs in
+ * the browser, without the resume step or the roadmap button.
+ */
+export function JobMatch({ username, owner, headingLevel, sample }: { username: string; owner: string; headingLevel: "h2" | "h3"; sample?: { signedIn: boolean } }) {
+  const [text, setText] = useState(sample ? SAMPLE_JOB : "");
   const [state, setState] = useState<State>({ status: "idle" });
   const resume = useResumeInput();
   const [withResume, setWithResume] = useState(false);
@@ -154,6 +160,15 @@ export function JobMatch({ username, owner, headingLevel }: { username: string; 
       return;
     }
     setState({ status: "loading" });
+    if (sample) {
+      try {
+        const { runSampleJob } = await import("@/lib/sample-tools");
+        setState({ status: "done", result: await runSampleJob(text) });
+      } catch {
+        setState({ status: "error", message: "Couldn't load the sample. Check your connection and try again." });
+      }
+      return;
+    }
     try {
       const response = await fetch("/api/job-match", {
         method: "POST",
@@ -174,7 +189,7 @@ export function JobMatch({ username, owner, headingLevel }: { username: string; 
   }
 
   return (
-    <section aria-labelledby="job-match-heading" data-three-way>
+    <section aria-labelledby="job-match-heading" data-three-way={sample ? undefined : ""}>
       <Heading id="job-match-heading" className="mb-4 text-base font-semibold tracking-tight">
         Match against a job
       </Heading>
@@ -184,8 +199,8 @@ export function JobMatch({ username, owner, headingLevel }: { username: string; 
       ) : state.status !== "done" ? (
         <form onSubmit={onSubmit} data-print-hide>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            Paste a job description. Each requirement is checked against this profile&apos;s code evidence, with the repositories that show it. The job
-            description itself is never stored.
+            Paste a job description. Each requirement is checked against this profile&apos;s code evidence, with the repositories that show it.
+            {sample ? " Edit the example or paste your own." : " The job description itself is never stored."}
           </p>
           <label htmlFor="job-description" className="sr-only">
             Job description
@@ -200,7 +215,7 @@ export function JobMatch({ username, owner, headingLevel }: { username: string; 
             placeholder={"Requirements:\n- TypeScript and React\n- PostgreSQL\n- Experience with LLM APIs\n\nNice to have:\n- Docker"}
             className="mt-4 w-full rounded-md border border-input bg-card p-4 font-mono text-sm outline-none placeholder:text-subtle-foreground focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
           />
-          <div className="mt-4 rounded-xl border border-border">
+          {!sample && <div className="mt-4 rounded-xl border border-border">
             <button
               ref={resumeToggle}
               type="button"
@@ -230,7 +245,7 @@ export function JobMatch({ username, owner, headingLevel }: { username: string; 
                 </p>
               </div>
             )}
-          </div>
+          </div>}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <span className={cn("font-mono text-xs tabular-nums", length > JOB_DESCRIPTION_MAX ? "text-danger" : "text-subtle-foreground")} aria-live="polite">
               {length.toLocaleString("en-US")} / {JOB_DESCRIPTION_MAX.toLocaleString("en-US")}
@@ -248,14 +263,19 @@ export function JobMatch({ username, owner, headingLevel }: { username: string; 
           )}
         </form>
       ) : (
-        <Results result={state.result} owner={owner} Sub={Sub} jobDescription={text} onReset={() => setState({ status: "idle" })} />
+        <Results result={state.result} owner={owner} Sub={Sub} canPlan={!sample} jobDescription={text} onReset={() => setState({ status: "idle" })} />
+      )}
+      {sample && (
+        <div className="mt-6 border-t border-border pt-4">
+          <SampleNote path="/dashboard" signedIn={sample.signedIn} adds="to match any profile, with AI reading the job, a resume beside it and a roadmap for the gaps." />
+        </div>
       )}
     </section>
   );
 }
 
-function Results({ result, owner, Sub, jobDescription, onReset }: { result: JobMatchResult; owner: string; Sub: "h3" | "h4"; jobDescription: string; onReset: () => void }) {
-  const plannable = result.requirements.some((match) => match.status === "no-evidence" || match.status === "mentioned");
+function Results({ result, owner, Sub, canPlan, jobDescription, onReset }: { result: JobMatchResult; owner: string; Sub: "h3" | "h4"; canPlan: boolean; jobDescription: string; onReset: () => void }) {
+  const plannable = canPlan && result.requirements.some((match) => match.status === "no-evidence" || match.status === "mentioned");
   const assessable = result.requirements.filter((match) => match.status !== "not-assessable");
   const required = assessable.filter((match) => match.importance === "required");
   const preferred = assessable.filter((match) => match.importance === "preferred");

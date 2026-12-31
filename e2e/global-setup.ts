@@ -264,6 +264,11 @@ export default async function globalSetup() {
         explanation: "These `pytest` tests run the analyzer on a sample log and check that it reports the `memory` subsystem.",
       },
     ];
+    if (capturing) {
+      // The landing sample's first React project is this repository, so the recording shows its real manifest.
+      const manifest = readFileSync("package.json", "utf8");
+      proofs.push({ repo: "DEV-PULSE", claim: { kind: "tech", name: "React" }, files: { commit, root: [{ name: "package.json", type: "blob" }], trees: {}, texts: { "package.json": manifest } } });
+    }
     for (const proof of proofs) {
       const project = base.projects.find((item) => item.name === proof.repo);
       if (!project) throw new Error(`the frozen sample report no longer has ${proof.repo}`);

@@ -355,7 +355,7 @@ function SkyControls({
               )}
               data-testid="constellation-technology"
             >
-              {item.name} <span className="font-mono tabular-nums opacity-70">{item.count}</span>
+              {item.name} <span className="font-mono tabular-nums">{item.count}</span>
             </button>
           ))}
         </div>

@@ -14,7 +14,7 @@ test("the report opens on Profile with the overview, and the other modes' tabs a
   await expect(tab(page, "Overview")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel", { name: "Overview" })).toBeVisible();
   for (const name of ["Skills", "Projects"]) await expect(tab(page, name)).toBeVisible();
-  for (const name of ["Job fit", "Resume", "Code", "Interview", "Roadmap", "Chat", "Showcase", "Achievements"]) await expect(tab(page, name)).toHaveCount(0);
+  for (const name of ["Job fit", "Resume", "Code", "Interview", "Roadmap", "Chat", "Showcase"]) await expect(tab(page, name)).toHaveCount(0);
 });
 
 test("Hire holds only the job and resume tools", async ({ page }) => {
@@ -36,11 +36,25 @@ test("Learn shows its tabs and opens Code", async ({ page }) => {
 });
 
 test("a deep link to a tab opens its mode", async ({ page }) => {
-  await page.goto(`/report/${CACHED_USER}#achievements`);
+  await page.goto(`/report/${CACHED_USER}#showcase`);
   await expect(mode(page, "Share")).toHaveAttribute("aria-checked", "true");
-  await expect(tab(page, "Achievements")).toHaveAttribute("aria-selected", "true");
-  await expect(tab(page, "Showcase")).toBeVisible();
+  await expect(tab(page, "Showcase")).toHaveAttribute("aria-selected", "true");
   await expect(tab(page, "Overview")).toHaveCount(0);
+});
+
+test("links to retired pages and tabs still land somewhere useful", async ({ page, request }) => {
+  for (const [from, to] of [
+    [`/report/${CACHED_USER}/symphony`, `/report/${CACHED_USER}`],
+    [`/report/${CACHED_USER}/roast?mode=toast&n=2`, `/report/${CACHED_USER}?mode=toast&n=2`],
+    ["/versus/alice/bob", "/compare?a=alice&b=bob"],
+    ["/versus?a=alice", "/compare?a=alice"],
+  ]) {
+    const response = await request.get(from, { maxRedirects: 0 });
+    expect(response.status(), from).toBe(307);
+    expect(response.headers().location, from).toBe(to);
+  }
+  await page.goto(`/report/${CACHED_USER}#achievements`);
+  await expect(tab(page, "Showcase")).toHaveAttribute("aria-selected", "true");
 });
 
 test("Share → Showcase has the Year in code card, and its link goes to every year", async ({ page }) => {

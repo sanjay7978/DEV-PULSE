@@ -16,14 +16,16 @@ const HEADERS = {
 };
 
 /**
- * README cards for GitHub profiles: GET /api/readme/<username>/<stats|streak|skills|badges>.svg?theme=dark|light|transparent.
+ * README cards for GitHub profiles: GET /api/readme/<username>/<stats|streak|skills>.svg?theme=dark|light|transparent.
  * Reads only stored reports and never starts an analysis, so it costs no
  * GitHub or AI quota. Unknown users get a placeholder card (200, so README
- * images never break); an unknown card is a 404.
+ * images never break); an unknown card is a 404. The retired "badges" card is
+ * still embedded in people's READMEs, so its URL serves the stats card.
  */
 export const GET = withRequestLogging<{ params: Promise<{ username: string; card: string }> }>("readme_card", async (request, log, { params }) => {
   const { username: rawUsername, card: rawCard } = await params;
-  const kind = decodeParam(rawCard).replace(/\.svg$/i, "");
+  const requested = decodeParam(rawCard).replace(/\.svg$/i, "");
+  const kind = requested === "badges" ? "stats" : requested;
   if (!isReadmeCardKind(kind)) return new Response("Unknown card", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   const themeParam = new URL(request.url).searchParams.get("theme");
   const theme: ReadmeCardTheme = themeParam === "light" || themeParam === "transparent" ? themeParam : "dark";

@@ -22,11 +22,13 @@ export function FeatureLauncher({ signedIn }: { signedIn: boolean }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [onReport, setOnReport] = useState(false);
+  const [onSample, setOnSample] = useState(false);
   const [opened, markOpened] = useOpenedOnce();
 
   useEffect(() => {
     const show = () => {
       setOnReport(reportOnPage());
+      setOnSample(document.querySelector("[data-sample-report]") !== null);
       markOpened();
       if (!dialog.current?.open) dialog.current?.showModal();
     };
@@ -38,6 +40,10 @@ export function FeatureLauncher({ signedIn }: { signedIn: boolean }) {
 
   function choose(feature: Feature) {
     close();
+    if (onSample && !signedIn && feature.sampleTab) {
+      runReportAction({ type: "tab", tab: feature.sampleTab });
+      return;
+    }
     if (feature.kind === "page") {
       if (feature.requiresAuth && !signedIn) window.location.href = "/api/auth/login";
       else {
@@ -85,6 +91,7 @@ export function FeatureLauncher({ signedIn }: { signedIn: boolean }) {
         <FeatureBrowser
           variant="compact"
           signedIn={signedIn}
+          sample={onSample}
           lead="constellation"
           onRun={choose}
           groups={SECTIONS.map((section) => ({ title: section.title, hint: section.hint, features: FEATURES.filter(section.pick).sort(byKind) }))}

@@ -15,7 +15,6 @@ export const REPORT_TABS = [
   { id: "roadmap", label: "Roadmap", help: "Skill-gap plans that tick off when the code shows it." },
   { id: "chat", label: "Chat", help: "Ask anything about the profile; answers cite sources." },
   { id: "showcase", label: "Showcase", help: "Turn the evidence into something worth sharing." },
-  { id: "achievements", label: "Achievements", help: "Badges from Bronze to Platinum, each earned from real code." },
 ] as const;
 
 export type ReportTabId = (typeof REPORT_TABS)[number]["id"];
@@ -31,7 +30,7 @@ export const REPORT_MODES = [
   { id: "profile", label: "Profile", help: "What the public code shows: the score, the skills and the projects.", tabs: ["overview", "skills", "projects"] },
   { id: "hire", label: "Hire", help: "Hold the profile up against a job description or a resume.", tabs: ["job-fit", "resume"] },
   { id: "learn", label: "Learn", help: "Dig into the code, practise interviews and plan what to build next.", tabs: ["code", "interview", "roadmap", "chat"] },
-  { id: "share", label: "Share", help: "Cards, music and stories made from the same evidence.", tabs: ["showcase", "achievements"] },
+  { id: "share", label: "Share", help: "Cards and stories made from the same evidence.", tabs: ["showcase"] },
 ] as const satisfies ReadonlyArray<{ id: string; label: string; help: string; tabs: readonly ReportTabId[] }>;
 
 export type ReportModeId = (typeof REPORT_MODES)[number]["id"];
@@ -46,6 +45,9 @@ export function firstTabOf(mode: ReportModeId): ReportTabId {
 
 const IDS = new Set<string>(REPORT_TABS.map((tab) => tab.id));
 
+/** Tabs that no longer exist, and the tab an old link to them opens. */
+const RETIRED: Record<string, ReportTabId> = { achievements: "showcase" };
+
 export function isReportTabId(value: string): value is ReportTabId {
   return IDS.has(value);
 }
@@ -53,6 +55,7 @@ export function isReportTabId(value: string): value is ReportTabId {
 /** "#job-fit" → "job-fit"; anything else (empty, "#sample", "#main") → null, so other anchors keep working. */
 export function tabFromHash(hash: string): ReportTabId | null {
   const id = decodeURIComponent(hash.replace(/^#/, "")).trim().toLowerCase();
+  if (Object.hasOwn(RETIRED, id)) return RETIRED[id];
   return isReportTabId(id) ? id : null;
 }
 

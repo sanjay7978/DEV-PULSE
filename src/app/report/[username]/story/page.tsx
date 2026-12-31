@@ -53,7 +53,7 @@ export default async function OriginStoryPage({ params }: { params: Params }) {
               }
             : undefined
         }
-        links={{ report: `/report/${slug}`, wrapped: report.activity ? `/report/${slug}/wrapped` : null, symphony: report.activity ? `/report/${slug}/symphony` : null }}
+        links={{ report: `/report/${slug}`, wrapped: report.activity ? `/report/${slug}/wrapped` : null }}
       />
     </AppShell>
   );

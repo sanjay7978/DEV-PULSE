@@ -7,7 +7,7 @@ import { type AnalysisResult, type AnalysisStage, githubUsernameSchema } from "@
 export type Side = { status: "idle" } | { status: "loading"; stage: AnalysisStage | null } | { status: "error"; message: string } | { status: "done"; result: AnalysisResult };
 
 /**
- * Two analyses side by side, shared by Compare and Versus. Both run in
+ * Two analyses side by side, used by Compare. Both run in
  * parallel; cached profiles return at once. `run` resolves to the two
  * usernames when both finished, or null; `onStart` runs once the pair is valid.
  */

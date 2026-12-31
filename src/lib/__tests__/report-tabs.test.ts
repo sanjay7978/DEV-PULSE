@@ -23,6 +23,13 @@ describe("report tabs", () => {
   });
 });
 
+describe("retired tabs", () => {
+  it("open the tab that took their place, and object keys aren't tabs", () => {
+    expect(tabFromHash("#achievements")).toBe("showcase");
+    expect(tabFromHash("#constructor")).toBeNull();
+  });
+});
+
 describe("report modes", () => {
   it("puts every tab in exactly one mode", () => {
     const all = REPORT_MODES.flatMap((mode) => [...mode.tabs]);
@@ -36,7 +43,7 @@ describe("report modes", () => {
     expect(modeOfTab("projects")).toBe("profile");
     expect(modeOfTab("job-fit")).toBe("hire");
     expect(modeOfTab("chat")).toBe("learn");
-    expect(modeOfTab("achievements")).toBe("share");
+    expect(modeOfTab("showcase")).toBe("share");
     expect(firstTabOf("profile")).toBe("overview");
     expect(firstTabOf("hire")).toBe("job-fit");
     expect(firstTabOf("learn")).toBe("code");
@@ -93,12 +100,6 @@ describe("command palette", () => {
   it("offers the mock interview only where it's on the page", () => {
     expect(ids("mock interview")).not.toContain("mock");
     expect(paletteCommands("practice out loud", { onReport: true, mock: true }).map((command) => command.id)).toContain("mock");
-  });
-
-  it("offers Roast or toast only where the dialog is on the page", () => {
-    expect(ids("roast")).not.toContain("roast");
-    expect(paletteCommands("roast", { onReport: true, roast: true }).map((command) => command.id)).toContain("roast");
-    expect(paletteCommands("compliment", { onReport: true, roast: true }).map((command) => command.id)).toContain("roast");
   });
 
   it("matches on keywords, every word", () => {

@@ -9,10 +9,10 @@ import { cn } from "@/lib/utils";
 const MAX_BYTES = 2 * 1024 * 1024;
 
 /** A resume as a PDF upload or pasted text, with the size and type checks every resume form shares. */
-export function useResumeInput() {
-  const [mode, setMode] = useState<"upload" | "paste">("upload");
+export function useResumeInput(initialText = "") {
+  const [mode, setMode] = useState<"upload" | "paste">(initialText ? "paste" : "upload");
   const [file, setFile] = useState<File | null>(null);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   const [error, setError] = useState<string | null>(null);
 
   function pickFile(next: File | null) {
@@ -43,13 +43,13 @@ export function useResumeInput() {
 
 export type ResumeInputState = ReturnType<typeof useResumeInput>;
 
-/** The upload / paste switch, drop zone and text box. `idPrefix` keeps ids unique when two forms share a page. */
-export function ResumeInput({ state, disabled, idPrefix = "resume", rows = 12 }: { state: ResumeInputState; disabled: boolean; idPrefix?: string; rows?: number }) {
+/** The upload / paste switch, drop zone and text box. `idPrefix` keeps ids unique when two forms share a page; `pasteOnly` drops the PDF option. */
+export function ResumeInput({ state, disabled, idPrefix = "resume", rows = 12, pasteOnly = false }: { state: ResumeInputState; disabled: boolean; idPrefix?: string; rows?: number; pasteOnly?: boolean }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const { mode, setMode, file, pickFile, text, setText } = state;
   return (
     <div className="space-y-4">
-      <div role="tablist" aria-label="Resume input" className="inline-flex rounded-lg border border-border bg-muted p-1">
+      {!pasteOnly && <div role="tablist" aria-label="Resume input" className="inline-flex rounded-lg border border-border bg-muted p-1">
         {(["upload", "paste"] as const).map((option) => (
           <button
             key={option}
@@ -63,7 +63,7 @@ export function ResumeInput({ state, disabled, idPrefix = "resume", rows = 12 }:
             {option === "upload" ? "Upload PDF" : "Paste text"}
           </button>
         ))}
-      </div>
+      </div>}
 
       {mode === "upload" ? (
         <div>

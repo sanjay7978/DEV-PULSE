@@ -14,9 +14,7 @@ export type Command =
   | { id: string; kind: "theme"; label: string; hint: string }
   | { id: string; kind: "wrapped"; label: string; hint: string }
   | { id: string; kind: "card"; label: string; hint: string }
-  | { id: string; kind: "symphony"; label: string; hint: string }
   | { id: string; kind: "story"; label: string; hint: string; href: string }
-  | { id: string; kind: "roast"; label: string; hint: string }
   | { id: string; kind: "mock"; label: string; hint: string }
   | { id: string; kind: "viva"; label: string; hint: string }
   | { id: string; kind: "three-way"; label: string; hint: string }
@@ -39,9 +37,7 @@ export function paletteCommands(
   {
     onReport,
     wrapped = false,
-    symphony = false,
     story = null,
-    roast = false,
     card = false,
     mock = false,
     viva = false,
@@ -52,9 +48,7 @@ export function paletteCommands(
   }: {
     onReport: boolean;
     wrapped?: boolean;
-    symphony?: boolean;
     story?: string | null;
-    roast?: boolean;
     card?: boolean;
     mock?: boolean;
     viva?: boolean;
@@ -77,14 +71,8 @@ export function paletteCommands(
   if (wrapped && (!query.trim() || matches(query, "play wrapped year in code story recap"))) {
     commands.push({ id: "wrapped", kind: "wrapped", label: "Year in code", hint: "Story" });
   }
-  if (symphony && (!query.trim() || matches(query, "code symphony music sound audio song play listen calendar"))) {
-    commands.push({ id: "symphony", kind: "symphony", label: "Play the code symphony", hint: "Music" });
-  }
   if (story && (!query.trim() || matches(query, "origin story timeline journey history milestones first"))) {
     commands.push({ id: "story", kind: "story", label: "Year in code: every year", hint: "Timeline", href: story });
-  }
-  if (roast && (!query.trim() || matches(query, "roast toast funny joke burn compliment praise"))) {
-    commands.push({ id: "roast", kind: "roast", label: "Roast or toast this profile", hint: "Fun" });
   }
   if (card && (!query.trim() || matches(query, "dev card developer trading holo collectible rarity pack"))) {
     commands.push({ id: "card", kind: "card", label: "Open the dev card", hint: "Collectible" });

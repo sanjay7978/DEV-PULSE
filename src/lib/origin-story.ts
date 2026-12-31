@@ -1,8 +1,7 @@
-import { achievements, achievementSummary } from "@/lib/achievements";
 import { devCard } from "@/lib/dev-card";
 import { parseClaim } from "@/lib/proof";
 import type { AnalysisResult } from "@/lib/schemas";
-import { ownOriginals } from "@/lib/versus";
+import { ownOriginals } from "@/lib/own-projects";
 import { formatDay, pluralize, wrappedStats } from "@/lib/wrapped";
 
 /**
@@ -45,7 +44,7 @@ export interface OriginStory {
   span: { from: string; to: string; label: string } | null;
   eras: Era[];
   chapters: Chapter[];
-  today: { date: string; score: number; rarity: string; level: string; projects: number; technologies: number };
+  today: { date: string; score: number; rarity: string; projects: number; technologies: number };
 }
 
 export type StoryReport = AnalysisResult;
@@ -88,9 +87,8 @@ export function originStory(report: StoryReport): OriginStory {
 
   const chapters: Chapter[] = [];
   const card = devCard(report);
-  const summary = achievementSummary(achievements(report));
   const proven = new Set(projects.flatMap((project) => project.technologies.filter((technology) => strong.has(technology))));
-  const today = { date: analyzed, score: report.score, rarity: card.rarity.label, level: summary.level, projects: projects.length, technologies: proven.size };
+  const today = { date: analyzed, score: report.score, rarity: card.rarity.label, projects: projects.length, technologies: proven.size };
 
   if (projects.length === 0) {
     chapters.push({
@@ -218,7 +216,7 @@ export function originStory(report: StoryReport): OriginStory {
     date: [analyzed, ...chapters.map((chapter) => chapter.date)].sort().at(-1)!,
     kind: "today",
     title: "Where it stands today",
-    body: `Score ${today.score}/100 (${today.rarity}), level ${today.level}: ${pluralize(today.projects, "original project")} and ${pluralize(today.technologies, "technology", "technologies")} proven in code.`,
+    body: `Score ${today.score}/100 (${today.rarity}): ${pluralize(today.projects, "original project")} and ${pluralize(today.technologies, "technology", "technologies")} proven in code.`,
     repos: [],
     technologies: [],
     proof: null,

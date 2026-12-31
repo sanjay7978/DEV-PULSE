@@ -4,10 +4,12 @@ import { Check, LoaderCircle, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { ResumeCheckReport } from "@/components/resume/resume-check-result";
 import { ResumeInput, useResumeInput } from "@/components/resume/resume-input";
+import { SampleNote } from "@/components/report/sample-note";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AnalyzeError, requestAnalysis } from "@/lib/analyze-client";
+import { SAMPLE_RESUME } from "@/lib/sample-texts";
 import { apiErrorSchema, type ResumeCheckResult, resumeCheckResultSchema } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
 
@@ -47,9 +49,13 @@ async function postCheck(form: FormData): Promise<ResumeCheckResult> {
   return parsed.data;
 }
 
-/** Upload or paste a resume, pick the GitHub profile, and check one against the other. */
-export function ResumeChecker({ initialUsername = "" }: { initialUsername?: string }) {
-  const resume = useResumeInput();
+/**
+ * Upload or paste a resume, pick the GitHub profile, and check one against the
+ * other. `sample` (the landing page) starts with an example and runs in the
+ * browser against the sample report: no upload, no AI, no suggested lines.
+ */
+export function ResumeChecker({ initialUsername = "", sample }: { initialUsername?: string; sample?: { signedIn: boolean } }) {
+  const resume = useResumeInput(sample ? SAMPLE_RESUME : "");
   const [username, setUsername] = useState(initialUsername);
   const [phase, setPhase] = useState<Phase>("idle");
   const [result, setResult] = useState<ResumeCheckResult | null>(null);
@@ -65,6 +71,19 @@ export function ResumeChecker({ initialUsername = "" }: { initialUsername?: stri
     event.preventDefault();
     setError(null);
     setResult(null);
+    if (sample) {
+      setPhase("checking");
+      try {
+        const { runSampleResume } = await import("@/lib/sample-tools");
+        setResult(await runSampleResume(resume.text));
+        setCheckCount((count) => count + 1);
+      } catch {
+        setError("Couldn't load the sample. Check your connection and try again.");
+      } finally {
+        setPhase("idle");
+      }
+      return;
+    }
     const form = new FormData();
     if (username.trim()) form.set("username", username.trim());
     resume.appendTo(form);
@@ -98,9 +117,9 @@ export function ResumeChecker({ initialUsername = "" }: { initialUsername?: stri
   return (
     <div className="space-y-10">
       <form onSubmit={onSubmit} className="max-w-3xl space-y-5" data-print-hide>
-        <ResumeInput state={resume} disabled={running} />
+        <ResumeInput state={resume} disabled={running} pasteOnly={Boolean(sample)} />
 
-        <div>
+        {!sample && <div>
           <label htmlFor="resume-username" className="text-sm font-medium">
             GitHub username
           </label>
@@ -114,13 +133,13 @@ export function ResumeChecker({ initialUsername = "" }: { initialUsername?: stri
             spellCheck={false}
             disabled={running}
           />
-        </div>
+        </div>}
 
-        <p className="flex items-start gap-2 text-xs text-muted-foreground">
+        {sample ? <SampleNote path="/resume-check" signedIn={sample.signedIn} adds="to check your own resume or PDF against any profile, with AI reading the claims." /> : <p className="flex items-start gap-2 text-xs text-muted-foreground">
           <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
           The resume isn&apos;t stored. Email, phone, address and personal links are removed before AI reads it, and the AI only lists claims: every verdict comes
           from the GitHub evidence.
-        </p>
+        </p>}
 
         {error && <Alert>{error}</Alert>}
 
@@ -128,7 +147,7 @@ export function ResumeChecker({ initialUsername = "" }: { initialUsername?: stri
           {running ? "Checking…" : "Check the resume"}
         </Button>
 
-        {running && (
+        {running && !sample && (
           <ol className="space-y-2 text-sm" aria-live="polite">
             {STEPS.map((step, index) => {
               const current = STEPS.findIndex((item) => item.phase === phase);
@@ -144,7 +163,7 @@ export function ResumeChecker({ initialUsername = "" }: { initialUsername?: stri
         )}
       </form>
 
-      {result && <ResumeCheckReport key={checkCount} result={result} form={checkedForm ?? undefined} />}
+      {result && <ResumeCheckReport key={checkCount} result={result} form={checkedForm ?? undefined} sample={Boolean(sample)} />}
     </div>
   );
 }

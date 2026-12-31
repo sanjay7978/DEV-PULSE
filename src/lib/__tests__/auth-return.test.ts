@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { authLoginHref, authReturnPath } from "@/lib/auth-return";
 
 it("preserves validated destinations with comparison inputs and report tabs", () => {
-  for (const path of ["/compare?a=alice&b=bob&mode=battle", "/dashboard?u=alice", "/report/alice#interview", "/roadmap/example-id"]) {
+  for (const path of ["/compare?a=alice&b=bob", "/dashboard?u=alice", "/report/alice#interview", "/roadmap/example-id"]) {
     expect(authReturnPath(path)).toBe(path);
     expect(new URL(authLoginHref(path), "https://devpulse.test").searchParams.get("next")).toBe(path);
   }

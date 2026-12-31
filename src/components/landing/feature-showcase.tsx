@@ -32,7 +32,7 @@ function Panel({
   const features = [...featuresInSection(section)].sort((a, b) => Number(a.kind === "page") - Number(b.kind === "page"));
   return (
     <div role="tabpanel" id={id} aria-labelledby={labelledBy} hidden={hidden}>
-      <FeatureBrowser features={features} signedIn={signedIn} extras={extras} lead={LEAD[section]} />
+      <FeatureBrowser features={features} signedIn={signedIn} sample extras={extras} lead={LEAD[section]} />
     </div>
   );
 }
@@ -41,8 +41,8 @@ function Panel({
  * Every tool, in three sections (Hire, Learn, Share). Each tab is a
  * list on the right and one large live preview on the left that follows the
  * row under the pointer or focus. Report tools open on the sample report below.
- * `extras` are previews rendered on the server (the sample's card, README card
- * and medallions), by feature id. All panels stay mounted, so links work without JS.
+ * `extras` are previews rendered on the server (the sample's card
+ * and README card), by feature id. All panels stay mounted, so links work without JS.
  */
 export function FeatureShowcase({ signedIn, extras = {} }: { signedIn: boolean; extras?: Partial<Record<string, React.ReactNode>> }) {
   const ref = useRef<HTMLDivElement>(null);

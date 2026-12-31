@@ -2,13 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Swords } from "lucide-react";
 import { useState } from "react";
 import { ROLE_IDS, ROLE_PRESETS, type RoleId, scoreForRole } from "@/engine/roles";
 import type { AnalysisResult } from "@/types";
 import { ScoreGauge } from "@/components/report/score-gauge";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { topProgrammingLanguages } from "@/lib/languages";
 import { partialCaption } from "@/lib/partial-score";
@@ -27,7 +25,7 @@ function Bar({ value, max, highlight }: { value: number; max: number; highlight:
 }
 
 /** Side-by-side view of two analyses, scored under the same role weighting. */
-export function CompareView({ a, b, onBattle }: { a: AnalysisResult; b: AnalysisResult; onBattle: () => void }) {
+export function CompareView({ a, b }: { a: AnalysisResult; b: AnalysisResult }) {
   const [role, setRole] = useState<RoleId>("general");
   const scores = [a, b].map((result) => scoreForRole({ categories: result.scoring.categories, skillCoverage: result.skillCoverage }, role));
   const people = [a, b];
@@ -46,7 +44,6 @@ export function CompareView({ a, b, onBattle }: { a: AnalysisResult; b: Analysis
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
       <div role="radiogroup" aria-label="Compare for role" className="flex w-full max-w-sm rounded-md border border-border bg-card p-0.5 text-xs">
         {ROLE_IDS.map((id) => (
           <button
@@ -60,11 +57,6 @@ export function CompareView({ a, b, onBattle }: { a: AnalysisResult; b: Analysis
             {ROLE_PRESETS[id].label}
           </button>
         ))}
-      </div>
-        <Button type="button" size="sm" data-testid="battle-button" onClick={onBattle}>
-          <Swords aria-hidden="true" className="size-4" />
-          Watch them battle
-        </Button>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">

@@ -1,7 +1,5 @@
 import { Flame } from "lucide-react";
 import { createElement, type ReactNode } from "react";
-import { ACHIEVEMENT_ICONS } from "@/components/achievements/medallion";
-import { type AchievementIcon, achievements, achievementSummary, type Tier, TIER_NAMES } from "@/lib/achievements";
 import { escapeXml, textWidth } from "@/lib/badge";
 import { contributionWeeks, type Level } from "@/lib/contribution-levels";
 import { devCard, type RarityTier } from "@/lib/dev-card";
@@ -16,7 +14,7 @@ import { formatDay, wrappedStats } from "@/lib/wrapped";
  * GitHub renders in <img>, and it stops under prefers-reduced-motion.
  */
 
-export const README_CARD_KINDS = ["stats", "streak", "skills", "badges"] as const;
+export const README_CARD_KINDS = ["stats", "streak", "skills"] as const;
 export type ReadmeCardKind = (typeof README_CARD_KINDS)[number];
 export type ReadmeCardTheme = "dark" | "light" | "transparent";
 
@@ -39,9 +37,6 @@ const CONTRIB: Record<ReadmeCardTheme, string[]> = {
 };
 const LANGUAGE_COLORS = ["#58a6ff", "#56d364", "#e3b341", "#ff7b72", "#bc8cff"];
 const RARITY: Record<RarityTier, string> = { common: "#9198a1", uncommon: "#3fb950", rare: "#58a6ff", epic: "#bc8cff", legendary: "#e3b341" };
-/** Readable tier names on both light and dark backgrounds. */
-const TIER_TEXT: Record<Tier, string> = { 0: "#9198a1", 1: "#c27a3a", 2: "#8b949e", 3: "#d29922", 4: "#58a6ff" };
-const METAL: Record<Tier, [string, string]> = { 0: ["#3d444d", "#21262d"], 1: ["#f6c99a", "#8a4f1f"], 2: ["#ffffff", "#7c8592"], 3: ["#fff4b8", "#b8860b"], 4: ["#ffffff", "#6f8fb3"] };
 
 const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 const MONO = "ui-monospace,SFMono-Regular,Menlo,monospace";
@@ -51,11 +46,10 @@ export interface ReadmeCardData {
   name: string;
   score: number;
   rarity: { tier: RarityTier; label: string };
-  level: string;
-  points: number;
-  maxPoints: number;
-  unlocked: number;
-  totalBadges: number;
+  /** The dev card's class and Wrapped archetype, e.g. "Backend" and "The Marathoner". */
+  role: string;
+  archetype: string;
+  practiceRepos: number;
   originalRepos: number;
   technologies: number;
   active: { value: number; of: number; unit: string } | null;
@@ -63,7 +57,6 @@ export interface ReadmeCardData {
   strip: Level[][] | null;
   skills: Array<{ name: string; repos: number }>;
   languages: Array<{ name: string; share: number }>;
-  badges: Array<{ name: string; tier: Tier; icon: AchievementIcon }>;
 }
 
 export type ReadmeReport = Pick<
@@ -74,8 +67,6 @@ export type ReadmeReport = Pick<
 /** Every number the cards show, gathered once from the report. */
 export function readmeCardData(report: ReadmeReport): ReadmeCardData {
   const card = devCard(report);
-  const badges = achievements(report);
-  const summary = achievementSummary(badges);
   const wrapped = wrappedStats(report);
   const strong = report.technologies.filter((technology) => technology.strength === "strong" && technology.category !== "language");
   const languageTotal = card.types.reduce((sum, type) => sum + type.share, 0);
@@ -84,11 +75,9 @@ export function readmeCardData(report: ReadmeReport): ReadmeCardData {
     name: report.profile.name ?? report.profile.username,
     score: report.score,
     rarity: { tier: card.rarity.tier, label: card.rarity.label },
-    level: summary.level,
-    points: summary.points,
-    maxPoints: summary.maxPoints,
-    unlocked: summary.unlocked,
-    totalBadges: summary.total,
+    role: card.role,
+    archetype: card.archetype,
+    practiceRepos: card.back.practiceRepos,
     originalRepos: report.repoStats.original,
     technologies: strong.length,
     active: activeTime(report),
@@ -104,11 +93,6 @@ export function readmeCardData(report: ReadmeReport): ReadmeCardData {
     strip: report.activity && report.activity.days.length > 0 ? contributionWeeks(report.activity.days, 26) : null,
     skills: [...strong].sort((a, b) => b.repos.length - a.repos.length || a.name.localeCompare(b.name)).slice(0, 8).map((technology) => ({ name: technology.name, repos: technology.repos.length })),
     languages: languageTotal > 0 ? card.types.map((type) => ({ name: type.language, share: type.share })) : [],
-    badges: [...badges]
-      .filter((badge) => badge.tier > 0)
-      .sort((a, b) => b.tier - a.tier || b.progress - a.progress || a.name.localeCompare(b.name))
-      .slice(0, 6)
-      .map((badge) => ({ name: badge.name, tier: badge.tier, icon: badge.icon })),
   };
 }
 
@@ -179,9 +163,8 @@ function toMarkup(node: ReactNode): string {
   return `<${type}${attributes}>${toMarkup(props.children)}</${type}>`;
 }
 
-function icon(kind: AchievementIcon | "flame", x: number, y: number, size: number, color: string): string {
-  const Icon = kind === "flame" ? Flame : ACHIEVEMENT_ICONS[kind];
-  return toMarkup(createElement(Icon, { x, y, width: size, height: size, color, strokeWidth: 2.2, "aria-hidden": true }));
+function flame(x: number, y: number, size: number, color: string): string {
+  return toMarkup(createElement(Flame, { x, y, width: size, height: size, color, strokeWidth: 2.2, "aria-hidden": true }));
 }
 
 const fitText = (text: string, size: number, max: number) => (textWidth(text, size) > max ? ` textLength="${max}" lengthAdjust="spacingAndGlyphs"` : "");
@@ -199,7 +182,7 @@ function stats(data: ReadmeCardData, theme: ReadmeCardTheme): string {
     ["Original repos", String(data.originalRepos)],
     ["Technologies in code", String(data.technologies)],
     [data.active ? `Active ${data.active.unit}` : "Active weeks", data.active ? `${data.active.value}/${data.active.of}` : "—"],
-    ["Badges unlocked", `${data.unlocked}/${data.totalBadges}`],
+    ["Repos with tests + CI", String(data.practiceRepos)],
   ];
   const heading = `${data.name}'s DevPulse stats`;
   const body = `<style>@keyframes ring{from{stroke-dashoffset:${circumference.toFixed(1)}}}.a-ring{animation:ring 1.2s cubic-bezier(.22,1,.36,1) both}</style>
@@ -210,7 +193,7 @@ function stats(data: ReadmeCardData, theme: ReadmeCardTheme): string {
 <text x="88" y="114" text-anchor="middle" font-size="10" fill="${colors.muted}">of 100</text>
 <text x="88" y="164" text-anchor="middle" font-size="12" font-weight="700" fill="${rarity}" letter-spacing="1">${escapeXml(data.rarity.label.toUpperCase())}</text>
 <text x="168" y="40" font-size="16" font-weight="600" fill="${colors.text}"${fitText(heading, 16, 300)}>${escapeXml(heading)}</text>
-<text x="168" y="60" font-size="12" fill="${colors.muted}"><tspan fill="${colors.accent}" font-weight="600">${escapeXml(data.level)}</tspan> · ${data.points} / ${data.maxPoints} achievement points</text>
+<text x="168" y="60" font-size="12" fill="${colors.muted}"><tspan fill="${colors.accent}" font-weight="600">${escapeXml(data.role)}</tspan> · ${escapeXml(data.archetype)}</text>
 ${facts
   .map(([label, value], index) => {
     const x = 168 + (index % 2) * 150;
@@ -220,7 +203,7 @@ ${facts
   .join("\n")}
 </g>
 ${footer(theme)}`;
-  return frame(theme, `${heading}: score ${data.score} of 100, ${data.rarity.label}, ${data.level}`, body);
+  return frame(theme, `${heading}: score ${data.score} of 100, ${data.rarity.label}, ${data.role}`, body);
 }
 
 function streak(data: ReadmeCardData, theme: ReadmeCardTheme): string {
@@ -251,7 +234,7 @@ function streak(data: ReadmeCardData, theme: ReadmeCardTheme): string {
   const body = `<g class="f">
 ${column(90, data.streak.total.toLocaleString("en-US"), "Contributions", period)}
 <line x1="168" y1="38" x2="168" y2="108" stroke="${colors.border}"/>
-<g class="a-flame">${icon("flame", 233, 12, 26, "#f78166")}</g>
+<g class="a-flame">${flame(233, 12, 26, "#f78166")}</g>
 ${column(247, `${data.streak.longest} days`, "Longest streak", range, true)}
 <line x1="327" y1="38" x2="327" y2="108" stroke="${colors.border}"/>
 ${column(405, `${data.streak.current} days`, "Current streak", data.streak.current > 0 ? "and counting" : "start one today")}
@@ -310,40 +293,6 @@ ${footer(theme)}`;
   return frame(theme, `${data.name}: skills proven in code: ${data.skills.map((skill) => skill.name).join(", ") || "none yet"}`, body);
 }
 
-const HEX = (cx: number, cy: number, r: number) =>
-  [0, 1, 2, 3, 4, 5].map((corner) => {
-    const angle = (Math.PI / 3) * corner - Math.PI / 2;
-    return `${(cx + r * Math.cos(angle)).toFixed(1)},${(cy + r * Math.sin(angle)).toFixed(1)}`;
-  }).join(" ");
-
-function badges(data: ReadmeCardData, theme: ReadmeCardTheme): string {
-  const colors = PALETTES[theme];
-  const gradients = ([1, 2, 3, 4] as const)
-    .map((tier) => `<linearGradient id="t${tier}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${METAL[tier][0]}"/><stop offset="100%" stop-color="${METAL[tier][1]}"/></linearGradient>`)
-    .join("");
-  const slot = (README_CARD_SIZE.width - 40) / 6;
-  const medals = data.badges
-    .map((badge, index) => {
-      const cx = 20 + slot * index + slot / 2;
-      const name = badge.name;
-      return `<g class="a-pop" style="animation-delay:${index * 110}ms">
-<polygon points="${HEX(cx, 86, 27)}" fill="url(#t${badge.tier})"/>
-<polygon points="${HEX(cx, 86, 21)}" fill="none" stroke="#ffffff" stroke-opacity="0.35"/>
-${icon(badge.icon, cx - 10, 76, 20, badge.tier === 2 || badge.tier === 4 ? "#24324a" : "#ffffff")}
-</g>
-<text x="${cx}" y="134" text-anchor="middle" font-size="10" font-weight="600" fill="${colors.text}"${fitText(name, 10, slot - 6)}>${escapeXml(name)}</text>
-<text x="${cx}" y="148" text-anchor="middle" font-size="9.5" fill="${TIER_TEXT[badge.tier]}">${TIER_NAMES[badge.tier]}</text>`;
-    })
-    .join("\n");
-  const body = `<defs>${gradients}</defs>
-<g class="f">
-<text x="20" y="30" font-size="14" font-weight="600" fill="${colors.text}">Achievements <tspan font-size="11" font-weight="400" fill="${colors.muted}">· ${escapeXml(data.level)} · ${data.points} / ${data.maxPoints} pts</tspan></text>
-${medals || `<text x="20" y="90" font-size="12" fill="${colors.muted}">No badges yet: they're earned from tests, CI, streaks and real projects.</text>`}
-</g>
-${footer(theme)}`;
-  return frame(theme, `${data.name}: ${data.unlocked} of ${data.totalBadges} DevPulse badges, ${data.level}`, body);
-}
-
 export function renderReadmeCard(kind: ReadmeCardKind, data: ReadmeCardData, theme: ReadmeCardTheme): string {
   switch (kind) {
     case "stats":
@@ -352,8 +301,6 @@ export function renderReadmeCard(kind: ReadmeCardKind, data: ReadmeCardData, the
       return streak(data, theme);
     case "skills":
       return skills(data, theme);
-    case "badges":
-      return badges(data, theme);
   }
 }
 
@@ -363,7 +310,7 @@ export function placeholderCard(kind: ReadmeCardKind, username: string, theme: R
   const body = `<g class="f">
 <text x="20" y="40" font-size="15" font-weight="600" fill="${colors.text}">@${escapeXml(username)}</text>
 <text x="20" y="70" font-size="12" fill="${colors.muted}">Not analyzed on DevPulse yet.</text>
-<text x="20" y="90" font-size="12" fill="${colors.muted}">Generate a report to show ${kind === "stats" ? "your stats" : kind === "streak" ? "your streak" : kind === "skills" ? "your skills" : "your badges"} here.</text>
+<text x="20" y="90" font-size="12" fill="${colors.muted}">Generate a report to show ${kind === "stats" ? "your stats" : kind === "streak" ? "your streak" : "your skills"} here.</text>
 </g>
 ${footer(theme)}`;
   return frame(theme, `DevPulse: @${username} not analyzed yet`, body);

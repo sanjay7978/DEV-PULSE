@@ -1,6 +1,6 @@
 import { type Locator, type Page, test } from "@playwright/test";
 import { mkdirSync } from "node:fs";
-import { CACHED_USER, SECOND_USER } from "./config";
+import { CACHED_USER } from "./config";
 
 /**
  * Records the ~60-second product demo against the seeded production build
@@ -39,6 +39,15 @@ async function glideClick(page: Page, target: Locator) {
   await target.scrollIntoViewIfNeeded();
   // Let smooth scrolling settle before measuring where to click.
   await pause(page, 500);
+  // The floating tools dock can cover the target: move it to the middle of the screen.
+  const covered = await target.evaluate((element) => {
+    const { left, top, width, height } = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+    if (hit && (element.contains(hit) || hit.contains(element))) return false;
+    element.scrollIntoView({ block: "center" });
+    return true;
+  });
+  if (covered) await pause(page, 700);
   const box = await target.boundingBox();
   if (!box) throw new Error("target not visible");
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 25 });
@@ -90,6 +99,7 @@ test("demo", async ({ page }) => {
   await pause(page, 1_800);
   const proof = page.getByRole("button", { name: "Show the code that proves React" });
   await glideClick(page, proof);
+  await page.getByTestId("proof-snippet").first().waitFor();
   await pause(page, 3_500);
   await page.keyboard.press("Escape");
   await pause(page, 600);
@@ -110,6 +120,7 @@ test("demo", async ({ page }) => {
 
   // 6. The developer card.
   await glideClick(page, page.getByTestId("card-button"));
+  await page.getByRole("dialog", { name: /^Developer card/ }).waitFor();
   await pause(page, 1_500);
   // "Open pack" has focus and floats (never "stable" enough to click), so press it with the keyboard.
   await page.keyboard.press("Enter");
@@ -117,14 +128,16 @@ test("demo", async ({ page }) => {
   await page.keyboard.press("Escape");
   await pause(page, 600);
 
-  // 7. Achievements.
-  await glideClick(page, page.getByRole("tab", { name: /^Achievements/ }));
-  await pause(page, 2_500);
-
-  // 8. Battle another developer.
-  await page.goto(`/versus/${CACHED_USER}/${SECOND_USER}`);
-  await page.getByTestId("arena").waitFor();
-  await pause(page, 9_000);
+  // 7. Back on the landing page: match the sample against a job, no sign-in needed.
+  await page.goto("/#sample");
+  await pause(page, 1_200);
+  await glideClick(page, page.getByTestId("report-modes").getByRole("radio", { name: "Hire" }));
+  await pause(page, 1_500);
+  await glideClick(page, page.getByRole("button", { name: "Match against this job" }));
+  await page.getByTestId("required-summary").waitFor();
+  await pause(page, 1_500);
+  await glideScroll(page, 420, 1_600);
+  await pause(page, 1_800);
 
   mkdirSync("test-results/demo", { recursive: true });
   const video = page.video();

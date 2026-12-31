@@ -85,7 +85,7 @@ Each skill has a button that opens the lines that prove it, read from GitHub at 
 <p align="center">
   <a href="https://dev-pulse-alpha-nine.vercel.app/demo/devpulse-demo.mp4"><img src="docs/demo.gif" width="840" alt="Screen recording: a scored report, the constellation of repositories, then a drawer with the lines of code behind one skill"></a>
   <br>
-  <sub>Recorded on seeded data under the October rules, when this profile still scored 75. <a href="https://dev-pulse-alpha-nine.vercel.app/demo/devpulse-demo.mp4">Watch the full minute</a>.</sub>
+  <sub>Recorded offline from the landing page's sample report. <a href="https://dev-pulse-alpha-nine.vercel.app/demo/devpulse-demo.mp4">Watch the full minute</a>.</sub>
 </p>
 
 ## Where AI is allowed
@@ -139,8 +139,8 @@ Methods and full results are in [AI guardrails, evals and tests](docs/evaluation
 <b>Explore.</b> Every repository is a star: size is commits, color is language, and a ring means it has tests. The same report always draws the same sky.
 </td>
 <td width="50%" valign="top">
-<img src="docs/screenshots/symphony.png" alt="Code symphony: a year of contributions laid out as sheet music, with playback controls"><br>
-<b>Share.</b> Turn a report into a trading card, a year in review, live README cards, or a piece of music composed from your contribution calendar.
+<img src="docs/screenshots/dev-card.png" alt="Developer card: a holographic trading card with the score, languages and signature project"><br>
+<b>Share.</b> Turn a report into a trading card, a year in review or live README cards.
 </td>
 </tr>
 </table>
@@ -172,7 +172,7 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:3000/#sample](http://localhost:3000/#sample) for the report, or [localhost:3000/trust](http://localhost:3000/trust) to attack the engine.
+Open [localhost:3000/#sample](http://localhost:3000/#sample) for the report (Job fit and Resume check work on it too, right in the browser), or [localhost:3000/trust](http://localhost:3000/trust) to attack the engine.
 
 To analyze live profiles you need PostgreSQL with pgvector and a GitHub token. Sign-in needs a Google OAuth client. [Setup](docs/setup.md) covers configuration, scripts and deployment.
 

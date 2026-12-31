@@ -26,7 +26,7 @@ test.describe("signed in", () => {
     page.on("console", (message) => {
       if (/Content Security Policy|Permissions policy/i.test(message.text())) violations.push(`${page.url()}: ${message.text()}`);
     });
-    for (const path of ["/", "/trust", "/dashboard", "/compare", "/shortlist", "/resume-check", "/account", `/report/${CACHED_USER}`, `/report/${CACHED_USER}/story`, `/report/${CACHED_USER}/card`, `/report/${CACHED_USER}/wrapped`, `/report/${CACHED_USER}/symphony`]) {
+    for (const path of ["/", "/trust", "/dashboard", "/compare", "/shortlist", "/resume-check", "/account", `/report/${CACHED_USER}`, `/report/${CACHED_USER}/story`, `/report/${CACHED_USER}/card`, `/report/${CACHED_USER}/wrapped`]) {
       await page.goto(path);
       await page.waitForLoadState("load");
     }

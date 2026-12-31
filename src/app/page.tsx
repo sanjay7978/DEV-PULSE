@@ -6,7 +6,6 @@ import { FeatureShowcase } from "@/components/landing/feature-showcase";
 import { DemoVideo } from "@/components/landing/demo-video";
 import { LandingSearch } from "@/components/landing-search";
 import { StaticDevCard, TIER_COLORS } from "@/components/card/dev-card";
-import { Medallion } from "@/components/achievements/medallion";
 import { LandingSky } from "@/components/report/constellation/landing-sky";
 import { Report } from "@/components/report/report";
 import { AppShell } from "@/components/shell/app-shell";
@@ -18,7 +17,6 @@ import { authDestinationLabel, authLoginHref, authReturnPath } from "@/lib/auth-
 import { getSessionUser } from "@/lib/auth";
 import { buildConstellation } from "@/lib/constellation";
 import { devCard } from "@/lib/dev-card";
-import { achievements, achievementSummary } from "@/lib/achievements";
 import { readmeCardData, renderReadmeCard } from "@/lib/readme-cards";
 import { analysisResultSchema } from "@/lib/schemas";
 import { TECH_RULES } from "@/engine/rules";
@@ -33,9 +31,6 @@ const DEMO_SKY = buildConstellation(demo, { width: 600, height: 450 });
 const DEMO_CARD = devCard(demo);
 const DEMO_CARD_SKY = buildConstellation(demo, { width: 640, height: 360 });
 
-/** The sample's best badges first, for the feature grid. */
-const DEMO_BADGES = [...achievements(demo)].sort((a, b) => b.tier - a.tier || b.progress - a.progress);
-const DEMO_BADGE_SUMMARY = achievementSummary(DEMO_BADGES);
 /** The sample's Stats README card (generated and escaped by our own renderer), sized to the tile. */
 const DEMO_README_CARD = renderReadmeCard("stats", readmeCardData(demo), "dark").replace(/width="495" height="195"/, 'style="width:100%;max-width:440px;height:auto"');
 
@@ -141,7 +136,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
               ) : (
                 <span className="text-muted-foreground">
                   1 free analysis a day, no sign-in.{" "}
-                  <a href="/api/auth/login" className="text-foreground hover:text-primary">
+                  <a href="/api/auth/login" className="text-foreground underline underline-offset-4 hover:text-primary">
                     Sign in for more
                   </a>
                 </span>
@@ -160,10 +155,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
           {/* The proof card: a real sample developer, their score, and the code behind it. */}
           <a
             href="#sample"
-            aria-label={`Sample report: ${demo.profile.name ?? demo.profile.username}, ${demo.score} out of 100`}
             className="rise-in block rounded-xl border border-border bg-card shadow-float transition-colors [animation-delay:120ms] hover:border-border-strong"
           >
-            <div className="flex items-center gap-2.5 border-b border-border px-4 py-2.5">
+            <span className="sr-only">{`Sample report: ${demo.profile.name ?? demo.profile.username}, ${demo.score} out of 100`}</span>
+            <div aria-hidden="true" className="flex items-center gap-2.5 border-b border-border px-4 py-2.5">
               <Image src={demo.profile.avatarUrl} alt="" width={22} height={22} className="size-[22px] rounded-full border border-border" />
               <p className="min-w-0 truncate font-mono text-sm">
                 <span className="text-muted-foreground">{demo.profile.username}</span> <span className="text-subtle-foreground">/</span>{" "}
@@ -194,7 +189,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       {/* The one-minute tour. */}
       <section id="demo" aria-labelledby="demo-heading" className="scroll-mt-20 border-b border-border">
         <div className="mx-auto max-w-5xl px-4 py-20 sm:px-6">
-          <SectionIntro id="demo-heading" title="See it in 60 seconds." body="From a username to the score, the code behind a skill, Year in code, the developer card and a battle. Recorded from the real app." />
+          <SectionIntro id="demo-heading" title="See it in 60 seconds." body="From a username to the score, the code behind a skill, Year in code and the developer card. Recorded from the real app." />
           <div className="mt-10">
             <DemoVideo />
           </div>
@@ -204,7 +199,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       {/* Every feature, grouped by what you want to do. */}
       <section id="features" aria-labelledby="features-heading" className="scroll-mt-20 border-b border-border">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <SectionIntro id="features-heading" title="One profile, every way to read it." body="Every tool works on the same evidence. Try them on the sample report below; the public ones need no sign-in." />
+          <SectionIntro id="features-heading" title="One profile, every way to read it." body="Every tool works on the same evidence. Try them on the sample report below: Job fit, Resume check and everything without a lock need no sign-in." />
           <div className="mt-10">
             <FeatureShowcase
               signedIn={signedIn}
@@ -224,18 +219,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
                   </span>
                 ),
                 readme: <span className="flex h-full items-center justify-center" dangerouslySetInnerHTML={{ __html: DEMO_README_CARD }} />,
-                achievements: (
-                  <span className="flex h-full flex-col items-center justify-center gap-4 px-2">
-                    <span className="flex flex-wrap items-center justify-center gap-2">
-                      {DEMO_BADGES.slice(0, 6).map((badge) => (
-                        <Medallion key={badge.id} icon={badge.icon} tier={badge.tier} size={56} />
-                      ))}
-                    </span>
-                    <span className="text-sm text-night-muted">
-                      <span className="font-semibold text-night-foreground">{DEMO_BADGE_SUMMARY.level}</span>, {DEMO_BADGE_SUMMARY.points} of {DEMO_BADGE_SUMMARY.maxPoints} points
-                    </span>
-                  </span>
-                ),
               }}
             />
           </div>
@@ -264,12 +247,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
               </div>
               <dl className="divide-y divide-border">
                 {GUARANTEES.map(([title, body]) => (
-                  <div key={title} className="flex gap-3 px-4 py-3.5">
-                    <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-                    <div>
-                      <dt className="text-sm font-medium">{title}</dt>
-                      <dd className="mt-0.5 text-sm text-muted-foreground">{body}</dd>
-                    </div>
+                  <div key={title} className="relative py-3.5 pl-11 pr-4">
+                    <dt className="text-sm font-medium">
+                      <CircleCheck aria-hidden="true" className="absolute left-4 top-4 size-4 text-primary" />
+                      {title}
+                    </dt>
+                    <dd className="mt-0.5 text-sm text-muted-foreground">{body}</dd>
                   </div>
                 ))}
               </dl>

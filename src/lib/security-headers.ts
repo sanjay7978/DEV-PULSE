@@ -24,11 +24,11 @@ export function contentSecurityPolicy({ dev = false, preview = false }: Options 
     "default-src": ["'self'"],
     "script-src": ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : []), ...toolbar],
     "style-src": ["'self'", "'unsafe-inline'", ...toolbar],
-    // blob: and data: are the browser-made exports (wallpaper, X-ray image, symphony WAV).
+    // blob: and data: are the browser-made exports (wallpaper, X-ray image).
     "img-src": ["'self'", "data:", "blob:", ...IMAGE_HOSTS.map((host) => `https://${host}`), ...(preview ? ["https://vercel.live", "https://vercel.com"] : [])],
     "font-src": ["'self'", "data:", ...(preview ? ["https://vercel.live", "https://assets.vercel.com"] : [])],
     "connect-src": ["'self'", ...(dev ? ["ws:"] : []), ...(preview ? ["https://vercel.live", "wss://ws-us3.pusher.com"] : [])],
-    "media-src": ["'self'", "blob:"],
+    "media-src": ["'self'"],
     "worker-src": ["'self'", "blob:"],
     "frame-src": preview ? toolbar : ["'none'"],
     "object-src": ["'none'"],

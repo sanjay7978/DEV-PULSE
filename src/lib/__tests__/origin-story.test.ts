@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
 import { article, originStory, spanLabel } from "@/lib/origin-story";
 import { analysisResultSchema, type AnalysisResult } from "@/lib/schemas";
-import { ownOriginals } from "@/lib/versus";
+import { ownOriginals } from "@/lib/own-projects";
 
 const demo = analysisResultSchema.parse(demoReport);
 const own = ownOriginals(demo)
