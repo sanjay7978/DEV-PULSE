@@ -33,10 +33,12 @@ test.describe.serial("signed in", () => {
     await expect(first).toContainText("Make kernel-log-root-cause-analyzer production-ready");
     await expect(first.getByRole("link", { name: /kernel-log-root-cause-analyzer/ })).toHaveAttribute("href", /github\.com\/sanjay7978\/kernel-log-root-cause-analyzer/);
     await expect(first).toContainText(".github/workflows/");
-    // README-only skills are in progress, not done.
+    // The rule follows the project it names (Python here).
+    await expect(first).toContainText("run: pytest");
+    // A README mention isn't progress.
     const ai = page.getByTestId("milestone").filter({ hasText: "AI tool" });
-    await expect(ai).toHaveAttribute("data-status", "in-progress");
-    await expect(ai.locator('[data-testid="milestone-check"][data-status="mentioned"]').first()).toContainText("Only in the README of");
+    await expect(ai).toHaveAttribute("data-status", "todo");
+    await expect(ai.locator('[data-testid="milestone-check"][data-status="mentioned"]').first()).toContainText("Mentioned, but not shown in code, in");
 
     // A station jumps to its card.
     await page.getByTestId("route-station").nth(1).focus();
@@ -59,6 +61,18 @@ test.describe.serial("signed in", () => {
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByTestId("roadmap-title")).toHaveText("AI engineer plan");
     await expect(page.getByRole("status").filter({ hasText: "Roadmap name saved." })).toBeVisible();
+  });
+
+  test("a repo fix with a ready-made change links to Fix my profile", async ({ page }) => {
+    await page.goto("/roadmap");
+    await page.getByRole("link", { name: /AI engineer plan/ }).click();
+    const first = page.getByTestId("milestone").first();
+    await expect(first).toContainText("Follow Fix my profile for kernel-log-root-cause-analyzer: CI.");
+    await expect(page.getByTestId("milestone-fix-link")).toHaveCount(1);
+    await first.getByTestId("milestone-fix-link").click();
+    await expect(page).toHaveURL(/\/report\/[^/]+#fix-plan$/);
+    await expect(page.getByTestId("fix-plan-section")).toBeInViewport();
+    await expect(page.getByRole("heading", { name: "Build and test kernel-log-root-cause-analyzer on every push" })).toBeVisible();
   });
 
   test("a controlled change in repository evidence completes a saved milestone", async ({ page }) => {
@@ -108,7 +122,10 @@ test.describe.serial("signed in", () => {
 
     await expect(page).toHaveURL(/\/roadmap\/[a-z0-9]+$/);
     await expect(page.getByTestId("stat-backed")).toBeVisible();
-    await expect(page.getByTestId("milestone").filter({ hasText: "Back up your resume: Kubernetes" })).toBeVisible();
+    // Nothing in this profile calls for Kubernetes, so it isn't pushed into an unrelated repo.
+    const prove = page.getByTestId("milestone").filter({ hasText: "Back up your resume: Kubernetes" });
+    await expect(prove).toContainText("Don't add it to one just for show");
+    await expect(prove).toContainText("New mini-project");
   });
 
   test("the list shows progress and deletes", async ({ page }) => {
