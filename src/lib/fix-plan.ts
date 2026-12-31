@@ -109,7 +109,16 @@ export function fixSignalText(step: FixStepDto): string[] {
   return step.signals.filter((signal) => signal.delta > 0).map((signal) => `${signal.label} +${signal.delta}`);
 }
 
+/** "+1.4 points with this change". Older plans only know the rounded score, so they say that instead. */
 export function fixPlanSummary(plan: FixPlanDto): string {
   const count = plan.steps.length;
-  return `${plan.before} → ${plan.after} with ${count === 1 ? "this change" : `these ${count} changes`}`;
+  const changes = count === 1 ? "this change" : `these ${count} changes`;
+  return plan.points === undefined ? `${plan.before} → ${plan.after} with ${changes}` : `+${plan.points} points with ${changes}`;
+}
+
+/** How the gains relate to the whole-number score on the page. */
+export function fixPlanNote(plan: FixPlanDto): string {
+  if (plan.points === undefined) return "These gains are rounded to whole points. Re-analyze the profile to see them unrounded.";
+  const shown = plan.after === plan.before ? `stays at ${plan.before}` : `goes from ${plan.before} to ${plan.after}`;
+  return `Measured by re-running the scoring engine with each change applied. The score shown rounds each category, so it ${shown}.`;
 }

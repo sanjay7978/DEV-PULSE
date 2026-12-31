@@ -91,6 +91,8 @@ export const recruiterInsightsSchema = z.object({
 export const fixPlanSchema = z.object({
   before: z.number().int(),
   after: z.number().int(),
+  /** Points earned before category rounding. Absent on older reports, whose gains are rounded. */
+  points: z.number().optional(),
   steps: z
     .array(
       z.object({
@@ -100,7 +102,7 @@ export const fixPlanSchema = z.object({
         kind: z.enum(FIX_KINDS),
         ecosystem: z.enum(ECOSYSTEMS),
         effortMinutes: z.number().int().min(1),
-        gain: z.number().int().min(1),
+        gain: z.number().positive(),
         scoreAfter: z.number().int(),
         signals: z.array(z.object({ id: z.string(), label: z.string(), delta: z.number() })),
         file: z.object({ path: z.string(), content: z.string().max(4_000), mode: z.enum(["create", "append", "replace"]) }).nullable(),

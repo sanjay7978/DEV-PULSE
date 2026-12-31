@@ -1,17 +1,18 @@
 import { expect, test } from "@playwright/test";
 import { CACHED_USER, SECOND_USER, STORAGE_STATE } from "./config";
 
-/** "Fix my profile" on the overview: exact gains, a GitHub link per change, ⌘K, and the fallback on older reports. */
+/** "Fix my profile" on the overview: unrounded gains, a GitHub link per change, ⌘K, and the fallback on older reports. */
 
 test.use({ reducedMotion: "reduce" });
 
-test("the overview lists each change with its exact gain and a prefilled GitHub link", async ({ page }) => {
+test("the overview lists each change with its unrounded gain and a prefilled GitHub link", async ({ page }) => {
   await page.goto(`/report/${CACHED_USER}`);
   const plan = page.getByTestId("fix-plan");
   await expect(plan).toBeVisible();
-  await expect(page.getByTestId("fix-plan-summary")).toContainText("with these 2 changes");
+  await expect(page.getByTestId("fix-plan-summary")).toHaveText("+2.8 points with these 2 changes");
+  await expect(plan).toContainText("The score shown rounds each category");
   await expect(plan.getByTestId("fix-step")).toHaveCount(2);
-  await expect(plan.getByTestId("fix-gain").first()).toHaveText("+4");
+  await expect(plan.getByTestId("fix-gain").first()).toHaveText("+1.5");
   await expect(plan.getByRole("heading", { name: "Build and test kernel-log-root-cause-analyzer on every push" })).toBeVisible();
 
   const create = plan.getByTestId("fix-link").first();
