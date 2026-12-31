@@ -58,7 +58,7 @@ const STEPS: TimelineStep[] = [
   {
     hash: "fetch",
     title: "Fetch the evidence",
-    body: "Five GitHub GraphQL requests pull repos, dependency manifests, CI workflows, commit authorship, and a year of contributions.",
+    body: "About 15 small GitHub GraphQL requests pull repos, dependency manifests, CI workflows, commit authorship, and a year of contributions.",
     detail: "✓ manifests · workflows · authorship · calendar",
   },
   {
@@ -77,7 +77,7 @@ const STEPS: TimelineStep[] = [
 
 const STATS = [
   { value: TECH_RULES.length, label: "technologies detected from code" },
-  { value: 7, label: "GitHub requests per profile" },
+  { value: 6, label: "score categories, each with evidence" },
   { value: 0, label: "points from README keywords" },
 ];
 

@@ -29,7 +29,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { username, report } = await loadReport((await params).username);
   // Reports are automated assessments of real people: shareable by link, never indexed.
   const robots = { index: false, follow: false };
-  if (!username || !report) return { title: "Report not found", robots };
+  if (!username) return { title: "Report not found", robots };
+  if (!report) return { title: `@${username}: no report yet`, robots };
 
   const name = report.profile.name ?? report.profile.username;
   const title = `${name} — ${report.score}/100`;
@@ -93,7 +94,7 @@ export default async function ReportPage({ params, searchParams }: { params: Par
             <p className="text-sm font-semibold">No report yet</p>
             <h1 className="mt-2 font-display text-4xl">@{username}</h1>
             <p className="mt-3 text-sm text-muted-foreground">
-              Nobody has analyzed this profile yet. It takes about 15 seconds.
+              Nobody has analyzed this profile yet. It usually takes under a minute.
             </p>
             <Button asChild className="mt-6">
               <Link href={`/dashboard?u=${encodeURIComponent(username)}`}>Analyze @{username}</Link>

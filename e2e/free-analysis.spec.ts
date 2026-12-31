@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { UNCACHED_USER } from "./config";
+import { PrismaClient, type Prisma } from "@prisma/client";
+import { CACHED_USER, E2E_DATABASE_URL, UNCACHED_USER } from "./config";
 
 /**
  * One free analysis a day for signed-out visitors. The e2e server has no
@@ -65,5 +66,37 @@ for (const [code, message] of [
     await expect(error).toBeVisible();
     await error.getByRole("link", { name: "Analyze another profile" }).click();
     await expect(page).toHaveURL("/");
+  });
+}
+
+for (const from of ["the report page", "the landing search"]) {
+  test(`the tab title follows the report once a free analysis from ${from} finishes`, async ({ page }) => {
+    const username = "fresh-report";
+    const prisma = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
+    try {
+      // No GitHub in e2e: the "analysis" stores a copy of a seeded report, like the real route does.
+      await page.route("**/api/analyze", async (route) => {
+        const row = await prisma.analysis.findFirstOrThrow({ where: { username: CACHED_USER }, orderBy: { createdAt: "desc" }, select: { scoringVersion: true, expiresAt: true, result: true } });
+        const result = row.result as Prisma.JsonObject;
+        const copy = { ...result, profile: { ...(result.profile as Prisma.JsonObject), username } };
+        await prisma.analysis.create({ data: { ...row, username, result: copy } });
+        await route.fulfill({ json: copy });
+      });
+      if (from === "the report page") {
+        await page.goto(`/report/${username}`);
+        await expect(page).toHaveTitle(/no report yet/);
+        await page.getByTestId("free-analysis-start").click();
+      } else {
+        await page.goto("/");
+        const form = page.getByRole("search", { name: "Analyze a GitHub profile" });
+        await form.getByLabel("GitHub username").fill(username);
+        await form.getByRole("button", { name: "Analyze free" }).click();
+      }
+      await expect(page.getByTestId("headline-facts")).toBeVisible();
+      await expect(page).toHaveTitle(/\d+\/100/);
+    } finally {
+      await prisma.analysis.deleteMany({ where: { username } });
+      await prisma.$disconnect();
+    }
   });
 }

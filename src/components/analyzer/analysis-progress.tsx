@@ -55,7 +55,7 @@ export function AnalysisProgress({ stage, username }: { stage: AnalysisStage | n
             );
           })}
         </ol>
-        <p className="mt-5 font-sans text-xs text-[var(--night-muted)]">Usually 5–20 seconds. Results are cached for 24 hours.</p>
+        <p className="mt-5 font-sans text-xs text-[var(--night-muted)]">Usually under a minute. Results are cached for 24 hours.</p>
       </div>
     </div>
   );

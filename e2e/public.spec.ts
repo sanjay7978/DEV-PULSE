@@ -93,6 +93,52 @@ test.describe("signed out", () => {
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   });
 
+  test("search engines get the public pages and never a report", async ({ request }) => {
+    const robots = await (await request.get("/robots.txt")).text();
+    expect(robots).toContain("Disallow: /api/");
+    // Reports rely on noindex, which only works if crawlers may open them.
+    expect(robots).not.toMatch(/Disallow: \/(report|r\b|$)/m);
+    const sitemap = await (await request.get("/sitemap.xml")).text();
+    expect(sitemap).toContain("/trust</loc>");
+    expect(sitemap).not.toContain("/report/");
+  });
+
+  test("scores never show a half-counted number", async ({ page }) => {
+    // Record every text the sample card's score shows from the first paint on.
+    await page.addInitScript(() => {
+      const seen = new Set<string>();
+      (window as unknown as { seen: Set<string> }).seen = seen;
+      const look = () => {
+        const text = document.querySelector('a[href="#sample"] .tabular-nums.text-5xl')?.textContent;
+        if (text) seen.add(text);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.goto("/");
+    await page.waitForTimeout(1_500);
+    expect(await page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])).toHaveLength(1);
+  });
+
+  test("a long language name stays inside its tile", async ({ page }) => {
+    for (const width of [390, 640, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/report/${CACHED_USER}`);
+      const tile = page.getByTestId("headline-facts").locator("dd span").filter({ hasText: /^[A-Z][A-Za-z ]+$/ }).first();
+      const fits = await tile.evaluate((node) => {
+        for (const text of [node.textContent!, "Jupyter Notebook"]) {
+          (node as HTMLElement).textContent = text;
+          (node as HTMLElement).style.setProperty("--fit", `${Math.floor(160 / text.length)}cqw`);
+          const box = node.closest("dl > div")!.getBoundingClientRect();
+          if (node.getBoundingClientRect().right > box.right - 8) return `${text} overflows`;
+          if (parseFloat(getComputedStyle(node).fontSize) < 12) return `${text} is too small`;
+        }
+        return "fits";
+      });
+      expect(fits, `at ${width}px`).toBe("fits");
+    }
+  });
+
   test("the hero leads with three headline numbers", async ({ page }) => {
     await page.goto(`/report/${CACHED_USER}`);
     const facts = page.getByTestId("headline-facts");
