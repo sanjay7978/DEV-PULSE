@@ -3,6 +3,7 @@
 import { BookOpen, Boxes, BriefcaseBusiness, Code2, FileCheck2, FolderGit2, LayoutGrid, Lock, type LucideIcon, MessagesSquare, Mic, Route } from "lucide-react";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Segmented } from "@/components/ui/segmented";
 import { firstTabOf, modeOfTab, REPORT_MODES, REPORT_TABS, type ReportModeId, type ReportTabId, tabFromHash, urlForTab } from "@/lib/report-tabs";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,9 @@ export interface TabPanel {
   lazy?: boolean;
 }
 
+/** The site header the tab bar sticks under (`top-16`). */
+const HEADER_HEIGHT = 64;
+
 /** Fired by the command palette to open a tab without reloading. */
 export const OPEN_TAB_EVENT = "devpulse:open-tab";
 /** Fired by the constellation (detail: repo name) to scroll the projects grid to that repo. */
@@ -52,23 +56,26 @@ export function ReportTabs({ panels, syncHash }: { panels: TabPanel[]; syncHash:
     setActiveTab(tab);
     setVisited((current) => (current.has(tab) ? current : new Set(current).add(tab)));
   }, []);
-  const barRef = useRef<HTMLDivElement>(null);
+  // Marks where the tabs start. The bar itself is sticky, so its own position can't tell how far the reader has scrolled.
+  const startRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef(new Map<ReportTabId, HTMLButtonElement>());
   const mode = modeOfTab(active);
   const modeInfo = REPORT_MODES.find((entry) => entry.id === mode)!;
   const tabs = REPORT_TABS.filter((tab) => (modeInfo.tabs as readonly ReportTabId[]).includes(tab.id) && panels.some((panel) => panel.id === tab.id));
   const reduced = useReducedMotion();
 
+  /** Opens a tab. A reader who has scrolled past the tabs starts at the top of the new one; `reveal` also scrolls down to tabs still below. */
   const open = useCallback(
-    (tab: ReportTabId, { scroll = true, focus = false }: { scroll?: boolean; focus?: boolean } = {}) => {
-      setActive(tab);
+    (tab: ReportTabId, { reveal = false, focus = false }: { reveal?: boolean; focus?: boolean } = {}) => {
+      // Render the panel first, so the page already has its new height when it scrolls.
+      flushSync(() => setActive(tab));
       if (syncHash) window.history.replaceState(null, "", urlForTab(window.location.href, tab));
-      if (focus) tabRefs.current.get(tab)?.focus();
-      const bar = barRef.current;
-      // Bring the start of the tab into view if the reader has scrolled past it.
-      if (scroll && bar && bar.getBoundingClientRect().top < 0) {
-        window.scrollTo({ top: window.scrollY + bar.getBoundingClientRect().top - 64, behavior: "smooth" });
-      }
+      if (focus) tabRefs.current.get(tab)?.focus({ preventScroll: true });
+      const start = startRef.current;
+      if (!start) return;
+      const distance = start.getBoundingClientRect().top - HEADER_HEIGHT;
+      if (distance < 0) window.scrollBy({ top: distance, behavior: "instant" });
+      else if (reveal) start.scrollIntoView({ behavior: "smooth", block: "start" });
     },
     [syncHash, setActive],
   );
@@ -80,18 +87,12 @@ export function ReportTabs({ panels, syncHash }: { panels: TabPanel[]; syncHash:
     }
     const onOpen = (event: Event) => {
       const tab = tabFromHash(String((event as CustomEvent<unknown>).detail ?? ""));
-      if (tab) {
-        open(tab, { scroll: false });
-        barRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
+      if (tab) open(tab, { reveal: true });
     };
     // In-page links like <a href="#resume"> open their tab.
     const onHash = () => {
       const tab = tabFromHash(window.location.hash);
-      if (tab) {
-        open(tab, { scroll: false });
-        barRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
+      if (tab) open(tab, { reveal: true });
     };
     window.addEventListener(OPEN_TAB_EVENT, onOpen);
     window.addEventListener("hashchange", onHash);
@@ -102,7 +103,7 @@ export function ReportTabs({ panels, syncHash }: { panels: TabPanel[]; syncHash:
   }, [open, syncHash, setActive]);
 
   function chooseMode(next: ReportModeId) {
-    open(firstTabOf(next), { scroll: false });
+    open(firstTabOf(next));
   }
 
   function onKeyDown(event: React.KeyboardEvent) {
@@ -121,8 +122,9 @@ export function ReportTabs({ panels, syncHash }: { panels: TabPanel[]; syncHash:
         <Segmented label="Report mode" value={mode} options={REPORT_MODES.map((entry) => [entry.id, entry.label] as const)} onChange={chooseMode} className="w-full max-w-xs [&>button]:px-4" />
         <p className="text-sm text-muted-foreground">{modeInfo.help}</p>
       </div>
+      <div ref={startRef} aria-hidden="true" className="scroll-mt-16" />
       {/* A GitHub-style repo nav: icon + label, a sliding underline under the open tab. */}
-      <div ref={barRef} className="sticky top-16 z-30 -mx-4 scroll-mt-16 border-b border-border bg-background/95 px-4 sm:mx-0 sm:px-0" data-print-hide>
+      <div className="sticky top-16 z-30 -mx-4 border-b border-border bg-background/95 px-4 sm:mx-0 sm:px-0" data-print-hide>
         <div role="tablist" aria-label="Report sections" onKeyDown={onKeyDown} className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
           {tabs.map((tab) => {
             const selected = tab.id === active;
