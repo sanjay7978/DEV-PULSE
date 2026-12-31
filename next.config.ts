@@ -1,4 +1,7 @@
 import type { NextConfig } from "next";
+import { IMAGE_HOSTS, securityHeaders } from "./src/lib/security-headers";
+
+const headers = securityHeaders({ dev: process.env.NODE_ENV === "development", preview: process.env.VERCEL_ENV === "preview" });
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: process.cwd(),
@@ -6,11 +9,14 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/trust": ["./eval/results/*.json", "./src/**/__tests__/**/*.test.ts", "./src/**/__tests__/**/*.test.tsx", "./e2e/*.spec.ts"],
   },
+  poweredByHeader: false,
+  headers: async () => [
+    { source: "/:path*", headers: headers.filter(({ key }) => key !== "Content-Security-Policy") },
+    // The badge and README card images send a stricter policy of their own, which this one would replace.
+    { source: "/((?!api/badge/|api/readme/).*)", headers: headers.filter(({ key }) => key === "Content-Security-Policy") },
+  ],
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "avatars.githubusercontent.com" },
-      { protocol: "https", hostname: "lh3.googleusercontent.com" },
-    ],
+    remotePatterns: IMAGE_HOSTS.map((hostname) => ({ protocol: "https" as const, hostname })),
   },
 };
 
