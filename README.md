@@ -83,7 +83,7 @@ Signals that count repositories have diminishing returns, so a tenth README adds
 Each skill has a button that opens the lines that prove it, read from GitHub at a pinned commit. The drawer uses the same detection rules as the score, so it shows the evidence that earned the points.
 
 <p align="center">
-  <a href="https://dev-pulse-alpha-nine.vercel.app/demo/devpulse-demo.mp4"><img src="docs/demo.gif" width="840" alt="Screen recording: a scored report, the constellation of repositories, then a drawer with the lines of code behind one skill"></a>
+  <a href="https://dev-pulse-alpha-nine.vercel.app/demo/devpulse-demo.mp4"><img src="docs/demo.gif" width="840" alt="Screen recording: a scored report, the evidence behind the score, the constellation of repositories, then a drawer with the lines of code behind one skill"></a>
   <br>
   <sub>Recorded offline from the landing page's sample report. <a href="https://dev-pulse-alpha-nine.vercel.app/demo/devpulse-demo.mp4">Watch the full minute</a>.</sub>
 </p>
