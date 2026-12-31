@@ -147,6 +147,16 @@ Methods and full results are in [AI guardrails, evals and tests](docs/evaluation
 
 Screenshots show the app running on seeded test data. The [feature guide](docs/features.md) covers every tool. The landing page and shared reports are public, and visitors get one new analysis a day without signing in.
 
+## Check it on every push
+
+The scoring engine also runs as a GitHub Action, in your own workflow. Each run's summary shows your score, what changed since the last run and the next fixes worth making. It needs no account, secret or AI.
+
+```yaml
+- uses: sanjay7978/DEV-PULSE@v0.2.0
+```
+
+[Set up the Action](docs/github-action.md) has the full workflow, its inputs and its limits.
+
 ## Built to run on free tiers
 
 DevPulse is one Next.js app on Vercel with PostgreSQL. There is no separate backend, queue or Redis. That constraint shaped most of the design:

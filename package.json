@@ -1,6 +1,6 @@
 {
   "name": "dev-pulse",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -15,6 +15,7 @@
     "test:watch": "vitest",
     "eval": "tsx --tsconfig tsconfig.json scripts/eval-insights.mts",
     "demo:generate": "tsx --tsconfig tsconfig.json scripts/generate-demo.mts",
+    "action:build": "node scripts/build-action.mjs",
     "test:e2e": "playwright test",
     "readme:art": "tsx --tsconfig tsconfig.json scripts/readme-art.mts",
     "screenshots": "SCREENSHOTS=1 playwright test e2e/screenshots.spec.ts",
@@ -51,6 +52,7 @@
     "@types/react-dom": "^19.0.2",
     "axe-core": "^4.14.1",
     "dotenv": "^17.4.2",
+    "esbuild": "0.28.2",
     "eslint": "^9.39.4",
     "eslint-config-next": "^15.5.19",
     "postcss": "^8.4.49",

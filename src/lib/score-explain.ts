@@ -52,7 +52,7 @@ export function evidenceKey(signalId: string, evidence: { repo: string; detail: 
 }
 
 /** Every signal's points and evidence keys, for the snapshot. */
-export function snapshotSignals(result: AnalysisResult): SnapshotSignals {
+export function snapshotSignals(result: Pick<AnalysisResult, "scoring">): SnapshotSignals {
   return Object.fromEntries(
     result.scoring.categories.flatMap((category) =>
       category.signals.map((signal) => [

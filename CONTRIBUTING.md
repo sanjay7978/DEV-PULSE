@@ -24,6 +24,7 @@ Set `E2E_CHROMIUM_CHANNEL=chrome` to use an installed Google Chrome instead of P
 ## Submitting changes
 
 - Open a focused pull request against `main`. Describe the observed behavior, the intended result and your verification.
+- After changing the engine, the GitHub reader or `action/`, run `npm run action:build` and commit `action/dist`. CI fails when the bundle is out of date.
 - Run `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build`. Run the applicable browser tests for changes to a user workflow.
 - For a schema change, check the generated SQL and apply it to the disposable pgvector database. Describe any data changes in the pull request.
 - For a scoring change, increment `SCORING_VERSION`, document changed evidence and add an adversarial fixture. Verify that previous-version share links still resolve.
