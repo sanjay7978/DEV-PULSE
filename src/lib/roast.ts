@@ -1,3 +1,4 @@
+import { isLayered } from "@/lib/achievements";
 import { devCard } from "@/lib/dev-card";
 import { article } from "@/lib/origin-story";
 import type { ReportTabId } from "@/lib/report-tabs";
@@ -430,7 +431,7 @@ function buildContext(report: RoastReport): Context {
     strongTech: tech.filter((technology) => technology.strength === "strong").map((technology) => technology.name),
     weakTech: tech.filter((technology) => technology.strength === "weak").map((technology) => technology.name),
     stats: wrappedStats(report),
-    ownEvidence: (id) => [...new Set((signals.get(id)?.evidence ?? []).map((item) => item.repo).filter((repo) => ownNames.has(repo)))],
+    ownEvidence: (id) => [...new Set((signals.get(id)?.evidence ?? []).filter((item) => isLayered(id, item.detail)).map((item) => item.repo).filter((repo) => ownNames.has(repo)))],
   };
 }
 

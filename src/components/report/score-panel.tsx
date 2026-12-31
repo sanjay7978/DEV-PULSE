@@ -5,7 +5,7 @@ import { isRoleId, ROLE_IDS, ROLE_PRESETS, type RoleId, scoreForRole } from "@/e
 import type { AnalysisResult } from "@/types";
 import { Segmented } from "@/components/ui/segmented";
 import { partialNote } from "@/lib/partial-score";
-import { ScoreGauge, scoreBand } from "./score-gauge";
+import { ScoreGauge } from "./score-gauge";
 
 interface ScorePanelProps {
   result: AnalysisResult;
@@ -40,7 +40,6 @@ export function ScorePanel({ result, initialRole = "general", syncUrl = true }: 
       </div>
 
       <ScoreGauge score={roleScore.score} />
-      <p className="text-center text-sm font-medium">{scoreBand(roleScore.score)}</p>
       {result.partial && (
         <div className="max-w-xs rounded-lg bg-warning-soft px-4 py-3 text-xs" data-testid="partial-score">
           <p className="font-medium text-warning">Partial score</p>

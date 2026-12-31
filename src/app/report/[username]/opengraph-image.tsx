@@ -1,5 +1,4 @@
 import { ImageResponse } from "next/og";
-import { scoreBand } from "@/components/report/score-gauge";
 import { partialCaption } from "@/lib/partial-score";
 import { getStoredReport } from "@/lib/analysis-cache";
 import { buildConstellation } from "@/lib/constellation";
@@ -114,7 +113,7 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ use
               <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 280, height: 280, borderRadius: 140, border: `14px solid ${ACCENT}`, background: INK }}>
                 <div style={{ display: "flex", fontSize: 120, fontWeight: 700 }}>{report.score}</div>
               </div>
-              <div style={{ display: "flex", fontSize: 24, color: MUTED, marginTop: 20, background: INK, padding: "4px 14px", borderRadius: 999 }}>{partialCaption(report.partial) ?? scoreBand(report.score)}</div>
+              <div style={{ display: "flex", fontSize: 24, color: MUTED, marginTop: 20, background: INK, padding: "4px 14px", borderRadius: 999 }}>{partialCaption(report.partial) ?? "of 100, from public code"}</div>
             </div>
           )}
         </div>

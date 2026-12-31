@@ -97,7 +97,7 @@ export const RARITY_BY_LEVEL: Record<ScoreLevelId, RarityTier> = {
 export function rarityFor(score: number, practices: number): { tier: RarityTier; label: string; reason: string } {
   const level = scoreLevel(score);
   const tier = (t: RarityTier, reason: string) => ({ tier: t, label: RARITY_LABELS[t], reason });
-  const range = `${level.label}, ${levelRange(level).toLowerCase()}`;
+  const range = levelRange(level);
   if (RARITY_BY_LEVEL[level.id] === "legendary" && practices < LEGENDARY_PRACTICE_REPOS) {
     return tier("epic", `${range}; Legendary also needs tests with CI in ${LEGENDARY_PRACTICE_REPOS} original repos`);
   }

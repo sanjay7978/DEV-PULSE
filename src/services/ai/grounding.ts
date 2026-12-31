@@ -6,7 +6,8 @@ import type { AiInsights } from "./schema";
  * Post-generation checks that keep LLM output tied to evidence:
  * - a strength must cite at least one real, counted repository of this user;
  * - no text may name a technology that wasn't detected (strong or weak)
- *   or a language the user doesn't write.
+ *   or a language the user doesn't write;
+ * - no prose sentence may give the developer a level or seniority.
  * Unsupported strengths are dropped; unsupported sentences in prose fields
  * are removed. Nothing is rewritten, only filtered.
  */
@@ -23,6 +24,9 @@ export interface GroundedInsights {
   insights: RecruiterInsights;
   report: GroundingReport;
 }
+
+/** "an intermediate developer", "senior-level engineer": a verdict on the person that the score can't support. */
+const LEVEL_CLAIM = /\b(?:beginner|novice|junior|entry[- ]level|developing|intermediate|mid[- ]level|senior|advanced|expert|exceptional)(?:[- ]level)?(?:\s+[\w/-]+){0,2}\s+(?:developer|engineer|programmer|coder)\b/i;
 
 function splitSentences(text: string): string[] {
   return text.split(/(?<=[.!?])\s+(?=[A-Z0-9"'(])/).filter(Boolean);
@@ -60,8 +64,9 @@ export function groundInsights(raw: AiInsights, engine: EngineResult): GroundedI
     const kept = splitSentences(text).filter((sentence) => {
       const unsupported = findUngroundedTechnologies(sentence, allowed);
       unsupported.forEach((name) => ungrounded.add(name));
-      if (unsupported.length > 0) report.sentencesRemoved += 1;
-      return unsupported.length === 0;
+      const keep = unsupported.length === 0 && !LEVEL_CLAIM.test(sentence);
+      if (!keep) report.sentencesRemoved += 1;
+      return keep;
     });
     return kept.join(" ");
   };

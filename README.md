@@ -19,7 +19,7 @@ No language model touches that score. It comes from a pure function that gives t
 
 ## It marks its own author down
 
-The sample report on the landing page is my own profile. It scored 75 under the October 2026 rules. In December I made them stricter, and now it scores **52**. Here is some of what the engine found:
+The sample report on the landing page is my own profile. It scored 75 under the October 2026 rules. In December I made them stricter, and now it scores **55**. Here is some of what the engine found:
 
 | What the profile suggests | What the engine found | Verdict |
 |---|---|---|

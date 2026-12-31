@@ -35,9 +35,9 @@ export const SCORING_CONFIG = {
     licenses: 6,
     /** Repos with a description and topics. */
     metadata: 8,
-    /** Repos combining 3+ capabilities (2 count half). */
+    /** Repos combining 3+ capabilities, or deep codebases in any field (2 capabilities, or a smaller codebase, count half). */
     multiLayer: 5,
-    /** Distinct capabilities (auth, database, realtime…) across repos. */
+    /** Distinct capabilities (auth, database, realtime…) and fields (systems, native apps…) across repos. */
     integrationBreadth: 8,
     /** Repos with at least `substantialCodeBytes` of source. */
     substantialCode: 5,
@@ -64,13 +64,17 @@ export const SCORING_CONFIG = {
     typed: 4,
     containers: 2,
   },
-  /** Engineering areas covered, out of the six in TECH_CATEGORIES; a share, so it stays linear. */
+  /** Engineering areas that earn full points, out of TECH_CATEGORIES and the fields in fields.ts; a share, so it stays linear. */
   engineeringAreas: 6,
   thresholds: {
     readmeChars: 300,
     docsHeadings: 3,
     describedChars: 15,
     substantialCodeBytes: 40_000,
+    /** One codebase this large, built over this many of the owner's commits, is as complex as a multi-layer app; the smaller pair counts half. */
+    deepCodeBytes: 150_000,
+    deepCommits: 100,
+    halfDeepCommits: 50,
     /** Repos below this weight don't add to integration breadth. */
     breadthMinWeight: 0.5,
     /** A target repo needs this many stars for a merged PR to count fully (else 0.3, all such together at most 1). */

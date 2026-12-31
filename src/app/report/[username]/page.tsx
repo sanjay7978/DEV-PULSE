@@ -4,7 +4,6 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { FreeAnalysis } from "@/components/analyzer/free-analysis";
 import { Report } from "@/components/report/report";
-import { scoreBand } from "@/components/report/score-gauge";
 import { AppShell } from "@/components/shell/app-shell";
 import { Button } from "@/components/ui/button";
 import { getStoredReport } from "@/lib/analysis-cache";
@@ -33,7 +32,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
   const name = report.profile.name ?? report.profile.username;
   const title = `${name} — ${report.score}/100`;
-  const description = `${partialCaption(report.partial) ?? scoreBand(report.score)}. ${report.summary}`.slice(0, 200);
+  const caption = partialCaption(report.partial);
+  const description = `${caption ? `${caption}. ` : ""}${report.summary}`.slice(0, 200);
   return {
     title,
     description,

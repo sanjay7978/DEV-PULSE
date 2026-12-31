@@ -55,7 +55,7 @@ Browser ──► POST /api/analyze          (cache miss → NDJSON stream of st
               2. zod-validate { username }
               3. cache lookup (username + scoring version) .......... Postgres ── hit ──► plain JSON response
               4. rate limit: per user + per IP ...................... Postgres
-              5. GitHub GraphQL: 7 requests in 4 rounds (~9 rate-limit points)
+              5. GitHub GraphQL: small pages and batches, split on failure
                    profile + 100 repos ∥ contribution calendar
                    → root files, README, manifests, workflows, authored-commit
                      counts, recent commits + CI results for the top 24 repos

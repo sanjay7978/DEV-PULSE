@@ -102,10 +102,15 @@ const DAY_MS = 86_400_000;
 const plural = (count: number, word: string, many = `${word}s`) => `${count} ${count === 1 ? word : many}`;
 const percent = (value: number) => `${Math.round(value)}%`;
 
+/** Own originals whose dependencies combine layers; the same signal also credits deep single-purpose codebases. */
+export function isLayered(signalId: string, detail: string): boolean {
+  return signalId !== "multi-layer" || detail.startsWith("Combines ");
+}
+
 /** Own original repos named in a score signal's evidence (the engine lists every repo that earned it). */
 function signalRepos({ report, own }: Context, id: string): string[] {
   const signal = report.scoring.categories.flatMap((category) => category.signals).find((item) => item.id === id);
-  return [...new Set((signal?.evidence ?? []).map((item) => item.repo).filter((repo) => own.has(repo)))].sort();
+  return [...new Set((signal?.evidence ?? []).filter((item) => isLayered(id, item.detail)).map((item) => item.repo).filter((repo) => own.has(repo)))].sort();
 }
 
 const repoList = (names: string[], claim?: ProofClaim): AchievementEvidence[] =>

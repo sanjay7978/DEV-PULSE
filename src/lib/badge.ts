@@ -1,5 +1,3 @@
-import { scoreBand } from "@/lib/score-level";
-
 /**
  * SVG badges for READMEs. Two styles: a shields.io-style "flat" pill and a
  * "card" with the score and category bars. Pure string building: every
@@ -123,7 +121,7 @@ function card({ username, score, components = [], roleLabel, theme, caption }: B
 <line x1="176" y1="20" x2="176" y2="${height - 20}" stroke="${colors.border}"/>
 <g font-family="${SANS}">${header}
 <text x="20" y="${height - 40}" font-size="40" font-weight="600" fill="${colors.accent}">${score}<tspan font-size="14" fill="${colors.muted}" font-weight="400" dx="4">/100</tspan></text>
-<text x="20" y="${height - 20}" font-size="11" fill="${colors.muted}">${escapeXml(caption ?? scoreBand(score))}</text>
+<text x="20" y="${height - 20}" font-size="11" fill="${colors.muted}">${escapeXml(caption ?? "from public code")}</text>
 ${bars}
 </g>
 </svg>`;

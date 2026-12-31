@@ -3,6 +3,7 @@ import { isBotLogin } from "./classify";
 import { ciProof } from "./evidence";
 import { LIFESPAN_DAYS } from "./config";
 import type { RepoFacts } from "./facts";
+import { FIELD_LABELS, type FieldId } from "./fields";
 import { categoryLabel } from "./technology";
 import type {
   CategoryScore,
@@ -175,12 +176,34 @@ function repositoryQuality(counted: WeightedRepo[]): CategoryScore {
 
 const COMPLEXITY_CAPABILITIES = ["auth", "database", "realtime", "payments", "ai", "api", "queue", "cloud"] as const;
 
+/**
+ * A large codebase the owner built commit by commit, whatever it does: an
+ * editor or a compiler has no database or auth layer to detect. Size alone
+ * isn't enough, since code can be pasted in.
+ */
+function depthValue({ facts }: WeightedRepo): number {
+  const commits = facts.repo.authoredCommitCount ?? 0;
+  if (facts.codeBytes >= LIMIT.deepCodeBytes && commits >= LIMIT.deepCommits) return 1;
+  return facts.codeBytes >= LIMIT.substantialCodeBytes && commits >= LIMIT.halfDeepCommits ? 0.5 : 0;
+}
+
+/** Field → what proves it and in which repos, over repos counted at half or more. */
+function fieldsShown(counted: WeightedRepo[]): Map<FieldId, Array<{ repo: string; detail: string }>> {
+  const shown = new Map<FieldId, Array<{ repo: string; detail: string }>>();
+  for (const { facts, weight } of counted) {
+    if (weight < LIMIT.breadthMinWeight) continue;
+    for (const [field, detail] of facts.fields) shown.set(field, [...(shown.get(field) ?? []), { repo: facts.repo.name, detail }]);
+  }
+  return shown;
+}
+
 function projectComplexity(counted: WeightedRepo[]): CategoryScore {
   const capabilitiesOf = (repo: WeightedRepo) =>
     COMPLEXITY_CAPABILITIES.filter((capability) => repo.facts.capabilities.has(capability));
 
-  const layered = counted.filter((repo) => capabilitiesOf(repo).length >= 2);
-  const layeredValue = weightedSum(layered, (repo) => (capabilitiesOf(repo).length >= 3 ? 1 : 0.5));
+  const layerValue = (repo: WeightedRepo) => (capabilitiesOf(repo).length >= 3 ? 1 : capabilitiesOf(repo).length === 2 ? 0.5 : 0);
+  const complexValue = (repo: WeightedRepo) => Math.max(layerValue(repo), depthValue(repo));
+  const complex = counted.filter((repo) => complexValue(repo) > 0);
 
   const breadth = new Map<string, string[]>();
   for (const repo of counted.filter((item) => item.weight >= LIMIT.breadthMinWeight)) {
@@ -188,20 +211,25 @@ function projectComplexity(counted: WeightedRepo[]): CategoryScore {
       breadth.set(capability, [...(breadth.get(capability) ?? []), repo.facts.repo.name]);
     }
   }
+  for (const [field, repos] of fieldsShown(counted)) breadth.set(FIELD_LABELS[field], repos.map(({ repo }) => repo));
 
   const substantial = counted.filter((repo) => repo.facts.codeBytes >= LIMIT.substantialCodeBytes);
 
   return category("projectComplexity", [
     signal(
       "multi-layer",
-      "Multi-layer applications",
+      "Multi-layer apps and deep codebases",
       POINTS.projectComplexity["multi-layer"],
-      toward(layeredValue, "multiLayer"),
-      evidenceFor(layered, (repo) => `Combines ${capabilitiesOf(repo).join(", ")} (from dependencies)${weightNote(repo)}`),
+      toward(weightedSum(complex, complexValue), "multiLayer"),
+      evidenceFor(complex, (repo) =>
+        layerValue(repo) >= depthValue(repo)
+          ? `Combines ${capabilitiesOf(repo).join(", ")} (from dependencies)${weightNote(repo)}`
+          : `~${Math.round(repo.facts.codeBytes / 1_000)} KB of source built over ${repo.facts.repo.authoredCommitCount} of your commits${weightNote(repo)}`,
+      ),
     ),
     signal(
       "integration-breadth",
-      "Breadth of integrations",
+      "Breadth of integrations and fields",
       POINTS.projectComplexity["integration-breadth"],
       bounded(breadth.size, "integrationBreadth", COMPLEXITY_CAPABILITIES.length),
       [...breadth.entries()]
@@ -221,14 +249,18 @@ function projectComplexity(counted: WeightedRepo[]): CategoryScore {
 function skillDiversity(counted: WeightedRepo[], technologies: DetectedTechnology[], techByCategory: Record<TechCategory, string[]>): CategoryScore {
   const covered = (Object.entries(techByCategory) as Array<[TechCategory, string[]]>).filter(([, names]) => names.length > 0);
   const strong = technologies.filter((technology) => technology.strength === "strong");
+  const fields = [...fieldsShown(counted)];
 
   return category("skillDiversity", [
     signal(
       "categories",
       "Engineering areas covered",
       POINTS.skillDiversity.categories,
-      Math.min(1, covered.length / SCORING_CONFIG.engineeringAreas),
-      covered.map(([key, names]) => ({ repo: PROFILE, detail: `${categoryLabel(key)}: ${names.join(", ")}` })),
+      Math.min(1, (covered.length + fields.length) / SCORING_CONFIG.engineeringAreas),
+      [
+        ...covered.map(([key, names]) => ({ repo: PROFILE, detail: `${categoryLabel(key)}: ${names.join(", ")}` })),
+        ...fields.map(([field, repos]) => ({ repo: PROFILE, detail: `${FIELD_LABELS[field]}: ${repos[0].detail} in ${repos[0].repo}${repos.length > 1 ? ` (+${repos.length - 1} more repos)` : ""}` })),
+      ],
     ),
     signal(
       "technologies",
