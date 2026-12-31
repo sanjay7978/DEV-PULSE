@@ -29,7 +29,7 @@ jobs:
   score:
     runs-on: ubuntu-latest
     steps:
-      - uses: sanjay7978/DEV-PULSE@v0.2.0
+      - uses: sanjay7978/DEV-PULSE@v0.2.1
 ```
 
 Open the run and look under **Summary**.
@@ -54,7 +54,7 @@ Give the step an `id` to use them:
 
 ```yaml
       - id: devpulse
-        uses: sanjay7978/DEV-PULSE@v0.2.0
+        uses: sanjay7978/DEV-PULSE@v0.2.1
       - run: echo "Score is ${{ steps.devpulse.outputs.score }}"
 ```
 
@@ -62,7 +62,7 @@ Give the step an `id` to use them:
 
 - **The last result lives in your repository's Actions cache.** GitHub deletes entries that go unused for 7 days, which is why the example runs twice a week. After a longer gap the next run counts as a first run.
 - **It covers public work only.** A private repository is never scored, even when the workflow runs in it.
-- **The current run isn't counted yet.** CI evidence comes from finished runs, so a CI fix can show up one run later.
+- **CI is judged by finished runs.** While the newest commit's tests are still running, the last finished run counts instead, so a CI fix or a new failure shows up one run later. To score the finished result, run DevPulse from a `workflow_run` trigger after your CI.
 - **A partial read is never compared or saved.** With `min-score`, it fails the run only when a complete read couldn't reach the minimum either.
 - **The site can show a slightly different score** when it analyzed the profile at another time, or checked live demos: the Action doesn't open your demo links.
 - **It needs Node.js 20 or newer** on the runner. GitHub's hosted runners have it.

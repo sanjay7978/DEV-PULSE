@@ -50,6 +50,16 @@ export interface HomepageCheck {
   reason: string;
 }
 
+/** A workflow that hasn't finished on the newest commit, judged by its last finished run instead. */
+export interface PendingRun {
+  /** Workflow file, e.g. ".github/workflows/ci.yml". */
+  path: string;
+  /** The earlier commit whose run finished. */
+  committedAt: string;
+  /** That run's successful steps; empty when it failed. */
+  passingSteps: string[];
+}
+
 export interface RepoInput {
   name: string;
   url: string;
@@ -74,7 +84,13 @@ export interface RepoInput {
   /** Git object ID of the default branch root tree. */
   rootTreeOid?: string | null;
   /** A pinned default-branch revision and its observed successful Actions steps, keyed by workflow path. */
-  head?: { oid: string; committedAt: string; passingSteps: Record<string, string[]> | null } | null;
+  head?: {
+    oid: string;
+    committedAt: string;
+    passingSteps: Record<string, string[]> | null;
+    /** Test workflows still running on this revision, each with its last finished run on an earlier commit. */
+    pendingRuns?: PendingRun[];
+  } | null;
   /** Commits on the default branch, total and authored by the profile owner; null if unknown. */
   commitCount: number | null;
   authoredCommitCount: number | null;

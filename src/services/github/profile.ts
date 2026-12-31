@@ -1,5 +1,6 @@
 import { AppError } from "@/lib/errors";
-import { LIFESPAN_DAYS, type ContributionDay, type MergedPullRequest, type ProfileInput, type RecentCommit, type RepoFiles, type ReadGaps, type RepoInput, type RootEntry } from "@/engine";
+import { LIFESPAN_DAYS, type ContributionDay, type MergedPullRequest, type ProfileInput, type RecentCommit, type RepoFiles, type ReadGaps, type RepoInput, type RootEntry, type PendingRun } from "@/engine";
+import { testWorkflowPaths } from "@/engine/evidence";
 import { getAccountType, githubGraphQL, isRateLimited, isTransient, type GitHubRequestOptions } from "./client";
 import { fetchAllSamples, fetchAllTrees, proofRepos, samplePicks } from "./proof-sample";
 import { checkHomepages, MAX_HOMEPAGE_CHECKS } from "@/services/homepage-check";
@@ -17,6 +18,8 @@ import { logger } from "@/lib/logger";
  *      result. Paths that don't exist simply resolve to null. A batch that
  *      fails is split before giving up on its commit counts. Releases, tags
  *      and closed issues come in one more parallel request;
+ *      If a repo's tests are still running on its newest commit, one more
+ *      small request reads the last finished run instead;
  *   3. the trees of the top repos (proof-sample.ts);
  *   4. the test and source files chosen from those trees.
  * Homepage URLs are checked in parallel with rounds 3–4 (not GitHub). If
@@ -190,6 +193,7 @@ interface HeadTestSuites {
   nodes: Array<{
     app: { slug: string } | null;
     conclusion: string | null;
+    status?: string;
     workflowRun: { file: { path: string } | null } | null;
     checkRuns: {
       nodes: Array<{
@@ -223,6 +227,7 @@ interface DetailNode {
 }
 
 interface CommitNode {
+  oid?: string;
   committedDate: string;
   messageHeadline: string;
   additions?: number | null;
@@ -238,7 +243,7 @@ interface CommitNode {
 }
 
 const RECENT_COMMITS = 20;
-const RECENT_FIELD = `recent: history(first: ${RECENT_COMMITS}) { nodes { committedDate messageHeadline additions author { user { login } } checkSuites(first: 10) { nodes { app { slug } conclusion status workflowRun { file { path } } } } } }`;
+const RECENT_FIELD = `recent: history(first: ${RECENT_COMMITS}) { nodes { oid committedDate messageHeadline additions author { user { login } } checkSuites(first: 10) { nodes { app { slug } conclusion status workflowRun { file { path } } } } } }`;
 const FAILED = new Set(["FAILURE", "TIMED_OUT", "CANCELLED", "STARTUP_FAILURE", "ACTION_REQUIRED"]);
 
 /** A commit's GitHub Actions result: failure if any workflow failed, success if one passed, else null (none ran, or skipped/neutral). */
@@ -325,7 +330,7 @@ function earlyField(repo: RepoInput): string {
 
 const HEAD_FIELDS = "oid committedDate tree { oid entries { name type } }";
 const HEAD_TEST_SUITES = `testSuites: checkSuites(first: 5) {
-    nodes { app { slug } conclusion workflowRun { file { path } }
+    nodes { app { slug } conclusion status workflowRun { file { path } }
       checkRuns(first: 4) { nodes { conclusion steps(first: 12) { nodes { name conclusion } } } }
     }
   }`;
@@ -367,15 +372,63 @@ export function passingHeadSteps(suites: HeadTestSuites | null | undefined): Rec
   return Object.fromEntries(stepsByPath);
 }
 
-function applyDetails(repo: RepoInput, detail: DetailNode | null | undefined): RepoInput {
-  if (!detail) return repo;
-  const target = detail.defaultBranchRef?.target;
-  const workflows = Object.fromEntries(
-    (detail.workflows?.entries ?? [])
+/** Conclusions that say whether the workflow passed. A run cancelled by a newer push, or skipped, says nothing. */
+const VERDICTS = new Set(["SUCCESS", "FAILURE", "TIMED_OUT", "STARTUP_FAILURE"]);
+
+type WorkflowSuite = { app: { slug: string } | null; conclusion: string | null; status?: string; workflowRun?: { file: { path: string } | null } | null } | null;
+
+function suitesOf(nodes: WorkflowSuite[] | null | undefined, path: string): NonNullable<WorkflowSuite>[] {
+  return (nodes ?? []).flatMap((suite) => (suite?.app?.slug === "github-actions" && suite.workflowRun?.file?.path === path ? [suite] : []));
+}
+
+/** Test workflows that are still running on the newest commit, each with the newest earlier commit where they finished. */
+export function unfinishedRuns(head: { oid?: string; testSuites?: HeadTestSuites | null }, recent: Array<CommitNode | null>, testPaths: string[]): Array<{ path: string; oid: string; committedAt: string }> {
+  return testPaths.flatMap((path) => {
+    const current = suitesOf(head.testSuites?.nodes, path);
+    const running = current.some((suite) => suite.status !== undefined && suite.status !== "COMPLETED");
+    if (!running || current.some((suite) => VERDICTS.has(suite.conclusion ?? ""))) return [];
+    const last = recent.find((commit) => commit?.oid && commit.oid !== head.oid && suitesOf(commit.checkSuites?.nodes, path).some((suite) => suite.status === "COMPLETED" && VERDICTS.has(suite.conclusion ?? "")));
+    return last?.oid ? [{ path, oid: last.oid, committedAt: last.committedDate }] : [];
+  });
+}
+
+/** Reads the finished runs that stand in for unfinished ones: one small request, and only when a repo needs it. */
+async function fetchPendingRuns(owner: string, details: Details, options: GitHubRequestOptions): Promise<Map<string, PendingRun[]>> {
+  const wanted = [...details].flatMap(([repo, detail]) => {
+    const target = detail?.defaultBranchRef?.target;
+    if (!target) return [];
+    return unfinishedRuns(target, target.recent?.nodes ?? [], testWorkflowPaths(workflowTexts(detail))).map((run) => ({ repo, ...run }));
+  });
+  if (wanted.length === 0) return new Map();
+  const fields = wanted.map((run, index) => `r${index}: repository(owner: $owner, name: ${JSON.stringify(run.repo)}) { object(oid: ${JSON.stringify(run.oid)}) { ... on Commit { ${HEAD_TEST_SUITES} } } }`);
+  try {
+    const { data } = await githubGraphQL<Record<string, { object: { testSuites?: HeadTestSuites | null } | null } | null>>(`query PendingRuns($owner: String!) { rateLimit { cost } ${fields.join("\n")} }`, { owner }, undefined, options);
+    const runs = new Map<string, PendingRun[]>();
+    wanted.forEach(({ repo, path, committedAt }, index) => {
+      const steps = passingHeadSteps(data[`r${index}`]?.object?.testSuites)?.[path] ?? [];
+      runs.set(repo, [...(runs.get(repo) ?? []), { path, committedAt, passingSteps: steps }]);
+    });
+    return runs;
+  } catch (error) {
+    if (!isTransient(error) && !isRateLimited(error)) throw error;
+    logger.warn("github_pending_runs_unavailable", { username: owner, runs: wanted.length });
+    return new Map();
+  }
+}
+
+function workflowTexts(detail: DetailNode | null | undefined): Record<string, string> {
+  return Object.fromEntries(
+    (detail?.workflows?.entries ?? [])
       .filter((entry) => /\.ya?ml$/i.test(entry.name) && typeof entry.object?.text === "string")
       .slice(0, 10)
       .map((entry) => [entry.name, clip(entry.object?.text) as string]),
   );
+}
+
+function applyDetails(repo: RepoInput, detail: DetailNode | null | undefined): RepoInput {
+  if (!detail) return repo;
+  const target = detail.defaultBranchRef?.target;
+  const workflows = workflowTexts(detail);
   const tree = target?.tree;
   const rootEntries: RootEntry[] | null = tree?.entries
     ? tree.entries.map((entry) => ({ name: entry.name, type: entry.type === "tree" ? "tree" : "blob" }))
@@ -557,9 +610,12 @@ export async function fetchGitHubProfile(
     // Nothing but names and languages: a score from that would mean nothing.
     throw new AppError("GitHub took too long to respond", 504, "GITHUB_TIMEOUT");
   }
+  const pendingRuns = await fetchPendingRuns(user.login, details, options);
   repos = repos.map((repo) => {
     const counts = maintenance?.get(repo.name);
-    const read = details.has(repo.name) ? applyDetails(repo, details.get(repo.name)) : repo;
+    const applied = details.has(repo.name) ? applyDetails(repo, details.get(repo.name)) : repo;
+    const pending = pendingRuns.get(repo.name);
+    const read = applied.head && pending ? { ...applied, head: { ...applied.head, pendingRuns: pending } } : applied;
     return counts
       ? { ...read, releases: counts.releases?.totalCount ?? null, tags: counts.tags?.totalCount ?? null, closedIssues: counts.closedIssues?.totalCount ?? null }
       : read;

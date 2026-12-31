@@ -152,7 +152,7 @@ Screenshots show the app running on seeded test data. The [feature guide](docs/f
 The scoring engine also runs as a GitHub Action, in your own workflow. Each run's summary shows your score, what changed since the last run and the next fixes worth making. It needs no account, secret or AI.
 
 ```yaml
-- uses: sanjay7978/DEV-PULSE@v0.2.0
+- uses: sanjay7978/DEV-PULSE@v0.2.1
 ```
 
 [Set up the Action](docs/github-action.md) has the full workflow, its inputs and its limits.

@@ -317,6 +317,17 @@ function passedTestWorkflow(repo, workflows, passingSteps) {
     });
   });
 }
+function testWorkflowPaths(workflows) {
+  return Object.entries(workflows).flatMap(([name, definition]) => testCommands(definition).length > 0 ? [WORKFLOW_PATH_PREFIX + name] : []);
+}
+function pendingProof(repo, workflows, now) {
+  for (const run of repo.head?.pendingRuns ?? []) {
+    if (Math.floor((now.getTime() - Date.parse(run.committedAt)) / DAY_MS2) > CI_FRESH_DAYS) continue;
+    const workflow = passedTestWorkflow(repo, workflows, { [run.path]: run.passingSteps });
+    if (workflow) return { state: "passing", at: run.committedAt, value: 1, note: `Test step passed on the last finished run (${workflow}); the newest commit's run hasn't finished` };
+  }
+  return null;
+}
 function ciProof(repo, workflows, now) {
   if (workflows.length === 0) return { state: "never-ran", at: null, value: 0, note: "" };
   if (repo.head) {
@@ -326,7 +337,7 @@ function ciProof(repo, workflows, now) {
     if (!passingSteps) return { state: "unknown", at, value: 0, note: "Could not check test steps on the inspected revision" };
     const workflow = passedTestWorkflow(repo, workflows, passingSteps);
     if (!workflow) {
-      return { state: "tests-unverified", at, value: 0, note: "No successful recognized test step on the inspected revision" };
+      return pendingProof(repo, workflows, now) ?? { state: "tests-unverified", at, value: 0, note: "No successful recognized test step on the inspected revision" };
     }
     return { state: "passing", at, value: 1, note: `Test step passed on the inspected revision (${workflow})` };
   }
@@ -1521,7 +1532,7 @@ var ROLE_PRESETS = {
 };
 
 // src/engine/index.ts
-var SCORING_VERSION = "2026.12.8";
+var SCORING_VERSION = "2026.12.9";
 function rankRepos(facts, assessments) {
   const value = (item) => {
     const weight = assessments.get(item.repo.name)?.weight ?? 0;
@@ -23446,7 +23457,7 @@ function toMergedPullRequests(nodes) {
   );
 }
 var RECENT_COMMITS = 20;
-var RECENT_FIELD = `recent: history(first: ${RECENT_COMMITS}) { nodes { committedDate messageHeadline additions author { user { login } } checkSuites(first: 10) { nodes { app { slug } conclusion status workflowRun { file { path } } } } } }`;
+var RECENT_FIELD = `recent: history(first: ${RECENT_COMMITS}) { nodes { oid committedDate messageHeadline additions author { user { login } } checkSuites(first: 10) { nodes { app { slug } conclusion status workflowRun { file { path } } } } } }`;
 var FAILED = /* @__PURE__ */ new Set(["FAILURE", "TIMED_OUT", "CANCELLED", "STARTUP_FAILURE", "ACTION_REQUIRED"]);
 function actionsResult(node2) {
   const suites = (node2.checkSuites?.nodes ?? []).filter((suite) => suite?.app?.slug === "github-actions" && suite.status === "COMPLETED");
@@ -23523,7 +23534,7 @@ function earlyField(repo) {
 }
 var HEAD_FIELDS = "oid committedDate tree { oid entries { name type } }";
 var HEAD_TEST_SUITES = `testSuites: checkSuites(first: 5) {
-    nodes { app { slug } conclusion workflowRun { file { path } }
+    nodes { app { slug } conclusion status workflowRun { file { path } }
       checkRuns(first: 4) { nodes { conclusion steps(first: 12) { nodes { name conclusion } } } }
     }
   }`;
@@ -23555,12 +23566,50 @@ function passingHeadSteps(suites) {
   }
   return Object.fromEntries(stepsByPath);
 }
+var VERDICTS = /* @__PURE__ */ new Set(["SUCCESS", "FAILURE", "TIMED_OUT", "STARTUP_FAILURE"]);
+function suitesOf(nodes, path) {
+  return (nodes ?? []).flatMap((suite) => suite?.app?.slug === "github-actions" && suite.workflowRun?.file?.path === path ? [suite] : []);
+}
+function unfinishedRuns(head, recent, testPaths) {
+  return testPaths.flatMap((path) => {
+    const current = suitesOf(head.testSuites?.nodes, path);
+    const running = current.some((suite) => suite.status !== void 0 && suite.status !== "COMPLETED");
+    if (!running || current.some((suite) => VERDICTS.has(suite.conclusion ?? ""))) return [];
+    const last = recent.find((commit) => commit?.oid && commit.oid !== head.oid && suitesOf(commit.checkSuites?.nodes, path).some((suite) => suite.status === "COMPLETED" && VERDICTS.has(suite.conclusion ?? "")));
+    return last?.oid ? [{ path, oid: last.oid, committedAt: last.committedDate }] : [];
+  });
+}
+async function fetchPendingRuns(owner, details, options) {
+  const wanted = [...details].flatMap(([repo, detail]) => {
+    const target = detail?.defaultBranchRef?.target;
+    if (!target) return [];
+    return unfinishedRuns(target, target.recent?.nodes ?? [], testWorkflowPaths(workflowTexts(detail))).map((run) => ({ repo, ...run }));
+  });
+  if (wanted.length === 0) return /* @__PURE__ */ new Map();
+  const fields = wanted.map((run, index) => `r${index}: repository(owner: $owner, name: ${JSON.stringify(run.repo)}) { object(oid: ${JSON.stringify(run.oid)}) { ... on Commit { ${HEAD_TEST_SUITES} } } }`);
+  try {
+    const { data } = await githubGraphQL(`query PendingRuns($owner: String!) { rateLimit { cost } ${fields.join("\n")} }`, { owner }, void 0, options);
+    const runs = /* @__PURE__ */ new Map();
+    wanted.forEach(({ repo, path, committedAt }, index) => {
+      const steps = passingHeadSteps(data[`r${index}`]?.object?.testSuites)?.[path] ?? [];
+      runs.set(repo, [...runs.get(repo) ?? [], { path, committedAt, passingSteps: steps }]);
+    });
+    return runs;
+  } catch (error62) {
+    if (!isTransient(error62) && !isRateLimited(error62)) throw error62;
+    logger.warn("github_pending_runs_unavailable", { username: owner, runs: wanted.length });
+    return /* @__PURE__ */ new Map();
+  }
+}
+function workflowTexts(detail) {
+  return Object.fromEntries(
+    (detail?.workflows?.entries ?? []).filter((entry) => /\.ya?ml$/i.test(entry.name) && typeof entry.object?.text === "string").slice(0, 10).map((entry) => [entry.name, clip(entry.object?.text)])
+  );
+}
 function applyDetails(repo, detail) {
   if (!detail) return repo;
   const target = detail.defaultBranchRef?.target;
-  const workflows = Object.fromEntries(
-    (detail.workflows?.entries ?? []).filter((entry) => /\.ya?ml$/i.test(entry.name) && typeof entry.object?.text === "string").slice(0, 10).map((entry) => [entry.name, clip(entry.object?.text)])
-  );
+  const workflows = workflowTexts(detail);
   const tree = target?.tree;
   const rootEntries = tree?.entries ? tree.entries.map((entry) => ({ name: entry.name, type: entry.type === "tree" ? "tree" : "blob" })) : null;
   const files = {
@@ -23704,9 +23753,12 @@ async function fetchGitHubProfile(username, { signal: signal2, samplesDeadlineMs
   if (detailed.length > 0 && details.size === 0) {
     throw new AppError("GitHub took too long to respond", 504, "GITHUB_TIMEOUT");
   }
+  const pendingRuns = await fetchPendingRuns(user.login, details, options);
   repos = repos.map((repo) => {
     const counts = maintenance2?.get(repo.name);
-    const read = details.has(repo.name) ? applyDetails(repo, details.get(repo.name)) : repo;
+    const applied = details.has(repo.name) ? applyDetails(repo, details.get(repo.name)) : repo;
+    const pending = pendingRuns.get(repo.name);
+    const read = applied.head && pending ? { ...applied, head: { ...applied.head, pendingRuns: pending } } : applied;
     return counts ? { ...read, releases: counts.releases?.totalCount ?? null, tags: counts.tags?.totalCount ?? null, closedIssues: counts.closedIssues?.totalCount ?? null } : read;
   });
   const proof = await readProof(user.login, repos, detailed.map((repo) => repo.name), username, startedAt, samplesDeadlineMs, options);
