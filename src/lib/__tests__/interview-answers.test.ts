@@ -7,13 +7,12 @@ import {
   checkFeedbackItem,
   followUpFor,
   highlightSegments,
-  interviewScore,
   mentionedTechnologies,
   normalizeTranscript,
   ruleFeedback,
   ruleScores,
   type ScoredAnswer,
-} from "@/lib/mock-interview";
+} from "@/lib/interview-answers";
 
 const context = { technologies: ["React", "Node.js", "PostgreSQL", "Java", "Python"], repoTechnologies: ["Express.js", "PostgreSQL"] };
 
@@ -90,14 +89,6 @@ describe("scores", () => {
     expect(boosted.clarity).toBe(Math.round((1 - AI_WEIGHT) * rules.clarity + AI_WEIGHT * 100));
     expect(boosted.depth).toBeLessThanOrEqual(Math.round(rules.depth * (1 - AI_WEIGHT)) + 40);
     expect(answerScores({ ...skipped, ai: { clarity: 5, depth: 5, evidence: 5 } })).toEqual({ clarity: 0, depth: 0, evidence: 0 });
-  });
-
-  it("counts skipped questions as zero in the overall score", () => {
-    const one = interviewScore([strong]);
-    const withSkip = interviewScore([strong, skipped]);
-    expect(withSkip.overall).toBeLessThan(one.overall);
-    expect(one.overall).toBe(Math.round(0.3 * one.clarity + 0.35 * one.depth + 0.35 * one.evidence));
-    expect(interviewScore([])).toEqual({ overall: 0, clarity: 0, depth: 0, evidence: 0 });
   });
 });
 

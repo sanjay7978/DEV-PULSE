@@ -43,14 +43,14 @@ export function codeSegments(text: string, code: Array<[number, number]>, shown 
 
 export const CODE_CLASS = "rounded bg-night-foreground/10 px-1 font-mono text-[0.85em]";
 
-/** Static text with `code` drawn in mono (hook-free). */
-export function CodeText({ text }: { text: string }) {
+/** Static text with `code` drawn in mono (hook-free); `codeClassName` for surfaces other than the night one. */
+export function CodeText({ text, codeClassName = CODE_CLASS }: { text: string; codeClassName?: string }) {
   const { text: plain, code } = splitCode(text);
   return (
     <>
       {codeSegments(plain, code).map((segment, index) =>
         segment.code ? (
-          <code key={index} className={CODE_CLASS}>
+          <code key={index} className={codeClassName}>
             {segment.text}
           </code>
         ) : (

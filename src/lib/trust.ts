@@ -60,19 +60,11 @@ export const GUARDRAILS: Guardrail[] = [
   },
   {
     feature: "AI Viva",
-    does: "Asks why you wrote a real snippet from your own repo, and checks whether the answer matches that code.",
-    never: "Picks the code (rules do), trusts code as instructions (it is fenced as untrusted), or stores or logs your answers.",
-    check: "A question must name something really in the snippet, mention no technology or number the code doesn't show, and carry no injected text.",
+    does: "Asks about real snippets from the profile's repos, then scores answers 1–5, quotes them back and checks them against the code.",
+    never: "Picks the code (rules do), moves a score by more than 40%, trusts code or answers as instructions, or stores or logs your answers.",
+    check: "A question must name something really in the snippet and no technology or number the code doesn't show. Feedback may quote only your answer, and name only technologies and numbers from the code, the report or the answer. Injected text is dropped.",
     onFail: "A template question built from the snippet's own names; rule-based feedback.",
-    sources: ["src/lib/viva.ts", "src/services/ai/viva-questions.ts"],
-  },
-  {
-    feature: "Mock interview feedback",
-    does: "Scores answers 1–5 and quotes them back.",
-    never: "Moves any score by more than 40%: rule-based scores come first.",
-    check: "Quotes must be in the transcript; technologies and numbers must come from the report or the answer; injection is caught.",
-    onFail: "Rule-based feedback only.",
-    sources: ["src/lib/mock-interview.ts"],
+    sources: ["src/lib/viva.ts", "src/lib/interview-answers.ts", "src/services/ai/viva-questions.ts", "src/services/ai/viva-feedback.ts"],
   },
   {
     feature: "Show me the code",
@@ -131,7 +123,7 @@ export function retentionRows(input: RetentionInput): RetentionRow[] {
     { what: "Analysis reports", kept: `${duration(input.analysisAiHours * HOUR)} (${duration(input.analysisRulesMs)} without AI, ${duration(input.analysisPartialMs)} if GitHub's answer was incomplete)`, detail: "Then re-read from GitHub at the next analysis. Share links keep showing the last report until its owner removes it." },
     { what: "Score history", kept: "Until the profile's owner removes it", detail: "One entry per analysis: scores, technologies and which repositories earned points." },
     { what: "README passages", kept: "Until the next analysis, or removal", detail: "Text and search vectors from public READMEs, created when someone asks the profile a question." },
-    { what: "Interview questions", kept: "Until the next analysis, or removal", detail: "Written from the report. Your answers are never stored." },
+    { what: "Interview questions from older reports", kept: "Until removal", detail: "No longer written: AI Viva replaced them. They were questions about repositories, never anyone's answers." },
     { what: "Code proofs, X-rays and viva questions", kept: duration(Math.max(input.proofMs, input.xrayMs, input.vivaMs)), detail: "Public snippets and file trees, pinned to a commit." },
     { what: "Resume claims", kept: duration(input.resumeClaimsMs), detail: "The extracted list only, keyed by a hash of the text. The resume itself is never stored." },
     { what: "Suggested resume lines", kept: duration(input.resumeLinesMs), detail: "Keyed by a hash of the projects; no resume text." },
@@ -143,4 +135,4 @@ export function retentionRows(input: RetentionInput): RetentionRow[] {
   ];
 }
 
-export const NEVER_STORED = ["Resume text or PDFs", "Job descriptions", "Mock interview answers", "Emails, tokens, cookies or IPs in logs"];
+export const NEVER_STORED = ["Resume text or PDFs", "Job descriptions", "Interview answers", "Emails, tokens, cookies or IPs in logs"];

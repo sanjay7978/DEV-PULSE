@@ -5,7 +5,7 @@ import { CACHED_USER, SECOND_USER, STORAGE_STATE, UNCACHED_USER } from "./config
 test.use({ storageState: STORAGE_STATE });
 
 test.describe.serial("signed-in flows", () => {
-  test("analyze a profile, switch role, and generate interview questions", async ({ page }) => {
+  test("analyze a profile, switch role, and read the interview questions", async ({ page }) => {
     await page.goto("/dashboard");
     await expect(page.getByText("Welcome, Erin")).toBeVisible();
 
@@ -23,14 +23,16 @@ test.describe.serial("signed-in flows", () => {
     await expect(page).toHaveURL(/[?&]role=frontend/);
     await expect(page.getByText(`General score: ${generalScore}`)).toBeVisible();
 
-    // No LLM key on the e2e server, so these come from the deterministic fallback.
     // Interview lives in the Learn mode.
     await page.getByRole("radio", { name: "Learn" }).click();
     await page.getByRole("tab", { name: "Interview" }).click();
     await expect(page).toHaveURL(/#interview$/);
-    await page.getByRole("button", { name: "Generate interview questions" }).click();
+    await page.getByRole("button", { name: "Show the questions" }).click();
     await expect(page.getByRole("button", { name: "Copy all" })).toBeVisible();
-    await expect(page.locator('section[aria-labelledby="interview-heading"] li').first()).toBeVisible();
+    const questions = page.getByTestId("viva-list").getByRole("listitem");
+    await expect(questions).toHaveCount(5);
+    await expect(questions.first()).toContainText("kernel-log-root-cause-analyzer/modules/analyzer.py");
+    await expect(questions.nth(2)).toContainText("Walk me through");
   });
 
   test("match the report against a job description", async ({ page }) => {

@@ -226,66 +226,11 @@ export const apiErrorSchema = z.object({
   }),
 });
 
-export const interviewQuestionSchema = z.object({
-  question: z.string(),
-  /** strength: probes demonstrated work; gap: probes an area with limited public evidence. */
-  focus: z.enum(["strength", "gap"]),
-  /** The repository the question is about, if any; always one of the analyzed user's counted repos. */
-  repo: z.string().nullable(),
-  rationale: z.string(),
-});
+// ---------------------------------------------------------------- AI viva: questions about the profile's code and projects
 
-export const interviewQuestionSetSchema = z.object({
-  questions: z.array(interviewQuestionSchema),
-  source: insightsSourceSchema,
-  generatedAt: z.string(),
-  /** analyzedAt of the report the questions were generated from. */
-  analyzedAt: z.string(),
-});
-
-export const interviewRequestSchema = z.object({ username: githubUsernameSchema }).strict();
-
-/** The voice mock interview: answers go up once, for feedback. Questions are referenced by index (the server re-derives them). */
-export const MOCK_TRANSCRIPT_MAX = 3_000;
-export const mockFeedbackRequestSchema = z
-  .object({
-    username: githubUsernameSchema,
-    analyzedAt: z.string().min(1).max(40),
-    answers: z
-      .array(
-        z
-          .object({
-            index: z.number().int().min(0).max(7),
-            transcript: z.string().max(MOCK_TRANSCRIPT_MAX, "Answers are limited to 3,000 characters"),
-            followUpTranscript: z.string().max(MOCK_TRANSCRIPT_MAX, "Answers are limited to 3,000 characters").nullable().default(null),
-            seconds: z.number().min(0).max(1_200).nullable().default(null),
-          })
-          .strict(),
-      )
-      .min(1)
-      .max(5),
-  })
-  .strict();
-
-const mockScoresSchema = z.object({ clarity: z.number().int().min(1).max(5), depth: z.number().int().min(1).max(5), evidence: z.number().int().min(1).max(5) });
-export const mockAnswerFeedbackSchema = z.object({
-  index: z.number().int().min(0),
-  /** AI scores (1–5) that passed the check; null for rule feedback. */
-  scores: mockScoresSchema.nullable(),
-  strengths: z.array(z.string()).max(2),
-  improve: z.array(z.string()).max(2),
-  outline: z.array(z.string()).max(4),
-  quote: z.string().nullable(),
-  source: insightsSourceSchema,
-});
-export const mockFeedbackResponseSchema = z.object({
-  source: insightsSourceSchema,
-  answers: z.array(mockAnswerFeedbackSchema),
-});
-
-// ---------------------------------------------------------------- AI viva: questions about the candidate's own code
-
-export const VIVA_MAX_QUESTIONS = 5;
+/** Code and project questions in one set; a session asks the first 3 or 5. */
+export const VIVA_MAX_QUESTIONS = 8;
+export const VIVA_TRANSCRIPT_MAX = 3_000;
 export const vivaCodeModeSchema = z.enum(["public", "commit"]);
 export type VivaCodeMode = z.infer<typeof vivaCodeModeSchema>;
 export const vivaRequestSchema = z.object({ username: githubUsernameSchema, codeMode: vivaCodeModeSchema.default("public") }).strict();
@@ -309,11 +254,15 @@ export const vivaSnippetSchema = z.object({
 });
 
 export const vivaQuestionSchema = z.object({
-  repo: z.string(),
+  /** One of the profile's own repos; null for a question about an area with little public evidence. */
+  repo: z.string().nullable(),
   question: z.string(),
+  /** strength: probes demonstrated work; gap: probes an area with limited public evidence. */
+  focus: z.enum(["strength", "gap"]).default("strength"),
   outline: z.array(z.string()).max(4),
   source: z.enum(["ai", "template"]),
-  snippet: vivaSnippetSchema,
+  /** The code the question is about; null when it is about the project as a whole. */
+  snippet: vivaSnippetSchema.nullable(),
   answerContext: z.object({ technologies: z.array(z.string()), repoTechnologies: z.array(z.string()) }).optional(),
 });
 
@@ -323,20 +272,51 @@ export const vivaQuestionsResponseSchema = z.object({
   analyzedAt: z.string(),
   source: insightsSourceSchema,
   questions: z.array(vivaQuestionSchema).max(VIVA_MAX_QUESTIONS),
-  /** Why there are no questions (no readable source files, say); null otherwise. */
+  /** Why no question shows code (no readable source files, say); null when at least one does. */
   reason: z.string().nullable(),
   generatedAt: z.string(),
   partial: z.boolean(),
 });
 
-export const vivaFeedbackRequestSchema = mockFeedbackRequestSchema.extend({ setId: z.string().uuid() });
-export const vivaAnswerFeedbackSchema = mockAnswerFeedbackSchema.extend({
-  /** One sentence on whether the answer matches what the code does; null when skipped. */
+const transcriptSchema = z.string().max(VIVA_TRANSCRIPT_MAX, "Answers are limited to 3,000 characters");
+/** Answers go up once, for feedback. Questions are referenced by index (the server re-derives them from the set). */
+export const vivaFeedbackRequestSchema = z
+  .object({
+    username: githubUsernameSchema,
+    setId: z.string().uuid(),
+    analyzedAt: z.string().min(1).max(40),
+    answers: z
+      .array(
+        z
+          .object({
+            index: z.number().int().min(0).max(VIVA_MAX_QUESTIONS - 1),
+            transcript: transcriptSchema,
+            followUpTranscript: transcriptSchema.nullable().default(null),
+            seconds: z.number().min(0).max(1_200).nullable().default(null),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(5),
+  })
+  .strict();
+
+const scoreSchema = z.number().int().min(1).max(5);
+export const vivaAnswerFeedbackSchema = z.object({
+  index: z.number().int().min(0),
+  /** AI scores (1–5) that passed the check; null for rule feedback. */
+  scores: z.object({ clarity: scoreSchema, depth: scoreSchema, evidence: scoreSchema }).nullable(),
+  strengths: z.array(z.string()).max(2),
+  improve: z.array(z.string()).max(2),
+  outline: z.array(z.string()).max(4),
+  quote: z.string().nullable(),
+  source: insightsSourceSchema,
+  /** One sentence on whether the answer matches what the code does; null when skipped or when no code was shown. */
   accuracy: z.string().nullable(),
-  /** Code correctness is scored separately from delivery, or unavailable without checked feedback. */
+  /** Code correctness is scored separately from delivery; null without checked feedback or without code. */
   correctness: z.number().int().min(0).max(5).nullable(),
-  /** Identifiers and technologies from the snippet the answer named, and the share of the code it covered (0-1). */
-  grounding: z.object({ named: z.array(z.string()), share: z.number().min(0).max(1) }),
+  /** Identifiers and technologies from the snippet the answer named, and the share of the code it covered (0-1); null without code. */
+  grounding: z.object({ named: z.array(z.string()), share: z.number().min(0).max(1) }).nullable(),
 });
 export const vivaFeedbackResponseSchema = z.object({
   source: insightsSourceSchema,
@@ -676,7 +656,6 @@ export const analysisEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("error"), error: apiErrorSchema.shape.error }),
 ]);
 
-export type InterviewQuestion = z.infer<typeof interviewQuestionSchema>;
 export type ResumeClaims = z.infer<typeof resumeClaimsSchema>;
 export type ResumeProjectClaim = z.infer<typeof resumeProjectClaimSchema>;
 export type ResumeExperienceClaim = z.infer<typeof resumeExperienceClaimSchema>;
@@ -694,7 +673,6 @@ export type RoadmapSummary = z.infer<typeof roadmapSummarySchema>;
 export type LineFact = z.infer<typeof lineFactSchema>;
 export type ResumeLine = z.infer<typeof resumeLineSchema>;
 export type ResumeLinesResult = z.infer<typeof resumeLinesResultSchema>;
-export type InterviewQuestionSet = z.infer<typeof interviewQuestionSetSchema>;
 export type HistoryEntry = z.infer<typeof historyEntrySchema>;
 export type ScoreSnapshot = z.infer<typeof scoreSnapshotSchema>;
 export type ScoreHistory = z.infer<typeof scoreHistorySchema>;
@@ -806,9 +784,6 @@ export type CitedStrength = z.infer<typeof citedStrengthSchema>;
 export type CategoryScoreDto = z.infer<typeof categoryScoreSchema>;
 export type ExperienceLevel = z.infer<typeof experienceLevelSchema>;
 export type InsightsSource = z.infer<typeof insightsSourceSchema>;
-export type MockFeedbackRequest = z.infer<typeof mockFeedbackRequestSchema>;
-export type MockAnswerFeedback = z.infer<typeof mockAnswerFeedbackSchema>;
-export type MockFeedbackResponse = z.infer<typeof mockFeedbackResponseSchema>;
 export type VivaRequest = z.infer<typeof vivaRequestSchema>;
 export type VivaSnippetDto = z.infer<typeof vivaSnippetSchema>;
 export type VivaQuestion = z.infer<typeof vivaQuestionSchema>;

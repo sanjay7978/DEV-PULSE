@@ -441,7 +441,7 @@ body {
   background: var(--night);
 }
 
-/* Mock interview orb: the core turns slowly, and spins while feedback is being written. */
+/* AI Viva orb: the core turns slowly, and spins while feedback is being written. */
 .orb-core {
   animation: orb-turn 14s linear infinite;
 }

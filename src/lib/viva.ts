@@ -7,18 +7,21 @@ import {
   type AiScores,
   type AnswerContext,
   answerContextFor,
+  answerScores,
   INJECTION,
+  outlineFor,
   type InterviewScore,
   ruleScores,
   type ScoredAnswer,
-} from "@/lib/mock-interview";
+} from "@/lib/interview-answers";
 import { MAX_FILE_CHARS, type ProofLine, snippetUrl } from "@/lib/proof";
-import type { AnalysisResult, VivaQuestion as VivaQuestionDto } from "@/lib/schemas";
+import { type AnalysisResult, VIVA_MAX_QUESTIONS, type VivaQuestion as VivaQuestionDto } from "@/lib/schemas";
 import { ownOriginals } from "@/lib/own-projects";
 import { classifyPath, type PathContext } from "@/lib/xray";
 
 /**
- * AI Viva: questions about the candidate's own code. Everything that decides
+ * AI Viva: questions about the profile's code, with the lines on screen,
+ * mixed with a few about its projects as a whole. Everything that decides
  * what is asked and whether it is acceptable lives here, pure and
  * deterministic (no clock, no randomness): which files are worth reading,
  * which window of a file to show, the template questions used when AI is
@@ -29,7 +32,7 @@ import { classifyPath, type PathContext } from "@/lib/xray";
  */
 
 /** Bump when the ranking, the window rules or the templates change; it keys the cache. */
-export const VIVA_VERSION = "2026.12.3";
+export const VIVA_VERSION = "2026.12.4";
 
 export const MAX_SNIPPET_LINES = 24;
 export const MIN_FILE_LINES = 30;
@@ -401,13 +404,73 @@ export function checkVivaQuestion(text: string, { snippet, allowed }: { snippet:
   return grounded ? { ok: true } : { ok: false, reason: "ungrounded" };
 }
 
+// ---------------------------------------------------------------- questions about whole projects
+
+/**
+ * Questions that need no code excerpt, written from the report: the main
+ * original repos, then areas with little public evidence. They round out a
+ * session, and carry it alone when no source file could be used.
+ */
+export function projectQuestions(report: AnalysisResult): VivaQuestionDto[] {
+  const own = report.profile.username.toLowerCase();
+  const strengths = report.repositories
+    .filter((repo) => repo.classification === "original" && repo.name.toLowerCase() !== own)
+    .slice(0, 4)
+    .map((repo) => {
+      const stack = repo.technologies.slice(0, 2);
+      return {
+        repo: repo.name as string | null,
+        focus: "strength" as const,
+        question:
+          stack.length > 0
+            ? `Walk me through the architecture of ${repo.name}. Why ${stack.join(" and ")}, and what would you change if you rebuilt it today?`
+            : `Walk me through ${repo.name}: what problem it solves, the hardest technical decision you made, and what you would change today.`,
+      };
+    });
+  const gaps = report.insights.limitedEvidence.slice(0, 2).map((area) => ({
+    repo: null,
+    focus: "gap" as const,
+    // The note is free text (a sentence, a noun phrase or "Area: detail"), so it is quoted, not spliced in.
+    question: `The report notes this about your public code: "${area.trim().replace(/[.\s]+$/, "")}." Where have you worked on that, or how would you approach it on a team?`,
+  }));
+  return [...strengths.slice(0, 2), ...gaps.slice(0, 1), ...strengths.slice(2), ...gaps.slice(1)].map((item) => {
+    const answerContext = answerContextFor(report, item);
+    return { ...item, outline: outlineFor(item, answerContext.repoTechnologies), source: "template" as const, snippet: null, answerContext };
+  });
+}
+
+/** Places in the set that go to a project question: one in the first 3, two in the first 5. */
+const PROJECT_SLOTS = new Set([2, 4, 7]);
+
+/** One set from both kinds: mostly code, and whichever kind runs out is filled from the other. */
+export function mixQuestions(code: VivaQuestionDto[], projects: VivaQuestionDto[]): VivaQuestionDto[] {
+  const left = { code: [...code], projects: [...projects] };
+  const mixed: VivaQuestionDto[] = [];
+  while (mixed.length < VIVA_MAX_QUESTIONS) {
+    const [first, second] = PROJECT_SLOTS.has(mixed.length) ? [left.projects, left.code] : [left.code, left.projects];
+    const next = first.shift() ?? second.shift();
+    if (!next) break;
+    mixed.push(next);
+  }
+  return mixed;
+}
+
+/** The set as plain text, for an interviewer's notes. */
+export function questionsText(username: string, questions: VivaQuestionDto[]): string {
+  const items = questions.map((item, index) => {
+    const about = item.snippet ? ` [${item.repo}/${item.snippet.path}: ${item.snippet.url}]` : item.repo ? ` [${item.repo}]` : "";
+    return `${index + 1}. ${item.question}${about}${item.outline.length > 0 ? `\n   A strong answer covers: ${item.outline.join("; ")}` : ""}`;
+  });
+  return `Interview questions for @${username}\n\n${items.join("\n\n")}`;
+}
+
 // ---------------------------------------------------------------- scoring an answer against the code
 
 /** Freeze grading and follow-up inputs alongside the question so a refreshed report cannot change them. */
 export function vivaAnswerContext(question: VivaQuestionDto, report?: Parameters<typeof answerContextFor>[0]): AnswerContext {
   if (question.answerContext) return question.answerContext;
   const context = report ? answerContextFor(report, question) : { technologies: [], repoTechnologies: [] };
-  return { ...context, repoTechnologies: [...new Set([...context.repoTechnologies, ...question.snippet.technologies])].sort() };
+  return { ...context, repoTechnologies: [...new Set([...context.repoTechnologies, ...(question.snippet?.technologies ?? [])])].sort() };
 }
 
 const spokenPattern = (identifier: string): RegExp => {
@@ -439,16 +502,17 @@ export function vivaRuleScores(answer: ScoredAnswer, share: number): AiScores {
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-/** As `answerScores`, with AI scores (1-5, checked) moving each viva rule score by at most AI_WEIGHT. */
-export function vivaAnswerScores(answer: ScoredAnswer, share: number): AiScores {
+/** As `answerScores`, with AI scores (1-5, checked) moving each viva rule score by at most AI_WEIGHT. Without code (`share` null) it is `answerScores`. */
+export function vivaAnswerScores(answer: ScoredAnswer, share: number | null): AiScores {
+  if (share === null) return answerScores(answer);
   const rules = vivaRuleScores(answer, share);
   if (!answer.ai || !answer.metrics || answer.metrics.words === 0) return rules;
   const blend = (rule: number, ai: number) => Math.round((1 - AI_WEIGHT) * rule + AI_WEIGHT * ((clamp(Math.round(ai), 1, 5) - 1) / 4) * 100);
   return { clarity: blend(rules.clarity, answer.ai.clarity), depth: blend(rules.depth, answer.ai.depth), evidence: blend(rules.evidence, answer.ai.evidence) };
 }
 
-/** Same shape as `interviewScore`, so the existing scorecard renders it. Skipped questions count as zero. */
-export function vivaInterviewScore(items: Array<{ answer: ScoredAnswer; share: number }>): InterviewScore {
+/** The whole session: skipped questions count as zero, `share` is null for questions without code. Overall = 30% clarity, 35% depth, 35% evidence. */
+export function vivaInterviewScore(items: Array<{ answer: ScoredAnswer; share: number | null }>): InterviewScore {
   if (items.length === 0) return { overall: 0, clarity: 0, depth: 0, evidence: 0 };
   const scores = items.map((item) => vivaAnswerScores(item.answer, item.share));
   const mean = (key: keyof AiScores) => Math.round(scores.reduce((sum, item) => sum + item[key], 0) / scores.length);

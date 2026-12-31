@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
-import { answerMetrics } from "@/lib/mock-interview";
-import { analysisResultSchema } from "@/lib/schemas";
+import { answerMetrics, answerScores } from "@/lib/interview-answers";
+import { analysisResultSchema, VIVA_MAX_QUESTIONS, type VivaQuestion } from "@/lib/schemas";
 import {
   type Candidate,
   checkVivaQuestion,
@@ -9,7 +9,10 @@ import {
   MAX_PER_REPO,
   MAX_SNIPPET_LINES,
   MAX_SNIPPETS,
+  mixQuestions,
   pickSnippet,
+  projectQuestions,
+  questionsText,
   rankSourceFiles,
   ruleAccuracy,
   selectSnippets,
@@ -17,6 +20,7 @@ import {
   templateQuestion,
   unknownBackticks,
   type VivaSnippet,
+  vivaAnswerScores,
   vivaFacts,
   vivaInterviewScore,
   vivaRepos,
@@ -247,6 +251,61 @@ describe("viva scores", () => {
     expect(Object.keys(score).sort()).toEqual(["clarity", "depth", "evidence", "overall"]);
     expect(score.overall).toBeLessThan(vivaInterviewScore([{ answer, share: 1 }]).overall);
     expect(vivaInterviewScore([]).overall).toBe(0);
+  });
+
+  it("scores an answer about a project without the code share", () => {
+    expect(vivaAnswerScores(answer, null)).toEqual(answerScores(answer));
+    const score = vivaInterviewScore([{ answer, share: null }]);
+    expect(score.overall).toBe(Math.round(0.3 * score.clarity + 0.35 * score.depth + 0.35 * score.evidence));
+  });
+});
+
+describe("project questions", () => {
+  const code = (count: number): VivaQuestion[] =>
+    Array.from({ length: count }, (_, index) => ({ repo: "demo", question: `Code ${index}`, focus: "strength", outline: [], source: "template", snippet: withPermalink(snippet(), "https://github.com/me/demo", "abc123") }));
+
+  it("asks about original repos, never the profile README, and about evidence gaps without a repo", () => {
+    const own = { ...demo.repositories.find((repo) => repo.classification === "original")!, name: demo.profile.username.toUpperCase() };
+    const questions = projectQuestions({ ...demo, repositories: [own, ...demo.repositories] });
+    const originals = new Set(demo.repositories.filter((repo) => repo.classification === "original").map((repo) => repo.name));
+    expect(questions.length).toBeGreaterThanOrEqual(3);
+    expect(questions[0].focus).toBe("strength");
+    for (const question of questions) {
+      if (question.focus === "gap") expect(question.repo).toBeNull();
+      else expect(originals.has(question.repo ?? "")).toBe(true);
+      expect(question.snippet).toBeNull();
+      expect(question.outline.length).toBeGreaterThan(0);
+      expect(question.answerContext?.technologies.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("quotes the evidence gap, whatever shape the note has", () => {
+    const report = { ...demo, repositories: [], insights: { ...demo.insights, limitedEvidence: ["Limited public evidence of Docker.", "Databases: no code-backed evidence detected"] } };
+    const [first, second] = projectQuestions(report);
+    expect(first.question).toContain('"Limited public evidence of Docker." Where have you worked on that');
+    expect(second.question).toContain('"Databases: no code-backed evidence detected."');
+  });
+
+  it("puts code first and one project question in the first three, two in the first five", () => {
+    const projects = projectQuestions(demo);
+    const kinds = mixQuestions(code(5), projects).map((question) => (question.snippet ? "code" : "project"));
+    expect(kinds.slice(0, 5)).toEqual(["code", "code", "project", "code", "project"]);
+    expect(kinds.length).toBeLessThanOrEqual(VIVA_MAX_QUESTIONS);
+  });
+
+  it("fills in from whichever kind is left", () => {
+    const projects = projectQuestions(demo);
+    expect(mixQuestions([], projects)).toEqual(projects);
+    expect(mixQuestions(code(5), [])).toHaveLength(5);
+    expect(mixQuestions([], [])).toEqual([]);
+  });
+
+  it("copies the questions with their code links and what to listen for", () => {
+    const text = questionsText("me", [...code(1), projectQuestions(demo)[0]]);
+    expect(text).toContain("Interview questions for @me");
+    expect(text).toContain("[demo/src/lib/rate-limit.ts: https://github.com/me/demo/blob/abc123/");
+    expect(text).toContain("2. Walk me through");
+    expect(text).toContain("A strong answer covers:");
   });
 });
 

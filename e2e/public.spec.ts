@@ -44,8 +44,9 @@ test.describe("signed out", () => {
     await page.goto(`/report/${CACHED_USER}`);
     await expect(page.getByRole("meter", { name: "Developer Intelligence Score" })).toBeVisible();
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
-    // Interview questions need a session.
-    await expect(page.getByRole("button", { name: "Generate interview questions" })).toHaveCount(0);
+    // The viva and its question list need a session.
+    await expect(page.getByTestId("viva-open")).toHaveCount(0);
+    await expect(page.getByTestId("viva-list-open")).toHaveCount(0);
     // Signed-in tools are locked tabs that explain themselves and offer sign-in.
     await page.getByTestId("report-modes").getByRole("radio", { name: "Hire" }).click();
     await expect(page.getByRole("tab", { name: /Job fit/ })).toHaveAttribute("aria-selected", "true");

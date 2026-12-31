@@ -49,7 +49,7 @@ describe("one source of truth for levels", () => {
   const OWNER = "src/lib/score-level.ts";
   // Scores that are not the Developer Intelligence Score, or the AI's output contract.
   const ALLOWED: Record<string, string> = {
-    "src/components/interview/scorecard.tsx": "mock interview score, not the profile score",
+    "src/components/interview/scorecard.tsx": "viva practice score, not the profile score",
     "src/lib/schemas.ts": "the AI output enum, kept so stored reports parse; never shown",
     "src/services/ai/prompt.ts": "the AI output contract",
   };

@@ -80,7 +80,7 @@ export function Hub({
     { id: "showcase", lazy: true, content: <Showcase key="showcase" storyUrl={storyUrl} /> },
     { id: "job-fit", locked: !interviewQuestions && !sample, content: <JobFitTab key="job-fit" sample={sample} username={username} Section={Section} {...tools} /> },
     { id: "resume", locked: !interviewQuestions && !sample, content: <ResumeTab key="resume" sample={sample} username={username} {...tools} /> },
-    { id: "interview", locked: !interviewQuestions, content: <InterviewTab key="interview" username={username} report={{ technologies: result.technologies, languageShare: result.languageShare, projects: result.projects, repositories: result.repositories, meta: result.meta, profile: result.profile }} Section={Section} {...tools} /> },
+    { id: "interview", locked: !interviewQuestions, content: <InterviewTab key="interview" username={username} Section={Section} {...tools} /> },
     { id: "chat", locked: !interviewQuestions, content: <ChatTab key="chat" username={username} Section={Section} {...tools} /> },
   ];
 

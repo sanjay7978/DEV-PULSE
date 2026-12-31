@@ -26,7 +26,7 @@ describe("security headers", () => {
     expect(preview).not.toContain("unsafe-eval");
   });
 
-  it("leaves the microphone to the mock interview and turns the camera off", () => {
+  it("leaves the microphone to AI Viva and turns the camera off", () => {
     const value = securityHeaders().find((header) => header.key === "Permissions-Policy")?.value;
     expect(value).toContain("microphone=(self)");
     expect(value).toContain("camera=()");

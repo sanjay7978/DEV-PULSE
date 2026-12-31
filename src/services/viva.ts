@@ -4,7 +4,7 @@ import type { Logger } from "@/lib/logger";
 import { allowedTechnologies } from "@/lib/proof";
 import { consumeRateLimits } from "@/lib/rate-limit";
 import { type AnalysisResult, type InsightsSource, type VivaCodeMode, type VivaQuestion, type VivaQuestionsResponse, vivaQuestionsResponseSchema } from "@/lib/schemas";
-import { type Candidate, pickSnippet, selectSnippets, vivaAnswerContext, vivaRepos, withPermalink } from "@/lib/viva";
+import { type Candidate, mixQuestions, pickSnippet, projectQuestions, selectSnippets, vivaAnswerContext, vivaRepos, withPermalink } from "@/lib/viva";
 import { type CachedViva, cleanupExpiredVivaSets, getVivaSet, storeVivaSet } from "@/lib/viva-cache";
 import { fetchVivaFiles, fetchVivaLineAuthors } from "@/services/github/viva-files";
 import { configuredProviders, isCoolingDown } from "@/services/ai/fallback";
@@ -13,9 +13,10 @@ import { writeVivaQuestions } from "@/services/ai/viva-questions";
 /**
  * Resolves an AI Viva question set: from the cache, or by reading the
  * candidate's best source files from GitHub, picking a window of each,
- * writing a question per window (AI when allowed, templates otherwise) and
- * storing the set. A report with no readable source files gets an empty set
- * with a reason; it is stored too, with a short TTL (see viva-cache), so a
+ * writing a question per window (AI when allowed, templates otherwise),
+ * mixing in questions about the projects as a whole, and storing the set. A
+ * report with no readable source files gets project questions only, with a
+ * reason; that set is stored too, with a short TTL (see viva-cache), so a
  * refresh in the next minutes doesn't spend more GitHub reads.
  */
 
@@ -27,7 +28,7 @@ export const VIVA_PER_USER_PER_HOUR = 10;
 /** GitHub reads for vivas across all visitors; the token's quota is shared with analyses, proofs and X-rays. */
 export const VIVA_FETCHES_PER_HOUR = 60;
 
-const NO_ATTRIBUTED_CODE_REASON = "GitHub's commit history did not attribute most lines in any sampled excerpt to this profile. Try public excerpts for more questions.";
+const NO_ATTRIBUTED_CODE_REASON = "GitHub's commit history did not attribute most lines in any sampled excerpt to this profile. Choose public excerpts to be asked about code.";
 export const NO_CODE_REASON = "We couldn't find readable source files in this profile's own projects to ask about.";
 
 function retryAfter(resetAt: Date): number {
@@ -156,7 +157,7 @@ async function generateViva(report: AnalysisResult, repos: ReturnType<typeof viv
     );
   }
 
-  let questions: VivaQuestion[] = [];
+  let codeQuestions: VivaQuestion[] = [];
   let source: InsightsSource = "rules";
   let aiAllowed = false;
   let rejected = 0;
@@ -168,22 +169,24 @@ async function generateViva(report: AnalysisResult, repos: ReturnType<typeof viv
     const outcome = await writeVivaQuestions(inputs, { aiAllowed, providers });
     source = outcome.source;
     rejected = outcome.rejected.length;
-    questions = selected.map((item, index) => {
+    codeQuestions = selected.map((item, index) => {
       const repo = found.find((entry) => entry.repo.name === item.repo)!;
       const question: VivaQuestion = {
         repo: item.repo,
         question: outcome.questions[index].question,
+        focus: "strength",
         outline: outcome.questions[index].outline,
         source: outcome.questions[index].source,
         snippet: withPermalink(item.snippet, repo.repo.url, repo.commit),
       };
       return { ...question, answerContext: vivaAnswerContext(question, report) };
     });
-    log.info("viva_written", { username, repos: found.length, questions: questions.length, ai: questions.filter((q) => q.source === "ai").length, rejected, aiAllowed, attempts: outcome.attempts });
+    log.info("viva_written", { username, repos: found.length, questions: codeQuestions.length, ai: codeQuestions.filter((q) => q.source === "ai").length, rejected, aiAllowed, attempts: outcome.attempts });
   } else {
     log.info("viva_no_code", { username, repos: repos.length, read: found.length });
   }
 
+  const questions = mixQuestions(codeQuestions, projectQuestions(report));
   const set = { questions, source, analyzedAt, commitByRepo, partial };
   const persisted = await storeVivaSet(username, set, codeMode);
   await cleanupExpiredVivaSets().catch((error) => log.error("viva_cleanup_failed", { error }));
@@ -192,5 +195,5 @@ async function generateViva(report: AnalysisResult, repos: ReturnType<typeof viv
 
 function toResponse(username: string, { id, analyzedAt, source, questions, generatedAt, partial }: CachedViva, codeMode: VivaCodeMode): VivaQuestionsResponse {
   const noCode = codeMode === "commit" ? NO_ATTRIBUTED_CODE_REASON : NO_CODE_REASON;
-  return vivaQuestionsResponseSchema.parse({ id, username, analyzedAt, source, questions, reason: questions.length === 0 ? noCode : null, generatedAt, partial });
+  return vivaQuestionsResponseSchema.parse({ id, username, analyzedAt, source, questions, reason: questions.some((question) => question.snippet) ? null : noCode, generatedAt, partial });
 }
