@@ -94,17 +94,6 @@ export function VennPreview() {
   );
 }
 
-export function OrbPreview() {
-  return (
-    <div className="relative grid h-full place-items-center">
-      {[0, 1, 2].map((ring) => (
-        <span key={ring} className="ring-pulse absolute size-16 rounded-full border border-[var(--star-4)]" style={{ animationDelay: `${ring * 700}ms` }} />
-      ))}
-      <span className="size-12 rounded-full bg-[radial-gradient(circle_at_35%_30%,var(--star-3),var(--star-4)_55%,var(--star-5))] shadow-[0_0_30px_var(--star-4)]" />
-    </div>
-  );
-}
-
 export function XrayPreview() {
   const boxes = [
     { x: 10, y: 10, label: "client" },
@@ -435,7 +424,6 @@ export const FEATURE_PREVIEWS: Record<string, () => ReactNode> = {
   viva: VivaPreview,
   "fix-plan": FixPlanPreview,
   "score-timeline": TimelinePreview,
-  "mock-interview": OrbPreview,
   chat: ChatPreview,
   year: YearPreview,
   card: CardPreview,

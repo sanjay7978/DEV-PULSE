@@ -1,15 +1,22 @@
 import { findUngroundedTechnologies } from "@/engine/grounding";
 import { termPattern } from "@/lib/job-match";
-import type { AnalysisResult, InterviewQuestion } from "@/lib/schemas";
+import type { AnalysisResult } from "@/lib/schemas";
 
 /**
- * The voice mock interview's scoring, pure and shared by the browser (live
- * metrics, follow-ups, the scorecard) and the server (checking AI feedback).
+ * How a spoken or typed interview answer is scored, pure and shared by the
+ * browser (live metrics, follow-ups, the scorecard) and the server (checking
+ * AI feedback). AI Viva (`viva.ts`) builds on it for questions about code.
  * Everything here is deterministic: the score comes from what was said, and
  * AI scores can only move it within fixed limits.
  */
 
-export const MOCK_LENGTHS = [3, 5] as const;
+/** What an answer is about: a repository, or (repo null) an area with little public evidence. */
+export interface QuestionTopic {
+  repo: string | null;
+  focus: "strength" | "gap";
+}
+
+export const SESSION_LENGTHS = [3, 5] as const;
 export const MAX_TRANSCRIPT = 3_000;
 /** Answers shorter than this get the "go deeper" follow-up. */
 export const SHORT_ANSWER_WORDS = 40;
@@ -108,7 +115,7 @@ export function answerMetrics(raw: string, seconds: number | null, context: Answ
 }
 
 /** The one follow-up the interviewer asks, from what the answer lacked; null for a strong answer. */
-export function followUpFor(question: Pick<InterviewQuestion, "repo">, metrics: AnswerMetrics): string | null {
+export function followUpFor(question: Pick<QuestionTopic, "repo">, metrics: AnswerMetrics): string | null {
   const project = question.repo ? ` in ${question.repo}` : "";
   if (metrics.words < SHORT_ANSWER_WORDS) return `Can you go one level deeper on how that works${project}?`;
   if (metrics.ownership === "we") return `You said "we" a lot. Which part${project} did you build yourself?`;
@@ -183,17 +190,6 @@ export function answerScores(answer: ScoredAnswer): AiScores {
   return { clarity: blend(rules.clarity, answer.ai.clarity), depth: blend(rules.depth, answer.ai.depth), evidence: blend(rules.evidence, answer.ai.evidence) };
 }
 
-/** The whole interview: skipped questions count as zero. Overall = 30% clarity, 35% depth, 35% evidence. */
-export function interviewScore(answers: ScoredAnswer[]): InterviewScore {
-  if (answers.length === 0) return { overall: 0, clarity: 0, depth: 0, evidence: 0 };
-  const scores = answers.map(answerScores);
-  const mean = (key: keyof AiScores) => Math.round(scores.reduce((sum, item) => sum + item[key], 0) / scores.length);
-  const clarity = mean("clarity");
-  const depth = mean("depth");
-  const evidence = mean("evidence");
-  return { overall: Math.round(0.3 * clarity + 0.35 * depth + 0.35 * evidence), clarity, depth, evidence };
-}
-
 // ---------------------------------------------------------------- feedback
 
 export interface AnswerFeedback {
@@ -207,7 +203,7 @@ export interface AnswerFeedback {
 const list = (items: string[]) => (items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
 
 /** Feedback from the metrics alone: used without AI, and for anything the AI check removed. */
-export function ruleFeedback(question: Pick<InterviewQuestion, "repo" | "focus">, metrics: AnswerMetrics | null, repoTechnologies: string[]): AnswerFeedback {
+export function ruleFeedback(question: QuestionTopic, metrics: AnswerMetrics | null, repoTechnologies: string[]): AnswerFeedback {
   if (!metrics || metrics.words === 0) {
     return {
       strengths: [],
@@ -235,7 +231,8 @@ export function ruleFeedback(question: Pick<InterviewQuestion, "repo" | "focus">
   return { strengths: strengths.slice(0, 2), improve: improve.slice(0, 2), outline: outlineFor(question, repoTechnologies), quote: null };
 }
 
-function outlineFor(question: Pick<InterviewQuestion, "repo" | "focus">, repoTechnologies: string[]): string[] {
+/** What a strong answer covers when the question is about a whole project, or about a gap. */
+export function outlineFor(question: QuestionTopic, repoTechnologies: string[]): string[] {
   if (question.focus === "gap") return ["Where you've used it, even briefly", "What you'd do first on a real team", "How you'd check your work"];
   return [
     `What ${question.repo ?? "the project"} does and who it's for`,
@@ -320,7 +317,7 @@ export function checkFeedback(raw: RawAnswerFeedback, context: FeedbackContext):
 type ReportFacts = Pick<AnalysisResult, "technologies" | "languageShare" | "projects" | "repositories">;
 
 /** What an answer to `question` can be checked against: every proven technology, and the question's repo stack. */
-export function answerContextFor(report: ReportFacts, question: Pick<InterviewQuestion, "repo">): AnswerContext {
+export function answerContextFor(report: ReportFacts, question: Pick<QuestionTopic, "repo">): AnswerContext {
   const technologies = [...new Set([...report.technologies.filter((item) => item.strength === "strong").map((item) => item.name), ...Object.keys(report.languageShare)])];
   const repo = question.repo?.toLowerCase();
   const project = repo ? report.projects.find((item) => item.name.toLowerCase() === repo) : undefined;

@@ -20,7 +20,6 @@ export type FeatureIcon =
   | "proof"
   | "xray"
   | "wrapped"
-  | "interview"
   | "three-way"
   | "job-fit"
   | "chat"
@@ -41,7 +40,6 @@ export type ReportAction =
   | { type: "card" }
   | { type: "readme" }
   | { type: "story" }
-  | { type: "mock" }
   | { type: "viva" }
   | { type: "three-way" }
   | { type: "recruiter" }
@@ -263,18 +261,8 @@ export const FEATURES: Feature[] = [
     label: "AI Viva",
     icon: "viva",
     action: { type: "viva" },
-    description: "Questions about your own code, with the lines on screen.",
-    keywords: "viva code snippet explain why questions defend",
-    requiresAuth: true,
-  },
-  {
-    kind: "report",
-    id: "mock-interview",
-    label: "Mock interview",
-    icon: "interview",
-    action: { type: "mock" },
-    description: "Answer out loud about your own repos, get scored.",
-    keywords: "voice practice questions speak",
+    description: "A practice interview on your own code, scored at the end.",
+    keywords: "viva mock interview questions voice practice speak code snippet explain why defend",
     requiresAuth: true,
   },
   {
@@ -334,7 +322,6 @@ const SECTION_OF: Record<string, FeatureSection> = {
   viva: "learn",
   "fix-plan": "learn",
   "score-timeline": "learn",
-  "mock-interview": "learn",
   roadmaps: "learn",
   chat: "learn",
   year: "share",

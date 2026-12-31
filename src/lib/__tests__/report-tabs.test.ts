@@ -79,7 +79,10 @@ describe("command palette", () => {
 
   it("offers the AI viva only where it's on the page", () => {
     expect(ids("viva")).not.toContain("viva");
-    expect(paletteCommands("viva", { onReport: true, viva: true }).map((command) => command.id)).toContain("viva");
+    // The retired mock interview and question list lead here too.
+    for (const query of ["viva", "mock interview", "interview questions", "practice out loud"]) {
+      expect(paletteCommands(query, { onReport: true, viva: true }).map((command) => command.id)).toContain("viva");
+    }
   });
 
   it("offers the score timeline only where it's on the page", () => {
@@ -95,11 +98,6 @@ describe("command palette", () => {
   it("offers Fix my profile only where the plan is on the page", () => {
     expect(ids("fix my profile")).not.toContain("fix");
     expect(paletteCommands("fix my profile", { onReport: true, fix: true }).map((command) => command.id)).toContain("fix");
-  });
-
-  it("offers the mock interview only where it's on the page", () => {
-    expect(ids("mock interview")).not.toContain("mock");
-    expect(paletteCommands("practice out loud", { onReport: true, mock: true }).map((command) => command.id)).toContain("mock");
   });
 
   it("matches on keywords, every word", () => {

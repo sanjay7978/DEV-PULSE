@@ -1,6 +1,6 @@
 "use client";
 
-import { Blend, GitCompareArrows, LayoutGrid, ListOrdered, type LucideIcon, MessageSquareCode, MessagesSquare, Mic, ScanSearch } from "lucide-react";
+import { Blend, GitCompareArrows, LayoutGrid, ListOrdered, type LucideIcon, MessageSquareCode, MessagesSquare, ScanSearch } from "lucide-react";
 import { AnimatePresence, motion, type MotionValue, useMotionValue, useSpring, useTransform } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -69,8 +69,8 @@ function DockButton({ item, mouseX, reduced }: { item: DockItem; mouseX: MotionV
 /**
  * A dock that floats at the bottom of the screen while the tabs are being
  * read, then settles into its own row under them, so it never covers the
- * disclaimer at the end of a report: the analysis tools (X-ray, mock
- * interview, three-way match, chat, compare, shortlist) one click away. The
+ * disclaimer at the end of a report: the analysis tools (X-ray, viva,
+ * three-way match, chat, compare, shortlist) one click away. The
  * playful extras live in the Experiences strip under the hero, not here, so
  * nothing appears twice. Icons stay neutral until hovered. It shows while the
  * report is on screen.
@@ -95,7 +95,6 @@ export function ToolsDock({ username, signedIn }: { username: string; signedIn: 
 
   const items: DockItem[] = [
     { id: "viva", label: "AI Viva", icon: MessageSquareCode, tint: "var(--star-1)", action: { type: "viva" } },
-    { id: "mock", label: "Mock interview", icon: Mic, tint: "var(--star-4)", action: { type: "mock" } },
     { id: "three-way", label: "Three-way match", icon: Blend, tint: "var(--star-5)", action: { type: "three-way" } },
     { id: "xray", label: "Repo X-ray", icon: ScanSearch, tint: "var(--star-2)", action: { type: "scroll", target: "projects-grid", tab: "projects" } },
     { id: "chat", label: "Ask the profile", icon: MessagesSquare, tint: "var(--star-1)", action: { type: "tab", tab: "chat" } },

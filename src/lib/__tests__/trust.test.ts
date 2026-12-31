@@ -28,7 +28,7 @@ describe("the retention table", () => {
     RateLimitBucket: "IP quota buckets",
     Analysis: "Analysis reports",
     AnalysisHistory: "Analysis history",
-    InterviewQuestionSet: "Interview questions",
+    InterviewQuestionSet: "Interview questions from older reports",
     JobRequirementSet: "Job requirements",
     ScoreSnapshot: "Score history",
     ProfileChunk: "README passages",

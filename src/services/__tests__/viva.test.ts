@@ -82,10 +82,21 @@ describe("resolveViva", () => {
     const { response } = await resolveViva(report, log, { userId: "test", codeMode: "commit" });
     expect(vi.mocked(getVivaSet)).toHaveBeenCalledWith(report.profile.username, report.meta.analyzedAt, "commit");
     expect(vi.mocked(storeVivaSet).mock.calls[0]?.[2]).toBe("commit");
-    expect(response.questions).not.toHaveLength(0);
-    for (const { snippet } of response.questions) {
+    const shown = response.questions.flatMap(({ snippet }) => (snippet ? [snippet] : []));
+    expect(shown).not.toHaveLength(0);
+    expect(response.reason).toBeNull();
+    for (const snippet of shown) {
       expect(snippet).toMatchObject({ path: "handler.ts", authorship: { profileLines: 24, attributedLines: 24, codeLines: 24 } });
     }
+  });
+
+  it("falls back to project questions, with the reason, when no source file is readable", async () => {
+    vi.mocked(fetchVivaFiles).mockResolvedValue({ commit: "abc123", files: [] });
+    vi.mocked(storeVivaSet).mockResolvedValue({ id: "b716a923-1262-482a-92e9-9c3af3f2f775", generatedAt: report.meta.analyzedAt });
+    const { response } = await resolveViva(report, log, { userId: "test" });
+    expect(response.questions.length).toBeGreaterThanOrEqual(3);
+    expect(response.questions.every((question) => question.snippet === null)).toBe(true);
+    expect(response.reason).toContain("couldn't find readable source files");
   });
 
   it("reports unavailable commit evidence separately from a completed sample", async () => {

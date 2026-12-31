@@ -62,7 +62,7 @@ test.describe("signed in", () => {
     await page.getByRole("button", { name: "All features" }).click();
     const launcher = page.getByRole("dialog", { name: "All features" });
     await expect(launcher).toBeVisible();
-    for (const label of ["Compare", "Shortlist", "Roadmaps", "Code constellation", "Repo X-ray", "Year in code", "Three-way match", "Mock interview", "Profile chat", "Trust"]) {
+    for (const label of ["Compare", "Shortlist", "Roadmaps", "Code constellation", "Repo X-ray", "Year in code", "Three-way match", "AI Viva", "Profile chat", "Trust"]) {
       await expect(launcher.getByRole("button", { name: new RegExp(`^${label}`) })).toBeVisible();
     }
     await launcher.getByRole("button", { name: /^Roadmaps/ }).click();

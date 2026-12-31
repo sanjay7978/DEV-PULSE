@@ -12,7 +12,7 @@ import { locateProof, PROOF_VERSION, type ProofClaim, type ProofFiles, snippetUr
 import { PROOF_TTL_MS } from "../src/lib/proof-cache";
 import { buildXray, XRAY_VERSION } from "../src/lib/xray";
 import { XRAY_TTL_MS } from "../src/lib/xray-cache";
-import { pickSnippet, templateOutline, templateQuestion, vivaAnswerContext, VIVA_VERSION, withPermalink } from "../src/lib/viva";
+import { mixQuestions, pickSnippet, projectQuestions, templateOutline, templateQuestion, vivaAnswerContext, VIVA_VERSION, withPermalink } from "../src/lib/viva";
 import { VIVA_TTL_MS } from "../src/lib/viva-cache";
 import { snapshotSignals } from "../src/lib/score-explain";
 import { analysisResultSchema } from "../src/lib/schemas";
@@ -313,22 +313,24 @@ export default async function globalSetup() {
       });
     }
 
-    // AI Viva: two template questions about real-looking Python from kernel-log-root-cause-analyzer, as if read at the commit above.
+    // AI Viva: two template questions about real-looking Python from kernel-log-root-cause-analyzer, as if read at the commit above, then project questions from the report.
     const vivaProject = base.projects.find((item) => item.name === "kernel-log-root-cause-analyzer");
     if (!vivaProject) throw new Error("the frozen sample report no longer has kernel-log-root-cause-analyzer");
     const vivaReport = analysisResultSchema.parse(base);
-    const vivaQuestions = Object.entries(VIVA_SOURCES).map(([path, text]) => {
+    const codeQuestions = Object.entries(VIVA_SOURCES).map(([path, text]) => {
       const snippet = pickSnippet(path, text, vivaProject.technologies);
       if (!snippet) throw new Error(`The viva fixture ${path} produced no snippet`);
       const question = {
         repo: vivaProject.name,
         question: templateQuestion(snippet, vivaProject.name),
+        focus: "strength" as const,
         outline: templateOutline(snippet),
         source: "template" as const,
         snippet: withPermalink(snippet, vivaProject.url, commit),
       };
       return { ...question, answerContext: vivaAnswerContext(question, vivaReport) };
     });
+    const vivaQuestions = mixQuestions(codeQuestions, projectQuestions(vivaReport)).slice(0, 5);
     await prisma.vivaSet.create({
       data: {
         username: CACHED_USER,

@@ -43,6 +43,14 @@ for (const { who, storageState, paths } of [
             await page.getByRole("button", { name: "Match against this job" }).click();
             await expect(page.getByTestId("required-summary")).toBeVisible();
           }
+          if (path.endsWith("#interview")) {
+            // The question list in the tab, then the viva's own dialog over it.
+            await page.getByTestId("viva-list-open").click();
+            await expect(page.getByTestId("viva-list")).toBeVisible();
+            found.push(...(await violations(page)).map((item) => `${path} list (${theme}) ${item}`));
+            await page.getByTestId("viva-open").click();
+            await expect(page.getByTestId("viva-setup")).toBeVisible();
+          }
           found.push(...(await violations(page)).map((item) => `${path} (${theme}) ${item}`));
           await page.close();
         }

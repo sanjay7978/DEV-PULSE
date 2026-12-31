@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
 import { analysisResultSchema, type VivaQuestion } from "@/lib/schemas";
-import { pickSnippet, templateOutline, templateQuestion, withPermalink } from "@/lib/viva";
+import { pickSnippet, projectQuestions, templateOutline, templateQuestion, withPermalink } from "@/lib/viva";
 import type { LlmProvider } from "@/services/ai/types";
 import { buildVivaFeedbackPrompt, generateVivaFeedback, prepareVivaAnswers, VIVA_FEEDBACK_SYSTEM_PROMPT } from "@/services/ai/viva-feedback";
 
@@ -41,6 +41,7 @@ const picked = pickSnippet("src/lib/rate-limit.ts", text, ["PostgreSQL"])!;
 const question: VivaQuestion = {
   repo: report.projects[0].name,
   question: templateQuestion(picked, "demo"),
+  focus: "strength",
   outline: templateOutline(picked),
   source: "template",
   snippet: withPermalink(picked, "https://github.com/me/demo", "abc123"),
@@ -79,7 +80,7 @@ describe("generateVivaFeedback", () => {
     expect(outcome.source).toBe("rules");
     expect(outcome.answers[0].accuracy).toContain("`consumeRateLimits`");
     expect(outcome.answers[0].accuracy).toContain("PostgreSQL");
-    expect(outcome.answers[0].grounding.share).toBeGreaterThan(0);
+    expect(outcome.answers[0].grounding?.share).toBeGreaterThan(0);
     expect(outcome.answers[0].correctness).toBeNull();
     expect(outcome.answers[1].accuracy).toBeNull();
     expect(outcome.answers[1].correctness).toBe(0);
@@ -136,5 +137,29 @@ describe("generateVivaFeedback", () => {
     expect(result.source).toBe("rules");
     expect(result.answers.map(({ correctness }) => correctness)).toEqual([null, 0]);
     expect(result.attempts).toMatchObject([{ provider: "gemini", ok: false, error: "Provider timed out" }]);
+  });
+
+  it("never grades code correctness for a question that shows no code, whatever the model says", async () => {
+    const [project] = projectQuestions(report);
+    const provider = fakeProvider(() =>
+      JSON.stringify({
+        answers: [{ index: 0, scores: { clarity: 4, depth: 4, evidence: 4 }, correctness: 5, accuracy: "Matches the code.", strengths: ["You explained the trade-off."], improve: ["Your Kafka rollout."], outline: [], quote: null }],
+      }),
+    );
+    const prepared = prepareVivaAnswers([project], [{ index: 0, transcript: "I built it alone because I wanted to learn, and I tested the main flow by hand.", followUpTranscript: null, seconds: 12 }]);
+    expect(buildVivaFeedbackPrompt(prepared)).toContain("[question 0] [no code shown]");
+    const outcome = await generateVivaFeedback(prepared, { providers: [provider] });
+    expect(outcome.answers[0]).toMatchObject({ source: "gemini", accuracy: null, correctness: null, grounding: null, strengths: ["You explained the trade-off."], improve: [] });
+    const skipped = await generateVivaFeedback(prepareVivaAnswers([project], [{ index: 0, transcript: "", followUpTranscript: null, seconds: null }]), { aiAllowed: false });
+    expect(skipped.answers[0]).toMatchObject({ correctness: null, accuracy: null, grounding: null });
+  });
+
+  it("keeps a follow-up answer only when a follow-up was asked", () => {
+    const [short] = prepareVivaAnswers([question], [{ index: 0, transcript: "It limits requests.", followUpTranscript: "I wrote the counter.", seconds: 4 }]);
+    expect(short.followUp).toContain("one level deeper");
+    expect(short.followUpTranscript).toBe("I wrote the counter.");
+    const strong = "I built it on Postgres because I wanted one counter shared between instances rather than one per server. I tested it with integration tests in CI, and the trade-off was one extra query on every request, which I measured and decided was fine for this traffic.";
+    const [full] = prepareVivaAnswers([question], [{ index: 0, transcript: strong, followUpTranscript: "sneaky extra text", seconds: 40 }]);
+    expect(full).toMatchObject({ followUp: null, followUpTranscript: null });
   });
 });

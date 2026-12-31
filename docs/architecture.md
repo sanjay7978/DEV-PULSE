@@ -14,7 +14,7 @@ flowchart LR
     auth
     analyze
     share
-    iq[/api/interview-questions/]
+    iq[/api/viva/questions/]
     jm[/api/job-match/]
     chat[/api/profile-chat/]
     rag[[services/rag<br/>chunks · hybrid retrieval]]
@@ -77,7 +77,7 @@ Browser ──► POST /api/analyze          (cache miss → NDJSON stream of st
 | `src/app/api/` | Route handlers: `analyze` (streams NDJSON progress), `auth/login`, `auth/callback`, `auth/logout` |
 | `src/app/report/[username]/` | Public share page and its dynamic Open Graph image (`next/og`) |
 | `src/app/compare/` | Side-by-side comparison |
-| `src/app/api/interview-questions/`, `src/app/api/history/` | Interview questions (grounded LLM + cache) and history removal |
+| `src/app/api/viva/`, `src/app/api/history/` | AI Viva questions and feedback (grounded LLM + cache) and history removal |
 | `src/app/api/job-match/`, `src/lib/job-match.ts`, `src/services/ai/job-requirements.ts` | JD requirement extraction (LLM + keyword fallback, grounded to the JD text, cached by hash) and the deterministic matcher |
 | `src/app/api/badge/[username]/`, `src/lib/badge.ts` | Public SVG score badge |
 | `src/lib/improvement-plan.ts` | "Next steps" derived from score signals with headroom |
@@ -108,7 +108,7 @@ Browser ──► POST /api/analyze          (cache miss → NDJSON stream of st
 
 **Streaming progress over NDJSON.** An uncached analysis takes many seconds. The route streams real stage events (`fetching → detecting → scoring → insights`) followed by the result, which needs nothing beyond `fetch` and a `ReadableStream`: no WebSockets, and it fits Vercel's 60 s function limit. Errors before the stream starts are ordinary JSON responses with status codes.
 
-**Free-tier AI quotas are a design constraint.** Gemini's free tier allows 20 text requests per day per model, shared by insights, chat, interview questions and job-match extraction. A 429 that reports a *daily* quota (Gemini's `QuotaFailure`/`RetryInfo`, OpenRouter's per-day limit) is treated as non-retryable and puts that provider in a cooldown until it resets, so later requests go straight to OpenRouter's free models instead of spending two failing calls first. OpenRouter gets a list of free models and fails over between them server-side. When everything is exhausted, features fall back to their rule-based versions. `npm run ai:status` shows what's left.
+**Free-tier AI quotas are a design constraint.** Gemini's free tier allows 20 text requests per day per model, shared by insights, chat, AI Viva and job-match extraction. A 429 that reports a *daily* quota (Gemini's `QuotaFailure`/`RetryInfo`, OpenRouter's per-day limit) is treated as non-retryable and puts that provider in a cooldown until it resets, so later requests go straight to OpenRouter's free models instead of spending two failing calls first. OpenRouter gets a list of free models and fails over between them server-side. When everything is exhausted, features fall back to their rule-based versions. `npm run ai:status` shows what's left.
 
 **Graceful degradation everywhere.** No LLM key, an exhausted daily cap, or a provider outage still produces a complete report with rule-based insights (labelled as such). A GitHub timeout on commit history retries without it. A missing env var only disables the feature that needs it.
 

@@ -5,18 +5,15 @@ import { useState } from "react";
 import { toast } from "@/components/ui/toast";
 import {
   type AnswerMetrics,
-  answerContextFor,
   answerMetrics,
-  answerScores,
   highlightSegments,
-  interviewScore,
   type ScoredAnswer,
-} from "@/lib/mock-interview";
-import type { InsightsSource, VivaQuestion } from "@/lib/schemas";
+} from "@/lib/interview-answers";
+import type { InsightsSource } from "@/lib/schemas";
 import { codeGrounding, vivaAnswerContext, vivaAnswerScores, vivaAuthorshipLabel, vivaInterviewScore } from "@/lib/viva";
 import { cn } from "@/lib/utils";
 import { CodeText } from "./code-text";
-import type { AnswerRecord, MockReport, SessionFeedback, SessionKind } from "./mock-interview";
+import type { AnswerRecord, SessionFeedback } from "./viva-session";
 
 const SOURCE_LABELS: Record<InsightsSource, string> = {
   gemini: "Feedback by Google Gemini, checked by DevPulse",
@@ -27,7 +24,7 @@ const SOURCE_LABELS: Record<InsightsSource, string> = {
 const BARS: Array<{ key: "clarity" | "depth" | "evidence"; label: string; hint: string; color: string }> = [
   { key: "clarity", label: "Clarity", hint: "A full answer, a natural pace, few filler words", color: "var(--star-2)" },
   { key: "depth", label: "Depth", hint: "The why and the trade-offs, and handling the follow-up", color: "var(--star-5)" },
-  { key: "evidence", label: "Evidence", hint: "The real stack, how you tested it, what you built", color: "var(--star-1)" },
+  { key: "evidence", label: "Evidence", hint: "The real stack and code, how you tested it, what you built", color: "var(--star-1)" },
 ];
 
 function verdict(score: number): string {
@@ -67,55 +64,35 @@ function Delivery({ metrics }: { metrics: AnswerMetrics }) {
   return <p className="font-mono text-[11px] text-night-muted">{items.join(" · ")}</p>;
 }
 
-/** The end of the mock interview: an overall score, three explained bars, and feedback on every answer. */
-export function Scorecard({
-  kind = "mock",
-  username,
-  report,
-  records,
-  feedback,
-  vivaQuestions = [],
-  onRestart,
-}: {
-  kind?: SessionKind;
-  username: string;
-  report: MockReport;
-  records: AnswerRecord[];
-  feedback: SessionFeedback;
-  /** The viva's questions with their snippets, by index. */
-  vivaQuestions?: VivaQuestion[];
-  onRestart: () => void;
-}) {
-  const viva = kind === "viva";
-  const noun = viva ? "viva" : "mock interview";
+/** The end of the viva: an overall score, three explained bars, and feedback on every answer. */
+export function Scorecard({ username, records, feedback, onRestart }: { username: string; records: AnswerRecord[]; feedback: SessionFeedback; onRestart: () => void }) {
   const [copied, setCopied] = useState(false);
   const byIndex = new Map(feedback.answers.map((item) => [item.index, item]));
   const rows = [...records]
     .sort((a, b) => a.index - b.index)
     .map((record) => {
-      const vivaQuestion = vivaQuestions[record.index];
-      const context = vivaQuestion ? vivaAnswerContext(vivaQuestion) : answerContextFor(report, record.question);
+      const context = vivaAnswerContext(record.question);
       const metrics = record.transcript ? answerMetrics(record.transcript, record.seconds, context) : null;
       const followUp = record.followUpTranscript ? answerMetrics(record.followUpTranscript, record.followUpSeconds, context) : null;
       const item = byIndex.get(record.index);
       const scored: ScoredAnswer = { metrics, followUp, followUpAsked: record.followUp !== null, ai: item?.scores ?? null };
-      const snippet = vivaQuestion?.snippet;
+      const { snippet } = record.question;
       const text = [record.transcript, record.followUpTranscript].filter(Boolean).join(" ");
-      const share = item?.grounding?.share ?? (snippet ? codeGrounding(text, snippet).share : 0);
-      return { record, context, metrics, item, snippet, share, scores: viva ? vivaAnswerScores(scored, share) : answerScores(scored), scored };
+      const share = snippet ? (item?.grounding?.share ?? codeGrounding(text, snippet).share) : null;
+      return { record, context, metrics, item, snippet, share, scores: vivaAnswerScores(scored, share), scored };
     });
-  const total = viva ? vivaInterviewScore(rows.map((row) => ({ answer: row.scored, share: row.share }))) : interviewScore(rows.map((row) => row.scored));
+  const total = vivaInterviewScore(rows.map((row) => ({ answer: row.scored, share: row.share })));
 
   async function copy() {
     const text = [
-      `DevPulse ${noun} · @${username} · ${total.overall}/100 (${verdict(total.overall)})`,
+      `DevPulse viva · @${username} · ${total.overall}/100 (${verdict(total.overall)})`,
       `Clarity ${total.clarity} · Depth ${total.depth} · Evidence ${total.evidence}`,
       "",
-      ...rows.flatMap(({ record, item }, index) => [
+      ...rows.flatMap(({ record, item, snippet }, index) => [
         `${index + 1}. ${record.question.question}`,
         `Your answer: ${record.transcript || "(skipped)"}`,
         ...(record.followUp ? [`Follow-up: ${record.followUp}`, `Your answer: ${record.followUpTranscript ?? "(skipped)"}`] : []),
-        ...(viva ? [`Code correctness: ${item?.correctness == null ? "unavailable" : `${item.correctness}/5`}`] : []),
+        ...(snippet ? [`Code correctness: ${item?.correctness == null ? "unavailable" : `${item.correctness}/5`}`] : []),
         ...(item?.strengths ?? []).map((line) => `+ ${line}`),
         ...(item?.improve ?? []).map((line) => `→ ${line}`),
         "",
@@ -131,19 +108,19 @@ export function Scorecard({
     "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--star-1)]";
 
   return (
-    <div className="mx-auto max-w-3xl px-5 pb-16 pt-2 sm:px-8" data-testid={`${kind}-scorecard`}>
+    <div className="mx-auto max-w-3xl px-5 pb-16 pt-2 sm:px-8" data-testid="viva-scorecard">
       <section className="flex flex-col items-center gap-6 text-center sm:flex-row sm:text-left">
         <div className="relative grid size-36 shrink-0 place-items-center">
           <svg viewBox="0 0 100 100" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
             <circle cx="50" cy="50" r="44" fill="none" stroke="var(--night-border)" strokeWidth="6" />
             <circle cx="50" cy="50" r="44" fill="none" stroke="var(--star-1)" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${(total.overall / 100) * 276.5} 276.5`} className="gauge-draw" />
           </svg>
-          <p className="font-display text-5xl leading-none tabular-nums" data-testid={`${kind}-score`}>
+          <p className="font-display text-5xl leading-none tabular-nums" data-testid="viva-score">
             {total.overall}
           </p>
         </div>
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-night-muted">{viva ? "Viva practice score" : "Your mock interview"}</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-night-muted">Viva practice score</p>
           <h2 className="mt-2 font-display text-4xl leading-tight">{verdict(total.overall)}</h2>
           <div className="mt-4 grid gap-2.5">
             {BARS.map((bar) => (
@@ -161,16 +138,16 @@ export function Scorecard({
         </div>
       </section>
 
-      <p className="mt-6 text-center font-mono text-[11px] text-night-muted sm:text-left" data-testid={`${kind}-source`}>
+      <p className="mt-6 text-center font-mono text-[11px] text-night-muted sm:text-left" data-testid="viva-source">
         {SOURCE_LABELS[feedback.source]}. Scores come from what you said: length, pace, fillers, reasons, the stack and how you checked your work
         {feedback.source === "rules" ? "." : "; the AI can move each by at most 40%."}
       </p>
-      {viva && <p className="mt-2 text-center text-xs text-night-muted sm:text-left">Skipped answers count as zero in the practice score. Code correctness is shown separately for each answer.</p>}
+      <p className="mt-2 text-center text-xs text-night-muted sm:text-left">Skipped answers count as zero in the practice score. Code correctness is shown separately for each question about code.</p>
       {feedback.note && <p className="mt-2 text-center text-xs text-[color:var(--star-4)] sm:text-left">{feedback.note}</p>}
 
       <ol className="mt-10 space-y-6">
         {rows.map(({ record, context, metrics, item, snippet, scores }, index) => (
-          <li key={record.index} className="rounded-2xl border border-night-border bg-night/70 p-5 sm:p-6" data-testid={`${kind}-answer`}>
+          <li key={record.index} className="rounded-2xl border border-night-border bg-night/70 p-5 sm:p-6" data-testid="viva-answer">
             <div className="flex items-start gap-3">
               <span className="font-mono text-xs text-night-muted">{String(index + 1).padStart(2, "0")}</span>
               <div className="min-w-0 flex-1">
@@ -221,13 +198,13 @@ export function Scorecard({
 
             {item && (
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                {viva && (
+                {snippet && (
                   <p className="text-sm sm:col-span-2" data-testid="viva-correctness">
                     <span className="mr-2 font-mono text-[10px] uppercase tracking-[0.18em] text-night-muted">Code correctness</span>
                     {item.correctness == null ? "Unavailable with rules feedback" : `${item.correctness}/5`}
                   </p>
                 )}
-                {viva && item.accuracy && (
+                {item.accuracy && (
                   <p className="text-sm sm:col-span-2" data-testid="viva-accuracy">
                     <span className="mr-2 font-mono text-[10px] uppercase tracking-[0.18em] text-night-muted">Against the code</span>
                     <CodeText text={item.accuracy} />
@@ -278,8 +255,8 @@ export function Scorecard({
       </ol>
 
       <div className="mt-10 flex flex-wrap justify-center gap-3">
-        <button type="button" onClick={onRestart} className={cn(pill, "border-night-foreground bg-night-foreground text-night")} data-testid={`${kind}-restart`}>
-          <RotateCcw aria-hidden="true" className="size-4" /> {viva ? "Go again" : "Practice again"}
+        <button type="button" onClick={onRestart} className={cn(pill, "border-night-foreground bg-night-foreground text-night")} data-testid="viva-restart">
+          <RotateCcw aria-hidden="true" className="size-4" /> Go again
         </button>
         <button type="button" onClick={copy} className={cn(pill, "border-night-border text-night-foreground hover:border-night-foreground")}>
           {copied ? <Check aria-hidden="true" className="size-4" /> : <ClipboardCopy aria-hidden="true" className="size-4" />}

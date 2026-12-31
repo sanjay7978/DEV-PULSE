@@ -68,7 +68,7 @@ export async function storeVivaSet(username: string, set: Omit<CachedViva, "id" 
     source: set.source,
     partial: set.partial,
     createdAt: now,
-    expiresAt: new Date(now.getTime() + (set.questions.length > 0 ? VIVA_TTL_MS : VIVA_EMPTY_TTL_MS)),
+    expiresAt: new Date(now.getTime() + (set.questions.some((question) => question.snippet) ? VIVA_TTL_MS : VIVA_EMPTY_TTL_MS)),
   };
   const persisted = await prisma.vivaSet.create({ data: { ...key(username, codeMode), ...data }, select: { id: true, createdAt: true } });
   return { id: persisted.id, generatedAt: persisted.createdAt.toISOString() };

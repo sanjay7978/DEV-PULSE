@@ -15,7 +15,6 @@ export type Command =
   | { id: string; kind: "wrapped"; label: string; hint: string }
   | { id: string; kind: "card"; label: string; hint: string }
   | { id: string; kind: "story"; label: string; hint: string; href: string }
-  | { id: string; kind: "mock"; label: string; hint: string }
   | { id: string; kind: "viva"; label: string; hint: string }
   | { id: string; kind: "three-way"; label: string; hint: string }
   | { id: string; kind: "fix"; label: string; hint: string }
@@ -39,7 +38,6 @@ export function paletteCommands(
     wrapped = false,
     story = null,
     card = false,
-    mock = false,
     viva = false,
     threeWay = false,
     fix = false,
@@ -50,7 +48,6 @@ export function paletteCommands(
     wrapped?: boolean;
     story?: string | null;
     card?: boolean;
-    mock?: boolean;
     viva?: boolean;
     threeWay?: boolean;
     fix?: boolean;
@@ -77,11 +74,8 @@ export function paletteCommands(
   if (card && (!query.trim() || matches(query, "dev card developer trading holo collectible rarity pack"))) {
     commands.push({ id: "card", kind: "card", label: "Open the dev card", hint: "Collectible" });
   }
-  if (mock && (!query.trim() || matches(query, "mock interview practice voice speak out loud"))) {
-    commands.push({ id: "mock", kind: "mock", label: "Start a mock interview", hint: "Practice out loud" });
-  }
-  if (viva && (!query.trim() || matches(query, "ai viva code snippet explain why questions defend your code"))) {
-    commands.push({ id: "viva", kind: "viva", label: "AI Viva: questions about your code", hint: "Shows the lines" });
+  if (viva && (!query.trim() || matches(query, "ai viva mock interview questions practice voice speak out loud code snippet explain why defend your code"))) {
+    commands.push({ id: "viva", kind: "viva", label: "AI Viva: practice interview on your code", hint: "Out loud or typed" });
   }
   if (threeWay && (!query.trim() || matches(query, "three way match resume job description jd github claims gaps"))) {
     commands.push({ id: "three-way", kind: "three-way", label: "Three-way match: job, resume and GitHub", hint: "Job fit" });

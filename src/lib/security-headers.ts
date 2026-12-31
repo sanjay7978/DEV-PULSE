@@ -48,7 +48,7 @@ export function securityHeaders(options: Options = {}): Array<{ key: string; val
     { key: "X-Frame-Options", value: "DENY" },
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-    // The mock interview uses the microphone; nothing uses the rest.
+    // AI Viva uses the microphone; nothing uses the rest.
     { key: "Permissions-Policy", value: "camera=(), geolocation=(), payment=(), usb=(), microphone=(self)" },
   ];
 }
