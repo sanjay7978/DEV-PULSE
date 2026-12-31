@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { isRoleId, ROLE_IDS, ROLE_PRESETS, type RoleId, scoreForRole } from "@/engine/roles";
 import type { AnalysisResult } from "@/types";
+import { runReportAction } from "@/components/shell/run-feature";
 import { Segmented } from "@/components/ui/segmented";
 import { partialNote } from "@/lib/partial-score";
 import { ScoreGauge } from "./score-gauge";
@@ -14,7 +15,24 @@ interface ScorePanelProps {
   syncUrl?: boolean;
 }
 
-/** Score gauge with a role selector that re-weights the score in the browser. */
+/** What the score is made of, one line per part. */
+function Parts({ parts }: { parts: Array<{ id: string; label: string; score: number; max: number }> }) {
+  return (
+    <dl className="space-y-1 border-t border-border pt-3">
+      {parts.map((part) => (
+        <div key={part.id} className="flex justify-between gap-3">
+          <dt className="text-muted-foreground">{part.label}</dt>
+          <dd className="font-mono tabular-nums">
+            {part.score}
+            <span className="text-subtle-foreground">/{part.max}</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Score gauge with a role selector that re-weights the score in the browser. Phones also get the breakdown here, since the full one is far below. */
 export function ScorePanel({ result, initialRole = "general", syncUrl = true }: ScorePanelProps) {
   const [role, setRole] = useState<RoleId>(initialRole);
   const roleScore = scoreForRole({ categories: result.scoring.categories, skillCoverage: result.skillCoverage }, role);
@@ -35,11 +53,25 @@ export function ScorePanel({ result, initialRole = "general", syncUrl = true }: 
 
   return (
     <div className="flex w-full flex-col items-center gap-3">
-      <div className="w-full max-w-xs" data-print-hide>
+      <ScoreGauge score={roleScore.score} />
+      <div className="w-full max-w-xs lg:order-first" data-print-hide>
         <Segmented label="Score for role" value={role} options={ROLE_IDS.map((id) => [id, ROLE_PRESETS[id].label] as const)} onChange={select} />
       </div>
-
-      <ScoreGauge score={roleScore.score} />
+      {role === "general" && (
+        <div className="w-full max-w-xs text-xs lg:hidden" data-testid="score-parts" data-print-hide>
+          <Parts parts={result.scoring.categories} />
+          <a
+            href="#score-breakdown"
+            onClick={(event) => {
+              event.preventDefault();
+              runReportAction({ type: "scroll", target: "score-breakdown", tab: "overview" });
+            }}
+            className="mt-2 inline-flex min-h-6 items-center text-accent underline underline-offset-2"
+          >
+            See the evidence behind each part
+          </a>
+        </div>
+      )}
       {result.partial && (
         <div className="max-w-xs rounded-lg bg-warning-soft px-4 py-3 text-xs" data-testid="partial-score">
           <p className="font-medium text-warning">Partial score</p>
@@ -68,17 +100,9 @@ export function ScorePanel({ result, initialRole = "general", syncUrl = true }: 
           <p className="text-center text-muted-foreground">
             {preset.description} General score: <span className="font-mono text-foreground">{result.score}</span>.
           </p>
-          <dl className="mt-3 space-y-1 border-t border-border pt-3">
-            {roleScore.components.map((component) => (
-              <div key={component.id} className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">{component.label}</dt>
-                <dd className="font-mono tabular-nums">
-                  {component.score}
-                  <span className="text-subtle-foreground">/{component.max}</span>
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <div className="mt-3">
+            <Parts parts={roleScore.components} />
+          </div>
         </div>
       )}
     </div>

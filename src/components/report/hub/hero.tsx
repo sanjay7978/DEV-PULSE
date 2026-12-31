@@ -17,8 +17,8 @@ import Link from "next/link";
 import { ActivityBanner } from "./activity-banner";
 
 /**
- * The report's top card: who, the summary, three headline numbers, a short
- * action row (Share ▾, PDF, Challenge, Check a resume) and the score, which is
+ * The report's top card: who, the score (first on phones, beside the rest on
+ * wide screens), the summary, three headline numbers, a short action row (Share ▾, PDF, Challenge, Check a resume) and the score, which is
  * the one animated moment. The playful extras live in `Experiences` below.
  */
 export function Hero({
@@ -44,10 +44,10 @@ export function Hero({
 
   return (
     <Card className="overflow-hidden">
-      <div className="grid lg:grid-cols-[1fr_22rem]">
+      <div className="grid lg:grid-cols-[1fr_22rem] lg:grid-rows-[auto_1fr]">
         <div className="min-w-0">
           <ActivityBanner days={result.activity?.days ?? null} />
-          <div className="px-6 pb-6 sm:px-8 sm:pb-8">
+          <div className="px-6 pb-5 sm:px-8">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-6">
               {/* A GitHub-style round avatar with a contribution-green ring. */}
               <span className="relative -mt-12 block w-fit shrink-0 rounded-full bg-primary p-[2px] sm:-mt-14">
@@ -75,9 +75,18 @@ export function Hero({
                 </a>
               </div>
             </div>
-            {profile.bio && <p className="mt-4 max-w-2xl text-sm text-muted-foreground">{profile.bio}</p>}
+          </div>
+        </div>
 
-            <p className="mt-5 max-w-3xl text-base leading-7 sm:text-[17px]">{result.summary}</p>
+        <div className="relative flex flex-col items-center justify-center gap-3 overflow-hidden border-t border-border bg-muted/30 p-6 sm:p-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-l lg:border-t-0">
+          <ScorePanel result={result} initialRole={initialRole} syncUrl={shareable} />
+        </div>
+
+        <div className="min-w-0 border-t border-border lg:col-start-1 lg:border-t-0">
+          <div className="px-6 pb-6 pt-5 sm:px-8 sm:pb-8 lg:pt-0">
+            {profile.bio && <p className="mb-5 max-w-2xl text-sm text-muted-foreground">{profile.bio}</p>}
+
+            <p className="max-w-3xl text-base leading-7 sm:text-[17px]">{result.summary}</p>
 
             <dl className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3" data-testid="headline-facts">
               {headlineFacts(result).map((fact) => (
@@ -130,10 +139,6 @@ export function Hero({
               {shareable && tools && <RecruiterLinks username={profile.username} />}
             </div>
           </div>
-        </div>
-
-        <div className="relative flex flex-col items-center justify-center gap-3 overflow-hidden border-t border-border bg-muted/30 p-6 sm:p-8 lg:border-l lg:border-t-0">
-          <ScorePanel result={result} initialRole={initialRole} syncUrl={shareable} />
         </div>
       </div>
     </Card>

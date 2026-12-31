@@ -97,8 +97,8 @@ export function OverviewTab({ result, Section, Sub, history, recheck }: HubSecti
           </Card>
         </Reveal>
 
-        <Reveal delay={80}>
-          <Card className="h-full p-6" data-print-flow>
+        <Reveal delay={80} className="max-lg:order-first">
+          <Card id="score-breakdown" data-testid="score-breakdown" className="h-full scroll-mt-24 p-6" data-print-flow>
             <SectionLabel as={Section} index="02">
               How the score was built
             </SectionLabel>
@@ -119,7 +119,7 @@ export function OverviewTab({ result, Section, Sub, history, recheck }: HubSecti
               <NextSteps actions={improvementPlan(result)} owner={owner} headingLevel={Sub} />
               {recheck && (
                 <p className="mt-5 text-xs text-subtle-foreground" data-testid="fix-plan-fallback">
-                  These gains are estimates. Re-analyze the profile to get &ldquo;Fix my profile&rdquo;: exact gains and a GitHub link for each change.
+                  These gains are estimates. Re-analyze the profile to get &ldquo;Fix my profile&rdquo;: measured gains and a GitHub link for each change.
                 </p>
               )}
             </>

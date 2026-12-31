@@ -59,7 +59,7 @@ test.describe("signed out", () => {
 
   test("score evidence rows and strengths have proof buttons; the landing demo doesn't", async ({ page }) => {
     await page.goto(`/report/${CACHED_USER}`);
-    await page.getByText("Engineering practices").first().click();
+    await page.getByTestId("score-breakdown").getByText("Engineering practices").click();
     await expect(page.getByRole("button", { name: /Show the code that proves Automated tests in/ }).first()).toBeAttached();
     await expect(page.getByRole("button", { name: /^Show the code in / }).first()).toBeAttached();
 
