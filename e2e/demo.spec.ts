@@ -84,11 +84,12 @@ test("demo", async ({ page }) => {
   await page.waitForURL(`**/report/${CACHED_USER}`);
   await page.getByTestId("report-tabs").waitFor();
 
-  // 3. The score gauge counts up; then the code constellation.
+  // 3. The score gauge counts up; then the evidence and the code constellation.
   await pause(page, 3_000);
   await glideScroll(page, 620, 1_600);
   await pause(page, 1_500);
   const sky = page.getByTestId("constellation");
+  await glideScroll(page, (await sky.boundingBox())!.y - 80, 1_800);
   const star = sky.getByTestId("constellation-star-button").first();
   await star.focus();
   await pause(page, 2_000);

@@ -69,10 +69,18 @@ export function Hub({
   // Phones get a taller sky, so stars are big enough to tap.
   const compactConstellation = buildConstellation(result, { width: 520, height: 600 });
 
+  // Shown on the Overview after the evidence, so what the code proves comes first.
+  const sky =
+    constellation.stars.length > 0 ? (
+      <Reveal>
+        <CodeConstellation constellation={constellation} compact={compactConstellation} Heading={Section} owner={profile.name ?? profile.username} />
+      </Reveal>
+    ) : null;
+
   const storyUrl = shareable ? `/report/${username.toLowerCase()}/story` : "/story/sample";
 
   const panels: TabPanel[] = [
-    { id: "overview", content: <OverviewTab key="overview" result={result} Section={Section} Sub={Sub} history={history} recheck={interviewQuestions && shareable} /> },
+    { id: "overview", content: <OverviewTab key="overview" result={result} Section={Section} Sub={Sub} history={history} recheck={interviewQuestions && shareable} sky={sky} /> },
     { id: "skills", lazy: true, content: <SkillsTab key="skills" result={result} Section={Section} Sub={Sub} /> },
     { id: "projects", lazy: true, content: <ProjectsTab key="projects" result={result} Section={Section} /> },
     { id: "code", lazy: true, content: <CodeTab key="code" result={result} proofs={proofs} Section={Section} /> },
@@ -88,12 +96,6 @@ export function Hub({
     <ProofProvider report={proofs ? { projects: result.projects, scoring: result.scoring, profile: result.profile } : null}>
     <article aria-labelledby="report-name" className="space-y-6" data-story-url={storyUrl} data-sample-report={sample ? "" : undefined}>
       <Hero result={result} Name={headingLevel} shareable={shareable} initialRole={initialRole} tools={interviewQuestions} />
-
-      {constellation.stars.length > 0 && (
-        <Reveal>
-          <CodeConstellation constellation={constellation} compact={compactConstellation} Heading={Section} owner={profile.name ?? profile.username} />
-        </Reveal>
-      )}
 
       {repoStats.original === 0 && (
         <div role="status" className="flex items-start gap-3 rounded-lg border border-border bg-muted p-4 text-sm">
