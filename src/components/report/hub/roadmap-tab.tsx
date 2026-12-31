@@ -50,7 +50,7 @@ export function RoadmapTab({ username, Section, available, viewerSignedIn }: { u
             <Route aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-subtle-foreground" />
             <p>
               No roadmap for @{username} yet. Paste a job description in{" "}
-              <a href="#job-fit" className="text-accent hover:underline">
+              <a href="#job-fit" className="text-accent underline underline-offset-4">
                 Job fit
               </a>
               , then choose Make a roadmap.

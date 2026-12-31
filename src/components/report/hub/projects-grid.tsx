@@ -74,7 +74,7 @@ export function ProjectsGrid({ projects, languages }: { projects: Project[]; lan
                 filter === item.id ? "border-primary bg-primary-soft text-primary" : "border-border text-muted-foreground hover:border-border-strong hover:text-foreground",
               )}
             >
-              {item.label} <span className="font-mono tabular-nums opacity-70">{count}</span>
+              {item.label} <span className="font-mono tabular-nums">{count}</span>
             </button>
           );
         })}

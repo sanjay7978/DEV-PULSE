@@ -161,7 +161,7 @@ export default async function TrustPage() {
           <p className="max-w-2xl text-muted-foreground">
             Try a question from a sample excerpt. In a live viva, the report links each excerpt to its repository and shows what is known about authorship.
           </p>
-          <pre className="overflow-x-auto rounded-lg border border-border bg-muted p-4 text-sm"><code>{`function warningCount(events: { severity: string }[]) {
+          <pre tabIndex={0} role="region" aria-label="Sample code excerpt" className="overflow-x-auto rounded-lg border border-border bg-muted p-4 text-sm"><code>{`function warningCount(events: { severity: string }[]) {
   return events.filter((event) => event.severity === "warning").length;
 }`}</code></pre>
           <p className="font-medium">What does this return for two warnings and one error? What does it return for an empty array?</p>

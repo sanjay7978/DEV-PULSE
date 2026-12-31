@@ -175,7 +175,7 @@ test.describe("developer hub", () => {
     await expect(palette).toBeHidden();
     await expect(page.getByRole("tab", { name: "Projects" })).toHaveAttribute("aria-selected", "true");
 
-    await page.getByRole("button", { name: "Open command palette" }).click();
+    await page.getByRole("button", { name: /Open command palette/ }).click();
     await palette.getByLabel("Search commands").fill("shortlist");
     await expect(palette.getByRole("option").first()).toContainText("Shortlist");
     await palette.getByLabel("Search commands").press("Enter");

@@ -216,12 +216,12 @@ export function CommandPaletteButton({ wide = false, compact = false }: { wide?:
         "group inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-background/40 text-sm text-muted-foreground transition-all hover:border-border-strong hover:bg-muted hover:text-foreground",
         wide ? "w-full px-3" : compact ? "size-10 justify-center" : "px-2.5 sm:px-3",
       )}
-      aria-label="Open command palette"
       title="Search (⌘K)"
     >
       <Search aria-hidden="true" className="size-4 shrink-0" />
       {!compact && <span className={cn(wide ? "flex-1 text-left" : "hidden sm:inline")}>{wide ? "Search or jump to…" : "Search"}</span>}
       {!compact && <kbd className="hidden rounded border border-border bg-card px-1.5 font-mono text-[10px] sm:inline">⌘K</kbd>}
+      <span className="sr-only">Open command palette</span>
     </button>
   );
 }

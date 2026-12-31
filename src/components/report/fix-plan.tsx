@@ -34,7 +34,7 @@ function CopyFile({ step }: { step: FixStepDto }) {
           window.setTimeout(() => setCopied(false), 1500);
         });
       }}
-      aria-label={`Copy ${path}`}
+      aria-label={`${copied ? "Copied" : step.file.mode === "create" ? "Copy file" : "Copy sections"}: ${path}`}
     >
       {copied ? <Check aria-hidden="true" className="size-3.5 text-primary" /> : <Copy aria-hidden="true" className="size-3.5" />}
       {copied ? "Copied" : step.file.mode === "create" ? "Copy file" : "Copy sections"}

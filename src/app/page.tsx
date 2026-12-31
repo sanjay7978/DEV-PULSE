@@ -136,7 +136,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
               ) : (
                 <span className="text-muted-foreground">
                   1 free analysis a day, no sign-in.{" "}
-                  <a href="/api/auth/login" className="text-foreground hover:text-primary">
+                  <a href="/api/auth/login" className="text-foreground underline underline-offset-4 hover:text-primary">
                     Sign in for more
                   </a>
                 </span>
@@ -155,10 +155,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
           {/* The proof card: a real sample developer, their score, and the code behind it. */}
           <a
             href="#sample"
-            aria-label={`Sample report: ${demo.profile.name ?? demo.profile.username}, ${demo.score} out of 100`}
             className="rise-in block rounded-xl border border-border bg-card shadow-float transition-colors [animation-delay:120ms] hover:border-border-strong"
           >
-            <div className="flex items-center gap-2.5 border-b border-border px-4 py-2.5">
+            <span className="sr-only">{`Sample report: ${demo.profile.name ?? demo.profile.username}, ${demo.score} out of 100`}</span>
+            <div aria-hidden="true" className="flex items-center gap-2.5 border-b border-border px-4 py-2.5">
               <Image src={demo.profile.avatarUrl} alt="" width={22} height={22} className="size-[22px] rounded-full border border-border" />
               <p className="min-w-0 truncate font-mono text-sm">
                 <span className="text-muted-foreground">{demo.profile.username}</span> <span className="text-subtle-foreground">/</span>{" "}
@@ -199,7 +199,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       {/* Every feature, grouped by what you want to do. */}
       <section id="features" aria-labelledby="features-heading" className="scroll-mt-20 border-b border-border">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <SectionIntro id="features-heading" title="One profile, every way to read it." body="Every tool works on the same evidence. Try them on the sample report below; the public ones need no sign-in." />
+          <SectionIntro id="features-heading" title="One profile, every way to read it." body="Every tool works on the same evidence. Try them on the sample report below: Job fit, Resume check and everything without a lock need no sign-in." />
           <div className="mt-10">
             <FeatureShowcase
               signedIn={signedIn}
@@ -247,12 +247,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
               </div>
               <dl className="divide-y divide-border">
                 {GUARANTEES.map(([title, body]) => (
-                  <div key={title} className="flex gap-3 px-4 py-3.5">
-                    <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-                    <div>
-                      <dt className="text-sm font-medium">{title}</dt>
-                      <dd className="mt-0.5 text-sm text-muted-foreground">{body}</dd>
-                    </div>
+                  <div key={title} className="relative py-3.5 pl-11 pr-4">
+                    <dt className="text-sm font-medium">
+                      <CircleCheck aria-hidden="true" className="absolute left-4 top-4 size-4 text-primary" />
+                      {title}
+                    </dt>
+                    <dd className="mt-0.5 text-sm text-muted-foreground">{body}</dd>
                   </div>
                 ))}
               </dl>

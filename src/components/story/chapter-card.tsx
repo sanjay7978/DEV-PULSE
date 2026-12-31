@@ -38,7 +38,8 @@ export function ChapterCard({ chapter, side, reportPath, repoUrl }: { chapter: C
         <p className="flex items-center gap-2 text-sm font-semibold">
           <time dateTime={chapter.date}>{formatDay(chapter.date, true)}</time>
           <span aria-hidden="true">·</span>
-          <span style={{ color: style.color }}>{style.label}</span>
+          {/* The star colour alone is too light to read on white, so it is mixed with the text colour. */}
+          <span style={{ color: `color-mix(in oklab, ${style.color} 45%, var(--foreground))` }}>{style.label}</span>
         </p>
         <h3 className="mt-1.5 text-lg font-semibold tracking-tight">{chapter.title}</h3>
         <p className="mt-1 text-sm text-muted-foreground">{chapter.body}</p>

@@ -94,7 +94,7 @@ export function HoloCard({
       role={flippable ? "button" : undefined}
       tabIndex={flippable ? 0 : undefined}
       aria-pressed={flippable ? flipped : undefined}
-      aria-label={flippable ? `${card.name}'s developer card. Press to flip it over.` : undefined}
+      aria-label={flippable ? `${card.name}'s developer card: ${card.score} out of 100, ${card.rarity.label}. Press to flip it over.` : undefined}
       onKeyDown={
         flippable
           ? (event) => {
