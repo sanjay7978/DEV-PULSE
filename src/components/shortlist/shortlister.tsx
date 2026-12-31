@@ -55,7 +55,7 @@ async function fetchRequirements(jobDescription: string): Promise<JobRequirement
 
 function RoleSelector({ role, onChange }: { role: RoleId; onChange: (role: RoleId) => void }) {
   return (
-    <div role="radiogroup" aria-label="Rank for role" className="flex rounded-md border border-border bg-card p-0.5 text-xs">
+    <div role="radiogroup" aria-label="Profile score for role" className="flex rounded-md border border-border bg-card p-0.5 text-xs">
       {ROLE_IDS.map((id) => (
         <button
           key={id}
@@ -99,7 +99,7 @@ function CandidateRow({ row, role, hasJob }: { row: RankedCandidate; role: RoleI
   const { profile } = row.report;
   return (
     <tr data-status="done" className="border-b border-border align-top last:border-b-0">
-      <td className="px-4 py-4 font-display text-3xl leading-none text-primary">{row.rank}</td>
+      <td className="px-4 py-4 font-display text-3xl leading-none text-primary">{row.rank ?? <span className="font-mono text-sm text-subtle-foreground">—</span>}</td>
       <td className="px-4 py-4">
         <div className="flex items-center gap-3">
           <Image src={profile.avatarUrl} alt="" width={40} height={40} className="size-10 shrink-0 rounded-md border border-border bg-muted object-cover" />
@@ -111,11 +111,6 @@ function CandidateRow({ row, role, hasJob }: { row: RankedCandidate; role: RoleI
           </div>
         </div>
       </td>
-      <td className="px-4 py-4">
-        <span className="font-mono text-xl tabular-nums">{role === "general" ? row.score : row.roleScore}</span>
-        {role !== "general" && <span className="block text-xs text-subtle-foreground">General {row.score}</span>}
-        {row.report?.partial && <span className="block text-xs text-warning">{partialCaption(row.report.partial)}</span>}
-      </td>
       {hasJob && (
         <td className="px-4 py-4">
           {row.fit && row.fit.fitScore !== null ? (
@@ -126,6 +121,7 @@ function CandidateRow({ row, role, hasJob }: { row: RankedCandidate; role: RoleI
               <span className="block text-xs text-muted-foreground">
                 {row.fit.demonstrated}/{row.fit.assessable} required
               </span>
+              {row.report.partial && <span className="block text-xs text-warning">GitHub didn&apos;t return everything, so evidence may be missing</span>}
               {row.fit.gaps.length > 0 && (
                 <span className="mt-1.5 flex flex-wrap gap-1">
                   {row.fit.gaps.slice(0, 3).map((gap) => (
@@ -141,6 +137,11 @@ function CandidateRow({ row, role, hasJob }: { row: RankedCandidate; role: RoleI
           )}
         </td>
       )}
+      <td className="px-4 py-4">
+        <span className="font-mono text-sm tabular-nums text-muted-foreground">{role === "general" ? row.score : row.roleScore}</span>
+        {role !== "general" && <span className="block text-xs text-subtle-foreground">General {row.score}</span>}
+        {row.report?.partial && <span className="block text-xs text-warning">{partialCaption(row.report.partial)}</span>}
+      </td>
       <td className="px-4 py-4">
         <span className="flex flex-wrap gap-1">
           {(row.technologies ?? []).map((name) => (
@@ -159,10 +160,10 @@ function CandidateRow({ row, role, hasJob }: { row: RankedCandidate; role: RoleI
   );
 }
 
-/** Rank up to ten developers, optionally against a job description, and export the result. */
+/** Rank up to ten developers by the evidence for one job, or list them unranked without one, and export the result. */
 export function Shortlister({ initialUsernames = "", initialRole = "general" }: { initialUsernames?: string; initialRole?: RoleId }) {
   const [text, setText] = useState(initialUsernames);
-  const [jobOpen, setJobOpen] = useState(false);
+  const [jobOpen, setJobOpen] = useState(true);
   const [jobText, setJobText] = useState("");
   const [role, setRole] = useState<RoleId>(initialRole);
   const [candidates, setCandidates] = useState<CandidateState[]>([]);
@@ -173,6 +174,7 @@ export function Shortlister({ initialUsernames = "", initialRole = "general" }: 
   const parsed = useMemo(() => parseUsernames(text), [text]);
   const jobLength = jobText.trim().length;
   const jobValid = jobLength >= JOB_DESCRIPTION_MIN && jobLength <= JOB_DESCRIPTION_MAX;
+  const willRank = jobOpen && jobValid;
   const running = candidates.some((candidate) => candidate.status === "queued" || candidate.status === "running") || job.status === "loading";
   const requirements: JobRequirement[] | null = job.status === "done" ? job.result.requirements : null;
   const ranked = useMemo(() => rankShortlist(candidates, { role, requirements }), [candidates, role, requirements]);
@@ -244,7 +246,7 @@ export function Shortlister({ initialUsernames = "", initialRole = "general" }: 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (parsed.usernames.length === 0 || running) return;
-    void run(parsed.usernames, jobOpen && jobValid ? jobText : null);
+    void run(parsed.usernames, willRank ? jobText : null);
   }
 
   function downloadCsv() {
@@ -288,7 +290,7 @@ export function Shortlister({ initialUsernames = "", initialRole = "general" }: 
             className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-medium"
           >
             <span>
-              Rank against a job description <span className="font-normal text-muted-foreground">(optional)</span>
+              Job description <span className="font-normal text-muted-foreground">(needed to rank)</span>
             </span>
             <ChevronDown aria-hidden="true" className={cn("size-4 transition-transform", jobOpen && "rotate-180")} />
           </button>
@@ -317,7 +319,9 @@ export function Shortlister({ initialUsernames = "", initialRole = "general" }: 
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" size="lg" disabled={running || parsed.usernames.length === 0}>
             {running ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <ListOrdered aria-hidden="true" className="size-4" />}
-            {running ? "Ranking…" : parsed.usernames.length === 0 ? "Rank profiles" : `Rank ${parsed.usernames.length} ${parsed.usernames.length === 1 ? "profile" : "profiles"}`}
+            {running
+              ? willRank ? "Ranking…" : "Analyzing…"
+              : `${willRank ? "Rank" : "Analyze"} ${parsed.usernames.length === 0 ? "" : `${parsed.usernames.length} `}${parsed.usernames.length === 1 ? "profile" : "profiles"}`}
           </Button>
           <p className="text-xs text-muted-foreground">Profiles analyzed in the last 24 hours are instant. New ones count toward your hourly analysis limit.</p>
         </div>
@@ -327,7 +331,7 @@ export function Shortlister({ initialUsernames = "", initialRole = "general" }: 
         <section aria-labelledby="shortlist-results" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="shortlist-results" className="text-sm font-semibold">
-              Ranking · {finished} of {candidates.length} analyzed{hasJob ? " · by job fit" : role === "general" ? "" : ` · ${ROLE_PRESETS[role].label}`}
+              {hasJob ? "Ranking" : "Candidates"} · {finished} of {candidates.length} analyzed{hasJob ? " · by job fit" : " · not ranked"}
             </h2>
             <div className="flex flex-wrap items-center gap-2">
               <RoleSelector role={role} onChange={updateRole} />
@@ -346,7 +350,7 @@ export function Shortlister({ initialUsernames = "", initialRole = "general" }: 
           )}
           {job.status === "error" && (
             <p role="alert" className="text-sm text-danger">
-              {job.message} Ranking by score instead.
+              {job.message} The candidates are listed without a ranking.
             </p>
           )}
           {notice && (
@@ -361,8 +365,8 @@ export function Shortlister({ initialUsernames = "", initialRole = "general" }: 
                 <tr className="text-sm font-semibold">
                   <th scope="col" className="px-4 py-3 font-normal">#</th>
                   <th scope="col" className="px-4 py-3 font-normal">Developer</th>
-                  <th scope="col" className="px-4 py-3 font-normal">{role === "general" ? "Score" : `${ROLE_PRESETS[role].label} score`}</th>
                   {hasJob && <th scope="col" className="px-4 py-3 font-normal">Job fit</th>}
+                  <th scope="col" className="px-4 py-3 font-normal">{role === "general" ? "Profile score" : `${ROLE_PRESETS[role].label} score`}</th>
                   <th scope="col" className="px-4 py-3 font-normal">Top technologies</th>
                   <th scope="col" className="px-4 py-3 font-normal"><span className="sr-only">Report</span></th>
                 </tr>
@@ -375,8 +379,10 @@ export function Shortlister({ initialUsernames = "", initialRole = "general" }: 
             </table>
           </div>
           <p className="text-xs text-subtle-foreground">
-            Ranked by {hasJob ? "job fit, then required skills demonstrated, then score" : role === "general" ? "score" : `${ROLE_PRESETS[role].label}-weighted score`}. Scores and matching are
-            deterministic and use code evidence only.
+            {hasJob
+              ? "Ranked by job fit, then by required skills shown in code; equal evidence shares a rank. A gap means the skill isn't visible in public code, not that the person lacks it."
+              : "Listed in the order you entered them. Add a job description to rank them by the evidence for that job."}{" "}
+            The profile score is never used to rank: it is general and hasn&apos;t been validated against human judgement. Don&apos;t reject anyone on this table alone.
             {job.status === "done" && ` Requirements extracted by ${SOURCE_LABELS[job.result.source]}${job.result.droppedRequirements > 0 ? ` (${job.result.droppedRequirements} not found in the text and removed)` : ""}.`}
           </p>
         </section>

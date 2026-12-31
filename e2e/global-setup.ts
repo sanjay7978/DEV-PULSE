@@ -90,6 +90,7 @@ export default async function globalSetup() {
     const fixPlan = {
       before: demoReport.score,
       after: demoReport.score + 5,
+      points: 2.8,
       steps: [
         {
           repo: "kernel-log-root-cause-analyzer",
@@ -98,7 +99,7 @@ export default async function globalSetup() {
           kind: "ci",
           ecosystem: "python",
           effortMinutes: 10,
-          gain: 4,
+          gain: 1.5,
           scoreAfter: demoReport.score + 4,
           signals: [{ id: "ci", label: "Continuous integration", delta: 1.5 }],
           file: { path: ".github/workflows/ci.yml", content: workflow, mode: "create" },
@@ -110,7 +111,7 @@ export default async function globalSetup() {
           kind: "license",
           ecosystem: "node",
           effortMinutes: 2,
-          gain: 1,
+          gain: 1.3,
           scoreAfter: demoReport.score + 5,
           signals: [{ id: "license", label: "Open-source license", delta: 1.3 }],
           file: null,

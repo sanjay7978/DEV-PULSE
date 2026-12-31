@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ciProof } from "../evidence";
 import { extractRepoFacts } from "../facts";
-import { applyFix, ecosystemOf, FIX_KINDS, fixCandidates, fixPlan, MAX_FIX_STEPS } from "../fix-plan";
+import { applyFix, ecosystemOf, FIX_KINDS, fixCandidates, fixPlan, MAX_FIX_STEPS, MIN_FIX_GAIN, unroundedScore } from "../fix-plan";
 import { analyzeProfile } from "../index";
 import type { ProfileInput } from "../types";
 import { NOW, packageJson, profile, repo, strongRepo, weeklyContributions } from "./fixtures";
@@ -47,14 +47,25 @@ describe("fixPlan", () => {
     expect(plan.steps.length).toBeLessThanOrEqual(MAX_FIX_STEPS);
     expect(plan.before).toBe(analyzeProfile(input, NOW).score);
 
-    let score = plan.before;
-    for (const step of plan.steps) {
-      expect(step.gain).toBeGreaterThanOrEqual(1);
-      expect(step.scoreAfter).toBe(score + step.gain);
-      score = step.scoreAfter;
-    }
-    expect(plan.after).toBe(score);
+    for (const step of plan.steps) expect(step.gain).toBeGreaterThanOrEqual(MIN_FIX_GAIN);
+    expect(plan.steps.reduce((sum, step) => sum + step.gain, 0)).toBeCloseTo(plan.points, 5);
+    expect(plan.after).toBe(plan.steps.at(-1)!.scoreAfter);
     expect(replay(input, plan)).toBe(plan.after);
+  });
+
+  it("reports what the signals earned, not what category rounding made of it", () => {
+    for (const step of fixPlan(input, NOW).steps) {
+      expect(step.gain).toBeCloseTo(step.signals.reduce((sum, signal) => sum + signal.delta, 0), 5);
+    }
+    const result = analyzeProfile(input, NOW);
+    expect(Math.abs(unroundedScore(result) - result.score)).toBeLessThanOrEqual(result.categories.length / 2);
+  });
+
+  it("leaves repos with no push in the last year alone", () => {
+    const old = bareRepo("finished-2021", { pushedAt: "2021-05-01T00:00:00Z" });
+    expect(fixPlan(profile([old]), NOW).steps).toEqual([]);
+    const targets = new Set(fixPlan(profile([old, bareRepo("current")]), NOW).steps.map((step) => step.repo));
+    expect([...targets]).toEqual(["current"]);
   });
 
   it("is deterministic", () => {
@@ -94,7 +105,7 @@ describe("fixPlan", () => {
     const shop = bareRepo("my-shop", { files: { readme: boilerplate, packageJson: packageJson(["react"]) } });
     const input = profile([shop]);
     expect(analyzeProfile(input, NOW).repos[0].weight).toBe(0.3);
-    expect(fixCandidates(input, analyzeProfile(input, NOW))).toEqual(["my-shop"]);
+    expect(fixCandidates(input, analyzeProfile(input, NOW), NOW)).toEqual(["my-shop"]);
 
     const patch = applyFix("readme", shop);
     expect(patch?.file?.mode).toBe("replace");
@@ -106,7 +117,7 @@ describe("fixPlan", () => {
     const plan = fixPlan(profile([strongRepo("inventory")]), NOW);
     expect(plan.after).toBeGreaterThanOrEqual(plan.before);
     const empty = fixPlan(profile([]), NOW);
-    expect(empty).toEqual({ before: empty.before, after: empty.before, steps: [] });
+    expect(empty).toEqual({ before: empty.before, after: empty.before, points: 0, steps: [] });
   });
 
   it("can't be fooled by a README that only talks about tests and Docker", () => {

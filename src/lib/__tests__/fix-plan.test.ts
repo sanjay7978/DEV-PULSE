@@ -3,7 +3,7 @@ import { NOW, profile, repo } from "@/engine/__tests__/fixtures";
 import { FIX_KINDS } from "@/engine/fix-kinds";
 import { fixPlan } from "@/engine/fix-plan";
 import { fixPlanSchema } from "@/lib/schemas";
-import { fixDetail, fixLink, fixPlanSummary, fixTitle, type FixStepDto } from "../fix-plan";
+import { fixDetail, fixLink, fixPlanNote, fixPlanSummary, fixTitle, type FixStepDto } from "../fix-plan";
 
 function step(overrides: Partial<FixStepDto> = {}): FixStepDto {
   return {
@@ -52,7 +52,17 @@ describe("words", () => {
   });
 
   it("summarises the plan", () => {
-    expect(fixPlanSummary({ before: 40, after: 47, steps: [step(), step()] })).toBe("40 → 47 with these 2 changes");
+    const plan = { before: 52, after: 55, points: 1.4, steps: [step({ gain: 1.4 })] };
+    expect(fixPlanSummary(plan)).toBe("+1.4 points with this change");
+    expect(fixPlanNote(plan)).toContain("goes from 52 to 55");
+    expect(fixPlanNote({ ...plan, after: 52 })).toContain("stays at 52");
+  });
+
+  it("says that an older plan's gains are rounded", () => {
+    const old = { before: 40, after: 47, steps: [step(), step()] };
+    expect(fixPlanSchema.parse(old).points).toBeUndefined();
+    expect(fixPlanSummary(old)).toBe("40 → 47 with these 2 changes");
+    expect(fixPlanNote(old)).toContain("rounded to whole points");
   });
 });
 

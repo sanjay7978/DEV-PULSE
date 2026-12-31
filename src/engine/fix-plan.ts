@@ -30,6 +30,10 @@ export const FIX_EFFORT: Record<FixKind, number> = {
 };
 
 export const MAX_FIX_STEPS = 5;
+/** Smallest measured gain worth a step, in points before category rounding. */
+export const MIN_FIX_GAIN = 0.5;
+/** A repo with no push for this long is left alone: polishing a finished project isn't useful advice. */
+export const DORMANT_DAYS = 365;
 /** Repos considered, best first; each one costs up to one engine run per fix kind per round. */
 export const MAX_FIX_REPOS = 8;
 
@@ -53,8 +57,9 @@ export interface FixStep {
   kind: FixKind;
   ecosystem: Ecosystem;
   effortMinutes: number;
-  /** Exact score change from this step, given the steps before it. */
+  /** Points this step earns before categories are rounded to whole numbers, given the steps before it. */
   gain: number;
+  /** The displayed (rounded) score after this step. */
   scoreAfter: number;
   signals: FixSignalDelta[];
   /** The file to commit; null for repo settings (license picker, About, homepage). */
@@ -62,8 +67,11 @@ export interface FixStep {
 }
 
 export interface FixPlan {
+  /** Displayed scores: every category is rounded, so they can move by more or less than `points`. */
   before: number;
   after: number;
+  /** What all the steps earn together before that rounding. */
+  points: number;
   steps: FixStep[];
 }
 
@@ -367,14 +375,30 @@ function signalDeltas(before: EngineResult, after: EngineResult): FixSignalDelta
     .sort((a, b) => b.delta - a.delta || a.id.localeCompare(b.id));
 }
 
-/** Repos a fix may target: inspected originals that are mostly the user's, or ones held back only by a boilerplate README. */
-export function fixCandidates(profile: ProfileInput, engine: EngineResult): string[] {
+const round1 = (value: number) => Math.round(value * 10) / 10;
+
+/** The score before each category is rounded to a whole number. Signals carry one decimal, so this does too. */
+export function unroundedScore(result: EngineResult): number {
+  return round1(
+    result.categories.reduce((total, category) => {
+      const points = category.signals.reduce((sum, signal) => sum + signal.points, 0);
+      return total + Math.max(0, Math.min(category.max, points));
+    }, 0),
+  );
+}
+
+function isDormant(repo: RepoInput, now: Date): boolean {
+  return now.getTime() - Date.parse(repo.pushedAt ?? repo.createdAt) > DORMANT_DAYS * 24 * 60 * 60 * 1_000;
+}
+
+/** Repos a fix may target: inspected originals still being worked on that are mostly the user's, or held back only by a boilerplate README. */
+export function fixCandidates(profile: ProfileInput, engine: EngineResult, now: Date): string[] {
   const assessments = new Map<string, RepoAssessment>(engine.repos.map((item) => [item.name, item]));
   const rank = new Map(engine.topRepos.map((name, index) => [name, index]));
   return profile.repos
     .filter((repo) => {
       const assessment = assessments.get(repo.name);
-      if (!assessment || repo.files === null || repo.isFork || repo.isArchived || repo.isEmpty) return false;
+      if (!assessment || repo.files === null || repo.isFork || repo.isArchived || repo.isEmpty || isDormant(repo, now)) return false;
       if (repo.name.toLowerCase() === profile.login.toLowerCase()) return false;
       if (assessment.classification === "original") return assessment.weight >= 0.5;
       return assessment.classification === "tutorial" && !looksLikeTutorialName(repo.name) && repo.files.readme !== undefined;
@@ -392,11 +416,12 @@ export function fixCandidates(profile: ProfileInput, engine: EngineResult): stri
 /**
  * Greedy: each round tries every (repo, fix) pair on the current profile,
  * keeps the one with the best real gain per √minute, applies it, and goes
- * again. Changes interact (saturation, per-category rounding), so each gain
- * is measured after the steps before it.
+ * again. Changes interact (saturation), so each gain is measured after the
+ * steps before it, and before category rounding: a 1.4-point change can move
+ * the displayed score by 3, and calling that "+3" would oversell it.
  */
 export function fixPlan(profile: ProfileInput, now: Date, baseline: EngineResult = analyzeProfile(profile, now)): FixPlan {
-  const candidates = fixCandidates(profile, baseline);
+  const candidates = fixCandidates(profile, baseline, now);
   let current = profile;
   let currentResult = baseline;
   const steps: FixStep[] = [];
@@ -415,8 +440,8 @@ export function fixPlan(profile: ProfileInput, now: Date, baseline: EngineResult
         if (!patch) continue;
         const nextProfile = { ...current, repos: current.repos.map((item) => (item.name === name ? patch.repo : item)) };
         const result = analyzeProfile(nextProfile, now);
-        const gain = result.score - currentResult.score;
-        if (gain < 1) continue;
+        const gain = round1(unroundedScore(result) - unroundedScore(currentResult));
+        if (gain < MIN_FIX_GAIN) continue;
         const effort = FIX_EFFORT[kind];
         // Gain per √minute: small changes win ties, but a big gain is worth a little more time.
         const value = gain / Math.sqrt(effort);
@@ -448,5 +473,5 @@ export function fixPlan(profile: ProfileInput, now: Date, baseline: EngineResult
     currentResult = best.result;
   }
 
-  return { before: baseline.score, after: currentResult.score, steps };
+  return { before: baseline.score, after: currentResult.score, points: round1(unroundedScore(currentResult) - unroundedScore(baseline)), steps };
 }

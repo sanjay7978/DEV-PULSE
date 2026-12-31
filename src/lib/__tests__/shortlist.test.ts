@@ -42,15 +42,15 @@ describe("rankShortlist", () => {
   const medium = variant("medium", 0.8);
   const weak = variant("weak", 0.5);
 
-  it("ranks by score without a job, and puts pending and failed rows last", () => {
+  it("ranks nobody without a job: input order, with pending and failed rows last", () => {
     const rows = rankShortlist(
       [done(weak), { username: "missing", status: "error", message: "User not found" }, done(strong), { username: "slow", status: "running", stage: "scoring" }, done(medium)],
       { role: "general", requirements: null },
     );
     expect(rows.map((row) => [row.rank, row.username])).toEqual([
-      [1, "strong"],
-      [2, "medium"],
-      [3, "weak"],
+      [null, "weak"],
+      [null, "strong"],
+      [null, "medium"],
       [null, "slow"],
       [null, "missing"],
     ]);
@@ -66,11 +66,33 @@ describe("rankShortlist", () => {
     expect(rows[1].fit!.gaps).toEqual(expect.arrayContaining(["PostgreSQL", "React"]));
   });
 
-  it("re-ranks by role-weighted score", () => {
-    const noFrontend = { ...variant("backend-heavy", 0.9), skillCoverage: demo.skillCoverage.map((area) => (area.category === "frontend" || area.category === "testing" ? { ...area, value: 0 } : area)) };
-    const allRound = variant("all-round", 0.85);
-    expect(rankShortlist([done(noFrontend), done(allRound)], { role: "general", requirements: null })[0].username).toBe("backend-heavy");
-    expect(rankShortlist([done(noFrontend), done(allRound)], { role: "frontend", requirements: null })[0].username).toBe("all-round");
+  it("never lets the profile score decide: equal evidence shares a rank, in input order", () => {
+    const requirements = extractRequirementsByRules(JD);
+    const lower = variant("lower", 0.5);
+    const higher = variant("higher", 1.0);
+    const missing = variant("missing", 1.0, ["PostgreSQL", "React"]);
+    for (const role of ["general", "frontend"] as const) {
+      const rows = rankShortlist([done(missing), done(lower), done(higher)], { role, requirements });
+      expect(rows.map((row) => [row.rank, row.username])).toEqual([
+        [1, "lower"],
+        [1, "higher"],
+        [3, "missing"],
+      ]);
+    }
+  });
+
+  it("gives no rank when nothing in the job can be checked against code", () => {
+    const rows = rankShortlist([done(weak), done(strong)], { role: "general", requirements: [{ name: "5 years of experience", kind: "other", importance: "required" }] });
+    expect(rows.map((row) => [row.rank, row.username])).toEqual([
+      [null, "weak"],
+      [null, "strong"],
+    ]);
+  });
+
+  it("still shows the role-weighted score", () => {
+    const [row] = rankShortlist([done(strong)], { role: "frontend", requirements: null });
+    expect(row.score).toBe(strong.score);
+    expect(row.roleScore).toBeGreaterThan(0);
   });
 });
 
@@ -92,10 +114,10 @@ describe("CSV", () => {
     const evil = { ...variant("evil", 0.6), profile: { ...variant("evil", 0.6).profile, name: "=cmd|' /C calc'!A0" } };
     const rows = rankShortlist([done(variant("strong", 1)), done(evil), { username: "ghost", status: "error", message: "User not found" }], { role: "backend", requirements: extractRequirementsByRules(JD) });
     const csv = toCsv(rows, { role: "backend", hasJob: true, siteUrl: "https://dev-pulse-alpha-nine.vercel.app/" });
-    expect(csv.startsWith("﻿Rank,Username,Name,Score,Backend score,Job fit,Required skills demonstrated,Required gaps,Top technologies,Report,Status\r\n")).toBe(true);
+    expect(csv.startsWith("﻿Rank,Username,Name,Job fit,Required skills demonstrated,Required gaps,Profile score (not used to rank),Backend score (not used to rank),Top technologies,Report,Status\r\n")).toBe(true);
     const lines = csv.trim().split("\r\n");
     expect(lines).toHaveLength(4);
-    expect(lines[1]).toMatch(/^1,strong,STRONG,\d+,[\d.]+,\d+,\d+\/\d+,/);
+    expect(lines[1]).toMatch(/^1,strong,STRONG,\d+,\d+\/\d+,/);
     expect(lines[1]).toContain("https://dev-pulse-alpha-nine.vercel.app/report/strong,analyzed");
     expect(lines[2]).toContain("'=cmd|' /C calc'!A0");
     expect(lines[3]).toBe(",ghost,,,,,,,,,error: User not found");

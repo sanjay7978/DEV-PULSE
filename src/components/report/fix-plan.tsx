@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { AnalyzeError, requestAnalysis } from "@/lib/analyze-client";
-import { fixDetail, fixKindLabel, fixLink, fixPlanSummary, fixSignalText, fixTitle, type FixStepDto } from "@/lib/fix-plan";
+import { fixDetail, fixKindLabel, fixLink, fixPlanNote, fixPlanSummary, fixSignalText, fixTitle, type FixStepDto } from "@/lib/fix-plan";
 import type { AnalysisStage, FixPlanDto } from "@/lib/schemas";
 
 const STAGE_LABELS: Record<AnalysisStage, string> = {
@@ -97,8 +97,8 @@ export function FixPlan({
   if (plan.steps.length === 0) {
     return (
       <p className="text-sm text-muted-foreground" data-testid="fix-plan-empty">
-        No small change would move the score right now. The next points come from bigger work: new projects, more weeks of activity, or more of the
-        stack in real code.
+        No small change to a repo pushed in the last year would add at least half a point. The next points come from bigger work: new projects, more
+        weeks of activity, or more of the stack in real code.
       </p>
     );
   }
@@ -110,7 +110,7 @@ export function FixPlan({
           <span className="font-semibold text-foreground tabular-nums" data-testid="fix-plan-summary">
             {fixPlanSummary(plan)}
           </span>
-          . Each gain is exact: the scoring engine re-ran with the change applied. Commit them, then re-check.
+          . {fixPlanNote(plan)}
         </p>
         {recheck && (
           <Button type="button" variant="outline" size="sm" onClick={() => void runRecheck()} disabled={stage !== null} data-print-hide>
