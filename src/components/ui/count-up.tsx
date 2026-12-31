@@ -1,30 +1,29 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { prefersReducedMotion, useInView } from "@/lib/use-in-view";
+import { prefersReducedMotion } from "@/lib/use-in-view";
+import { cn } from "@/lib/utils";
 
 const DURATION_MS = 1_100;
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 /**
- * A number that counts up to `value` when it scrolls into view. The server
- * (and print, and reduced motion) render the final value, so nothing depends
- * on the animation running.
+ * A number that rises into place and, when it changes later (a role switch, a
+ * lab toggle), counts from the old value to the new one. It never counts from
+ * zero: a score that reads "7 / 100" for a moment is a wrong score.
  */
 export function CountUp({ value, className, format = (n) => n.toLocaleString("en-US") }: { value: number; className?: string; format?: (n: number) => string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref);
   const [shown, setShown] = useState(value);
-  const started = useRef(false);
+  const previous = useRef(value);
 
   useEffect(() => {
-    if (!inView || prefersReducedMotion()) {
+    const from = previous.current;
+    if (from === value) return;
+    previous.current = value;
+    if (prefersReducedMotion()) {
       setShown(value);
       return;
     }
-    // Animate once on first view; later changes (e.g. a role switch) count from the old value.
-    const from = started.current ? shown : 0;
-    started.current = true;
     const start = performance.now();
     let frame = 0;
     const tick = (now: number) => {
@@ -34,12 +33,7 @@ export function CountUp({ value, className, format = (n) => n.toLocaleString("en
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `shown` is the animation's start, not a trigger.
-  }, [inView, value]);
+  }, [value]);
 
-  return (
-    <span ref={ref} className={className}>
-      {format(shown)}
-    </span>
-  );
+  return <span className={cn("rise-in inline-block", className)}>{format(shown)}</span>;
 }

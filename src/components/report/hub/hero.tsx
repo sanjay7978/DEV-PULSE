@@ -73,23 +73,29 @@ export function Hero({
 
             <p className="max-w-3xl text-base leading-7 sm:text-[17px]">{result.summary}</p>
 
-            <dl className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3" data-testid="headline-facts">
-              {headlineFacts(result).map((fact) => (
-                <div key={fact.id} className="flex items-baseline justify-between gap-3 rounded-lg bg-muted/50 px-4 py-2.5 sm:block sm:py-3">
-                  <dt className="text-xs text-muted-foreground">{fact.label}</dt>
-                  <dd className="font-display text-2xl leading-none tabular-nums sm:mt-1.5 sm:text-4xl">
-                    {fact.id === "language" ? (
-                      fact.text
-                    ) : (
-                      <>
-                        <CountUp value={fact.value} />
-                        {fact.id === "activity" && <span className="ml-1 font-mono text-sm text-subtle-foreground">/ {fact.of}</span>}
-                      </>
-                    )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            {/* Rows while the column is narrow (phones, or beside the score), three tiles once they fit. */}
+            <div className="@container/facts mt-6">
+              <dl className="grid grid-cols-1 gap-2 @lg/facts:grid-cols-3 @lg/facts:gap-3" data-testid="headline-facts">
+                {headlineFacts(result).map((fact) => (
+                  <div key={fact.id} className="flex items-baseline justify-between gap-3 rounded-lg bg-muted/50 px-4 py-2.5 @lg/facts:block @lg/facts:py-3 @lg/facts:[container-type:inline-size]">
+                    <dt className="text-xs text-muted-foreground">{fact.label}</dt>
+                    <dd className="font-display text-2xl leading-none tabular-nums whitespace-nowrap @lg/facts:mt-1.5 @lg/facts:text-4xl">
+                      {fact.id === "language" ? (
+                        // Long names ("TypeScript", "Jupyter Notebook") shrink to fit the tile.
+                        <span className="@lg/facts:text-[length:min(1em,var(--fit))]" style={{ "--fit": `${Math.floor(160 / fact.text.length)}cqw` } as React.CSSProperties}>
+                          {fact.text}
+                        </span>
+                      ) : (
+                        <>
+                          <CountUp value={fact.value} />
+                          {fact.id === "activity" && <span className="ml-1 font-mono text-sm text-subtle-foreground">/ {fact.of}</span>}
+                        </>
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
             <p className="mt-3 font-mono text-xs text-subtle-foreground" data-testid="repo-counts">
               {profile.publicRepos.toLocaleString("en-US")} public repos · {discounted} discounted · {repoStats.forks} {repoStats.forks === 1 ? "fork" : "forks"} · {repoStats.empty} empty
             </p>

@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/toast";
 import { Suspense } from "react";
 import { HYDRATION_GUARD } from "@/lib/hydration-guard";
 import { NavigationProgress } from "@/components/shell/navigation-progress";
+import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
@@ -18,10 +19,9 @@ const instrumentSerif = Instrument_Serif({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://dev-pulse-alpha-nine.vercel.app";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title: { default: "DevPulse AI — Evidence-based GitHub developer reports", template: "%s · DevPulse AI" },
   description:
     "Turn a public GitHub profile into a recruiter-ready report: a deterministic 0–100 score with evidence for every point, code-backed skills, and AI insights that cite real repositories.",

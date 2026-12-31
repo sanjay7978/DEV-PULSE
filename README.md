@@ -63,7 +63,7 @@ flowchart TB
   engine --> R([Report with evidence])
 ```
 
-A typical profile takes **7 GraphQL requests**. An earlier REST version needed about 120 calls plus 300 file downloads.
+A typical profile takes **about 15 small GraphQL requests**. An earlier REST version needed about 120 calls plus 300 file downloads.
 
 Before anything is scored, each repository gets a weight. Original work counts in full. A one-commit upload counts at 30%, a tutorial clone at 25%, and a fork at zero. If other people wrote most of the commits, the weight falls with your share.
 
