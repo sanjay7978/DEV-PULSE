@@ -98,8 +98,10 @@ export const NO_AI = ["The score and every signal", "Technology detection", "Job
 export interface RetentionInput {
   analysisAiHours: number;
   analysisRulesMs: number;
+  analysisPartialMs: number;
   proofMs: number;
   xrayMs: number;
+  vivaMs: number;
   resumeClaimsMs: number;
   resumeLinesMs: number;
   roadmapsPerUser: number;
@@ -109,6 +111,7 @@ export interface RetentionInput {
 const HOUR = 60 * 60 * 1_000;
 export function duration(ms: number): string {
   const hours = ms / HOUR;
+  if (hours < 1) return `${Math.round(hours * 60)} minutes`;
   if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"}`;
   const days = hours / 24;
   return `${days} day${days === 1 ? "" : "s"}`;
@@ -122,13 +125,20 @@ export interface RetentionRow {
 
 export function retentionRows(input: RetentionInput): RetentionRow[] {
   return [
-    { what: "Analysis reports", kept: `${duration(input.analysisAiHours * HOUR)} (${duration(input.analysisRulesMs)} without AI)`, detail: "Then re-read from GitHub. Share links keep the last report." },
-    { what: "Code proofs and X-rays", kept: duration(Math.max(input.proofMs, input.xrayMs)), detail: "Snippets and file trees, pinned to a commit." },
+    { what: "Your account", kept: "Until you delete it", detail: "Name, email, picture and account id from Google." },
+    { what: "Sessions", kept: "Until you log out, or 7 days", detail: "Only a SHA-256 hash of the cookie is stored. Expired rows are deleted when you next sign in." },
+    { what: "Analysis history", kept: "Until you remove an entry", detail: "The profiles you looked at, with their name, picture and score. Only you see it." },
+    { what: "Analysis reports", kept: `${duration(input.analysisAiHours * HOUR)} (${duration(input.analysisRulesMs)} without AI, ${duration(input.analysisPartialMs)} if GitHub's answer was incomplete)`, detail: "Then re-read from GitHub at the next analysis. Share links keep showing the last report until its owner removes it." },
+    { what: "Score history", kept: "Until the profile's owner removes it", detail: "One entry per analysis: scores, technologies and which repositories earned points." },
+    { what: "README passages", kept: "Until the next analysis, or removal", detail: "Text and search vectors from public READMEs, created when someone asks the profile a question." },
+    { what: "Interview questions", kept: "Until the next analysis, or removal", detail: "Written from the report. Your answers are never stored." },
+    { what: "Code proofs, X-rays and viva questions", kept: duration(Math.max(input.proofMs, input.xrayMs, input.vivaMs)), detail: "Public snippets and file trees, pinned to a commit." },
     { what: "Resume claims", kept: duration(input.resumeClaimsMs), detail: "The extracted list only, keyed by a hash of the text. The resume itself is never stored." },
     { what: "Suggested resume lines", kept: duration(input.resumeLinesMs), detail: "Keyed by a hash of the projects; no resume text." },
+    { what: "Job requirements", kept: "No time limit", detail: "The extracted list only, keyed by a hash of the text and tied to no one. The job description itself is never stored." },
     { what: "Roadmaps", kept: `Until you delete them (${input.roadmapsPerUser} per account)`, detail: "Requirement names only, never the job description or resume." },
-    { what: "Recruiter links", kept: `${input.recruiterLinkDays} days, or until you revoke them`, detail: "With a resume check, only its result (which skills and projects the code backs). Revoking deletes it." },
-    { what: "Sessions", kept: "Until you log out or they expire", detail: "Only a SHA-256 hash of the cookie is stored." },
+    { what: "Recruiter links", kept: `Stop working after ${input.recruiterLinkDays} days, or when you revoke them`, detail: "With a resume check, only its result (which skills and projects the code backs). Revoking deletes that result; deleting your account deletes the link." },
+    { what: "Removed profiles", kept: "Until the owner allows reports again", detail: "The GitHub username only, to refuse new reports." },
     { what: "IP quota buckets", kept: "1 hour or 1 UTC day", detail: "Usage counters keyed by an HMAC of the normalized IP or IPv6 prefix. Visitor daily quotas also use a random cookie identifier. Expired rows are deleted during normal traffic." },
   ];
 }

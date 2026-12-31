@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderBadge } from "@/lib/badge";
-import { levelIndex, levelRange, SCORE_LEVELS, scoreBand, scoreLevel } from "@/lib/score-level";
+import { levelIndex, levelRange, SCORE_LEVELS, scoreLevel } from "@/lib/score-level";
 
 describe("scoreLevel", () => {
   it("maps every score to exactly one level with the agreed ranges", () => {
@@ -30,13 +30,12 @@ describe("scoreLevel", () => {
     expect(levelIndex(90)).toBe(4);
   });
 
-  it("describes ranges and bands", () => {
+  it("describes ranges", () => {
     expect(SCORE_LEVELS.map(levelRange)).toEqual(["Score under 40", "Score 40–59", "Score 60–74", "Score 75–89", "Score 90+"]);
-    expect(scoreBand(62)).toBe("Intermediate");
   });
 
-  it("is what the badge shows", () => {
-    expect(renderBadge({ username: "octocat", score: 62, components: [], style: "card", theme: "dark" })).toContain(">Intermediate<");
+  it("never appears on the badge", () => {
+    expect(renderBadge({ username: "octocat", score: 62, components: [], style: "card", theme: "dark" })).not.toMatch(/Beginner|Developing|Intermediate|Strong|Exceptional/);
   });
 });
 
@@ -81,6 +80,12 @@ describe("one source of truth for levels", () => {
 
   it("has no level words written as strings elsewhere", () => {
     expect(files.filter((file) => levelWord.test(file.text)).map((file) => file.path)).toEqual([]);
+  });
+
+  it("keeps the level words to calibration, never on a page, image, badge or prompt", () => {
+    const users = files.filter((file) => /\bscoreLevel\b|\bSCORE_LEVELS\b/.test(file.text)).map((file) => file.path);
+    // The dev card uses the ranges for rarity; its own test checks that no word leaks.
+    expect(users.sort()).toEqual(["src/lib/dev-card.ts", "src/lib/score-calibration.ts"]);
   });
 
   it("never shows the AI's experience level guess", () => {

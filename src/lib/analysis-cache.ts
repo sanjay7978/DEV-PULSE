@@ -1,16 +1,20 @@
 import type { Prisma } from "@prisma/client";
 import { SCORING_VERSION } from "@/engine";
 import { getCacheEnv } from "@/lib/env";
+import { isOptedOut } from "@/lib/opt-out";
 import { prisma } from "@/lib/prisma";
 import { type AnalysisResult, analysisResultSchema } from "@/lib/schemas";
 
 /**
  * Postgres cache for finished analyses. Repeat lookups skip GitHub and the
  * LLM entirely. Rule-based results (an LLM failure or the daily cap) are
- * kept only briefly, so a transient outage doesn't pin a worse report.
+ * kept only briefly, so a transient outage doesn't pin a worse report, and so
+ * are partial reads of GitHub, which also never replace a complete report
+ * that is still current.
  */
 
 export const RULES_TTL_MS = 60 * 60 * 1_000;
+export const PARTIAL_TTL_MS = 10 * 60 * 1_000;
 
 export async function getCachedAnalysis(username: string, now = new Date()): Promise<AnalysisResult | null> {
   const row = await prisma.analysis.findUnique({
@@ -27,14 +31,16 @@ export async function getCachedAnalysis(username: string, now = new Date()): Pro
 /**
  * Latest stored report for a username, even if past its cache TTL. Used by
  * public share links, which should keep working after the cache expires
- * (the page shows when the analysis was run).
+ * (the page shows when the analysis was run). Null once the owner had it
+ * removed, even if an analysis was still running at that moment.
  */
 export async function getStoredReport(username: string): Promise<AnalysisResult | null> {
-  const rows = await prisma.analysis.findMany({
+  const [optedOut, rows] = await Promise.all([isOptedOut(username), prisma.analysis.findMany({
     where: { username: username.toLowerCase() },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: { result: true, scoringVersion: true },
-  });
+  })]);
+  if (optedOut) return null;
   const current = rows.find((row) => row.scoringVersion === SCORING_VERSION);
   for (const row of current ? [current, ...rows.filter((row) => row !== current)] : rows) {
     const parsed = analysisResultSchema.safeParse(row.result);
@@ -44,7 +50,11 @@ export async function getStoredReport(username: string): Promise<AnalysisResult 
 }
 
 export async function storeAnalysis(result: AnalysisResult, now = new Date()): Promise<void> {
-  const ttlMs = result.insightsSource === "rules" ? RULES_TTL_MS : getCacheEnv().ANALYSIS_CACHE_TTL_HOURS * 60 * 60 * 1_000;
+  if (result.partial) {
+    const current = await getCachedAnalysis(result.profile.username, now);
+    if (current && !current.partial) return;
+  }
+  const ttlMs = result.partial ? PARTIAL_TTL_MS : result.insightsSource === "rules" ? RULES_TTL_MS : getCacheEnv().ANALYSIS_CACHE_TTL_HOURS * 60 * 60 * 1_000;
   const key = { username: result.profile.username.toLowerCase(), scoringVersion: result.meta.scoringVersion };
   const data = { result: result as unknown as Prisma.InputJsonValue, createdAt: now, expiresAt: new Date(now.getTime() + ttlMs) };
 

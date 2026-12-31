@@ -125,6 +125,36 @@ export interface ActivityCalendar {
   days: number[];
 }
 
+/**
+ * What GitHub didn't return on this read although it was asked for, by repo
+ * name. Empty lists mean the read was complete; limits that always apply
+ * (24 inspected repos, 12 with files read) are not gaps.
+ */
+export interface ReadGaps {
+  /** The repository list stopped early. */
+  repositories: boolean;
+  /** Root listing, README, manifests and commits missing. */
+  details: string[];
+  /** Commit counts missing, so authorship is unknown. */
+  authorship: string[];
+  trees: string[];
+  samples: string[];
+  /** Releases, tags and closed issues missing for every inspected repo. */
+  maintenance: boolean;
+}
+
+export const UNREAD_PARTS = ["repositories", "details", "files", "authorship", "maintenance", "calendar"] as const;
+export type UnreadPart = (typeof UNREAD_PARTS)[number];
+
+/** The scores a complete read could have given, when this one was incomplete. */
+export interface PartialRead {
+  low: number;
+  high: number;
+  /** Some repos were never listed or opened, so `high` is not an upper bound. */
+  openEnded: boolean;
+  missing: UnreadPart[];
+}
+
 export interface ProfileInput {
   login: string;
   name: string | null;
@@ -140,6 +170,8 @@ export interface ProfileInput {
   contributions: ContributionDay[] | null;
   /** The user's most recent merged pull requests (any repo); absent or null when not fetched. */
   mergedPullRequests?: MergedPullRequest[] | null;
+  /** Absent on snapshots saved before gaps were tracked. */
+  readGaps?: ReadGaps;
 }
 
 // ---------------------------------------------------------------- output

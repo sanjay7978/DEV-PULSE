@@ -19,7 +19,7 @@ describe("rarity", () => {
       const level = scoreLevel(score);
       const expected = RARITY_BY_LEVEL[level.id] === "legendary" ? "epic" : RARITY_BY_LEVEL[level.id];
       expect(rarityFor(score, 0).tier).toBe(expected);
-      expect(rarityFor(score, 0).reason.startsWith(level.label)).toBe(true);
+      expect(rarityFor(score, 0).reason).not.toContain(level.label);
     }
   });
 

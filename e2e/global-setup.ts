@@ -19,7 +19,7 @@ import { analysisResultSchema } from "../src/lib/schemas";
 import { hashResumeText } from "../src/lib/resume-claims-cache";
 import { normalizeResumeText, redactContactDetails, stripInstructions } from "../src/lib/resume-text";
 import { RESUME_EXTRACTOR_VERSION } from "../src/services/ai/resume-claims";
-import { CACHED_USER, E2E_DATABASE_URL, E2E_PORT, EXPIRED_RECRUITER_TOKEN, LEGACY_USER, LEGACY_VERSION, OTHER_RECRUITER_LINK_ID, OTHER_ROADMAP_ID, RESUME_TEXT_FIXTURE, SECOND_USER, STORAGE_STATE } from "./config";
+import { CACHED_USER, E2E_DATABASE_URL, E2E_PORT, EXPIRED_RECRUITER_TOKEN, LEGACY_USER, LEGACY_VERSION, DELETABLE_SESSION_TOKEN, OTHER_RECRUITER_LINK_ID, OTHER_ROADMAP_ID, REMOVED_USER, RESUME_TEXT_FIXTURE, SECOND_USER, STORAGE_STATE } from "./config";
 
 /**
  * README captures (`npm run screenshots`, `npm run demo:video`) show the landing page's
@@ -44,7 +44,7 @@ export default async function globalSetup() {
   const prisma = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
   try {
     await prisma.$executeRawUnsafe(
-      'TRUNCATE "SkillRoadmap", "VivaSet", "ProofSet", "XraySet", "ResumeClaimSet", "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
+      'TRUNCATE "ProfileOptOut", "SkillRoadmap", "VivaSet", "ProofSet", "XraySet", "ResumeClaimSet", "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
     );
 
     const user = await prisma.user.create({
@@ -76,6 +76,12 @@ export default async function globalSetup() {
     await prisma.session.create({
       data: { userId: user.id, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt },
     });
+
+    const leaving = await prisma.user.create({ data: { googleId: "e2e-leaving-google-id", email: "leaving@example.com", name: "Leah Leaving", avatar: null } });
+    await prisma.session.create({
+      data: { userId: leaving.id, tokenHash: createHash("sha256").update(DELETABLE_SESSION_TOKEN).digest("hex"), expiresAt },
+    });
+    await prisma.profileOptOut.create({ data: { username: REMOVED_USER } });
 
     const now = new Date();
     const far = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1_000);
@@ -133,7 +139,9 @@ export default async function globalSetup() {
       // Analyzed before "Fix my profile" existed: the overview falls back to estimated next steps.
       fixPlan: undefined,
     };
-    for (const report of [base, second]) {
+    // A report that was still being written when its owner removed it.
+    const removed = { ...second, profile: { ...second.profile, username: REMOVED_USER } };
+    for (const report of [base, second, removed]) {
       await prisma.analysis.create({
         data: {
           username: report.profile.username.toLowerCase(),

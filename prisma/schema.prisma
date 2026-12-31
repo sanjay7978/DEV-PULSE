@@ -261,3 +261,9 @@ model RecruiterLink {
 
   @@index([userId, createdAt])
 }
+
+/// GitHub usernames (lowercase) whose owner had their report removed. No analysis runs or is shown while a row exists.
+model ProfileOptOut {
+  username  String   @id
+  createdAt DateTime @default(now())
+}

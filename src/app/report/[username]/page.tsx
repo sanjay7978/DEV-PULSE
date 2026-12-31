@@ -4,11 +4,12 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { FreeAnalysis } from "@/components/analyzer/free-analysis";
 import { Report } from "@/components/report/report";
-import { scoreBand } from "@/components/report/score-gauge";
 import { AppShell } from "@/components/shell/app-shell";
 import { Button } from "@/components/ui/button";
 import { getStoredReport } from "@/lib/analysis-cache";
 import { authLoginHref } from "@/lib/auth-return";
+import { isOptedOut } from "@/lib/opt-out";
+import { partialCaption } from "@/lib/partial-score";
 import { getSessionUser } from "@/lib/auth";
 import { githubUsernameSchema } from "@/lib/schemas";
 import { SCORING_VERSION } from "@/engine";
@@ -32,7 +33,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
   const name = report.profile.name ?? report.profile.username;
   const title = `${name} — ${report.score}/100`;
-  const description = `${scoreBand(report.score)}. ${report.summary}`.slice(0, 200);
+  const caption = partialCaption(report.partial);
+  const description = `${caption ? `${caption}. ` : ""}${report.summary}`.slice(0, 200);
   return {
     title,
     description,
@@ -50,6 +52,7 @@ export default async function ReportPage({ params, searchParams }: { params: Par
   if (report && run !== undefined) redirect(`/report/${encodeURIComponent(username.toLowerCase())}`);
   const user = await getSessionUser();
   const signedIn = Boolean(user);
+  const removed = !report && (await isOptedOut(username));
 
   return (
     <>
@@ -71,7 +74,18 @@ export default async function ReportPage({ params, searchParams }: { params: Par
               </aside>
             )}
             <Report result={report} headingLevel="h1" initialRole={isRoleId(role) ? role : "general"} interviewQuestions={signedIn} />
+            <p className="mt-10 text-center text-xs text-subtle-foreground" data-print-hide>
+              Is this your GitHub account?{" "}
+              <Link href={`/remove-report?u=${encodeURIComponent(report.profile.username)}`} className="underline underline-offset-2 hover:text-foreground">
+                Remove this report
+              </Link>
+            </p>
           </>
+        ) : removed ? (
+          <div className="mx-auto max-w-lg rounded-xl border border-border bg-card p-8 text-center" data-testid="report-removed">
+            <h1 className="text-2xl font-semibold tracking-tight">No report for @{username}</h1>
+            <p className="mt-3 text-sm text-muted-foreground">The owner of this GitHub account asked not to have one.</p>
+          </div>
         ) : !signedIn ? (
           <FreeAnalysis username={username} autoStart={run === "1"} />
         ) : (

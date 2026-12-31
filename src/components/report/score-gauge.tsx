@@ -1,8 +1,5 @@
 import { CountUp } from "@/components/ui/count-up";
-import { scoreBand } from "@/lib/score-level";
 import { cn } from "@/lib/utils";
-
-export { scoreBand };
 
 const RADIUS = 52;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -29,7 +26,7 @@ export function ScoreGauge({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={clamped}
-      aria-valuetext={`${clamped} out of 100: ${scoreBand(clamped)}`}
+      aria-valuetext={`${clamped} out of 100`}
       aria-label={label}
       className={cn("relative inline-grid place-items-center", className)}
       style={{ width: size, height: size }}

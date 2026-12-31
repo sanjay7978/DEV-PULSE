@@ -71,8 +71,8 @@ const TEMPLATES: Record<string, Template> = {
     targetRepos: true,
   }),
   "multi-layer": () => ({
-    title: "Build a project that combines several layers",
-    detail: "For example an API with authentication and a database, or an app with payments or an AI integration. Detected from real dependencies.",
+    title: "Take one project deep",
+    detail: "Either combine several layers (an API with authentication and a database, say, detected from real dependencies), or keep building one codebase in any field: 150 KB of source over 100 of your own commits counts in full.",
   }),
   "integration-breadth": ({ evidenceDetails }) => {
     const covered = new Set(evidenceDetails.map((detail) => detail.split(" ")[0]));

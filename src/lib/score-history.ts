@@ -37,7 +37,7 @@ export async function recordSnapshot(result: AnalysisResult): Promise<void> {
   await prisma.scoreSnapshot.upsert({ where: { username_analyzedAt: key }, update: data, create: { ...key, ...data } });
 }
 
-const categoriesSchema = z.record(z.number());
+const categoriesSchema = z.record(z.string(), z.number());
 
 export async function getScoreHistory(username: string, limit = HISTORY_LIMIT): Promise<ScoreSnapshot[]> {
   const rows = await prisma.scoreSnapshot.findMany({

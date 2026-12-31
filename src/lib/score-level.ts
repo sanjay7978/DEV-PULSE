@@ -1,8 +1,10 @@
 /**
- * The only place that turns a Developer Intelligence Score into a level.
- * Every page, image, badge and card that names a level or a band reads it
- * from here (`src/lib/__tests__/score-level.test.ts` fails on any other
- * mapping). Levels describe how much public evidence exists, not a person's worth.
+ * Score ranges. The words ("Developing", "Strong"…) are the scale human
+ * raters use in `eval/score-labels`; nothing a visitor sees may use them until
+ * those ratings show that the ranges match people's judgement. The score
+ * measures public evidence, so a word like "Developing" says more than it
+ * knows (`src/lib/__tests__/score-level.test.ts` enforces this). Dev card
+ * rarity uses the ranges, by number.
  */
 
 export const SCORE_LEVELS = [
@@ -32,9 +34,4 @@ export function levelRange(level: ScoreLevel): string {
   if (level.min === 0) return `Score under ${level.max + 1}`;
   if (level.max === 100) return `Score ${level.min}+`;
   return `Score ${level.min}–${level.max}`;
-}
-
-/** The band shown next to a score, e.g. on the gauge, badge and share images. */
-export function scoreBand(score: number): string {
-  return scoreLevel(score).label;
 }

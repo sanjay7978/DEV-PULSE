@@ -10,7 +10,7 @@ import { CountUp } from "@/components/ui/count-up";
 import demoReport from "@/demo/demo-report";
 import { SCORING_VERSION } from "@/engine";
 import { TECH_RULES } from "@/engine/rules";
-import { RULES_TTL_MS } from "@/lib/analysis-cache";
+import { PARTIAL_TTL_MS, RULES_TTL_MS } from "@/lib/analysis-cache";
 import { getSessionUser } from "@/lib/auth";
 import { getCacheEnv } from "@/lib/env";
 import { latestEvals } from "@/lib/eval-summary";
@@ -19,6 +19,7 @@ import { RESUME_CLAIMS_TTL_MS } from "@/lib/resume-claims-cache";
 import { RESUME_LINES_TTL_MS } from "@/lib/resume-lines-cache";
 import { analysisResultSchema, ROADMAPS_PER_USER } from "@/lib/schemas";
 import { REPO_URL, retentionRows } from "@/lib/trust";
+import { VIVA_TTL_MS } from "@/lib/viva-cache";
 import { XRAY_TTL_MS } from "@/lib/xray-cache";
 
 export const metadata: Metadata = {
@@ -87,8 +88,10 @@ export default async function TrustPage() {
   const retention = retentionRows({
     analysisAiHours: getCacheEnv().ANALYSIS_CACHE_TTL_HOURS,
     analysisRulesMs: RULES_TTL_MS,
+    analysisPartialMs: PARTIAL_TTL_MS,
     proofMs: PROOF_TTL_MS,
     xrayMs: XRAY_TTL_MS,
+    vivaMs: VIVA_TTL_MS,
     resumeClaimsMs: RESUME_CLAIMS_TTL_MS,
     resumeLinesMs: RESUME_LINES_TTL_MS,
     roadmapsPerUser: ROADMAPS_PER_USER,

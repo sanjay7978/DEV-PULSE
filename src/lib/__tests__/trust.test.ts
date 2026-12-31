@@ -14,9 +14,49 @@ describe("retention", () => {
     expect(duration(60 * 60 * 1_000)).toBe("1 hour");
     expect(duration(24 * 60 * 60 * 1_000)).toBe("1 day");
     expect(duration(7 * 24 * 60 * 60 * 1_000)).toBe("7 days");
-    const rows = retentionRows({ analysisAiHours: 24, analysisRulesMs: 3_600_000, proofMs: 86_400_000, xrayMs: 86_400_000, resumeClaimsMs: 604_800_000, resumeLinesMs: 604_800_000, roadmapsPerUser: 10, recruiterLinkDays: 90 });
-    expect(rows[0].kept).toBe("1 day (1 hour without AI)");
+    const rows = retentionRows({ analysisAiHours: 24, analysisRulesMs: 3_600_000, analysisPartialMs: 600_000, proofMs: 86_400_000, xrayMs: 86_400_000, vivaMs: 86_400_000, resumeClaimsMs: 604_800_000, resumeLinesMs: 604_800_000, roadmapsPerUser: 10, recruiterLinkDays: 90 });
+    expect(rows.find((row) => row.what === "Analysis reports")?.kept).toBe("1 day (1 hour without AI, 10 minutes if GitHub's answer was incomplete)");
     expect(rows.find((row) => row.what === "Resume claims")?.kept).toBe("7 days");
+  });
+});
+
+describe("the retention table", () => {
+  /** Every table in the database, and the row on /trust that tells people about it. */
+  const TOLD_IN: Record<string, string> = {
+    User: "Your account",
+    Session: "Sessions",
+    RateLimitBucket: "IP quota buckets",
+    Analysis: "Analysis reports",
+    AnalysisHistory: "Analysis history",
+    InterviewQuestionSet: "Interview questions",
+    JobRequirementSet: "Job requirements",
+    ScoreSnapshot: "Score history",
+    ProfileChunk: "README passages",
+    ResumeClaimSet: "Resume claims",
+    ResumeLineSet: "Suggested resume lines",
+    ProofSet: "Code proofs, X-rays and viva questions",
+    VivaSet: "Code proofs, X-rays and viva questions",
+    XraySet: "Code proofs, X-rays and viva questions",
+    SkillRoadmap: "Roadmaps",
+    RecruiterLink: "Recruiter links",
+    ProfileOptOut: "Removed profiles",
+  };
+
+  it("covers every table", () => {
+    const models = [...readFileSync("prisma/schema.prisma", "utf8").matchAll(/^model (\w+)/gm)].map((match) => match[1]);
+    expect(Object.keys(TOLD_IN).sort()).toEqual(models.sort());
+    const told = retentionRows({ analysisAiHours: 24, analysisRulesMs: 1, analysisPartialMs: 1, proofMs: 1, xrayMs: 1, vivaMs: 1, resumeClaimsMs: 1, resumeLinesMs: 1, roadmapsPerUser: 10, recruiterLinkDays: 90 }).map((row) => row.what);
+    expect([...new Set(Object.values(TOLD_IN))].sort()).toEqual(told.sort());
+  });
+
+  it("is matched by removal: every table with a username is cleared", () => {
+    const schema = readFileSync("prisma/schema.prisma", "utf8");
+    const removal = readFileSync("src/lib/opt-out.ts", "utf8");
+    const tables = [...schema.matchAll(/^model (\w+) \{([\s\S]*?)^\}/gm)].filter((match) => /^\s+username\s/m.test(match[2])).map((match) => match[1]);
+    expect(tables.length).toBeGreaterThan(9);
+    for (const table of tables.filter((name) => name !== "ProfileOptOut")) {
+      expect(removal, table).toContain(`prisma.${table[0].toLowerCase()}${table.slice(1)}.deleteMany`);
+    }
   });
 });
 

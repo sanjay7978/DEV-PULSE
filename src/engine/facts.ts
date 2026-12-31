@@ -1,4 +1,5 @@
 import { findSecrets, importCheck, needsImport, type SecretFinding, testProof, type TestProof } from "./evidence";
+import { type FieldId, repoFields } from "./fields";
 import { type Capability, MARKUP_LANGUAGES, TECH_RULES, type TechRule } from "./rules";
 import type { EvidenceSource, RepoInput } from "./types";
 
@@ -14,6 +15,8 @@ export interface RepoFacts {
   strongTech: Map<string, EvidenceSource>;
   weakTech: Map<string, EvidenceSource>;
   capabilities: Set<Capability>;
+  /** Fields that dependencies don't show (systems, native apps, packages…), with what proves each. */
+  fields: Map<FieldId, string>;
   /** Declared dependencies that the source files read never import: shown, not scored. Technology → reason. */
   unusedDependencies: Map<string, string>;
   unverifiedDependencies: Map<string, string>;
@@ -229,6 +232,7 @@ export function extractRepoFacts(repo: RepoInput): RepoFacts {
     strongTech,
     weakTech,
     capabilities,
+    fields: repoFields(repo),
     unusedDependencies,
     unverifiedDependencies,
     importedIn,

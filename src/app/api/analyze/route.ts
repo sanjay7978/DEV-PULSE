@@ -5,6 +5,7 @@ import { errorResponse, jsonError, toApiError } from "@/lib/api";
 import { getSessionUser } from "@/lib/auth";
 import { recordHistory } from "@/lib/history";
 import { withRequestLogging } from "@/lib/logger";
+import { isOptedOut, reportRemovedError } from "@/lib/opt-out";
 import { recordSnapshot } from "@/lib/score-history";
 import { getRateLimitEnv } from "@/lib/env";
 import { AppError } from "@/lib/errors";
@@ -39,11 +40,12 @@ export const POST = withRequestLogging("analyze", async (request, log) => {
     // Re-checking GitHub is for signed-in users; a visitor always gets the stored report when there is one.
     const refresh = refreshRequested && user !== null;
     const userId = user?.userId ?? null;
+    if (await isOptedOut(username)) throw reportRemovedError(username);
 
     // Cache hits cost no GitHub or LLM quota, so they don't count against the limit.
-    // A refresh skips the cache, unless the report is only minutes old (nothing will have changed).
+    // A refresh skips the cache, unless the report is only minutes old (nothing will have changed) and complete.
     const cached = await getCachedAnalysis(username);
-    const fresh = cached !== null && Date.now() - new Date(cached.meta.analyzedAt).getTime() < REFRESH_MIN_AGE_MS;
+    const fresh = cached !== null && !cached.partial && Date.now() - new Date(cached.meta.analyzedAt).getTime() < REFRESH_MIN_AGE_MS;
     if (cached && (!refresh || fresh)) {
       log.info("analysis", { username, userId, anonymous: !user, cached: true, score: cached.score });
       if (user) await recordHistory(user.userId, cached).catch((error) => log.error("history_record_failed", { username, error }));
@@ -99,6 +101,8 @@ export const POST = withRequestLogging("analyze", async (request, log) => {
             onStage: (stage) => send({ type: "stage", stage }),
           });
           const result = analysisResultSchema.parse(run.result);
+          // The owner may have removed the profile while this ran.
+          if (await isOptedOut(username)) throw reportRemovedError(username);
 
           const attempts = run.outcome.attempts;
           log.info("analysis", {
@@ -110,6 +114,7 @@ export const POST = withRequestLogging("analyze", async (request, log) => {
             scoringVersion: result.meta.scoringVersion,
             timings: run.timings,
             github: run.github,
+            partial: result.partial?.missing ?? null,
             insightsSource: run.outcome.source,
             // The provider that produced the insights, and whether an earlier one failed first.
             provider: attempts.find((attempt) => attempt.ok)?.provider ?? null,
@@ -125,7 +130,8 @@ export const POST = withRequestLogging("analyze", async (request, log) => {
           await Promise.all([
             storeAnalysis(result).catch((error) => log.error("cache_store_failed", { username, error })),
             user ? recordHistory(user.userId, result).catch((error) => log.error("history_record_failed", { username, error })) : null,
-            recordSnapshot(result).catch((error) => log.error("snapshot_record_failed", { username, error })),
+            // A partial score in the timeline would read as the developer getting worse.
+            result.partial ? null : recordSnapshot(result).catch((error) => log.error("snapshot_record_failed", { username, error })),
           ]);
           send({ type: "result", result });
         } catch (error) {

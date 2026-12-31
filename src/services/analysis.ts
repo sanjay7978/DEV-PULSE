@@ -1,5 +1,6 @@
 import { analyzeProfile } from "@/engine";
 import { fixPlan } from "@/engine/fix-plan";
+import { partialRead } from "@/engine/partial";
 import { assembleResult } from "@/lib/analysis-result";
 import type { AnalysisResult, AnalysisStage } from "@/lib/schemas";
 import { generateInsights, type InsightsOutcome } from "@/services/ai";
@@ -36,6 +37,7 @@ export async function runAnalysis(
   const engineStart = Date.now();
   const engine = analyzeProfile(profile, now);
   const plan = fixPlan(profile, now, engine);
+  const partial = partialRead(profile, now, engine);
   const engineMs = Date.now() - engineStart;
   onStage("scoring");
 
@@ -48,7 +50,7 @@ export async function runAnalysis(
   });
   const aiMs = Date.now() - aiStart;
 
-  const result = assembleResult({ profile, engine, plan, insights: outcome, now });
+  const result = assembleResult({ profile, engine, plan, insights: outcome, partial, now });
 
   return { result, outcome, timings: { githubMs, engineMs, aiMs }, github: stats };
 }

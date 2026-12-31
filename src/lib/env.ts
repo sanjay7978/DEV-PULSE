@@ -61,7 +61,7 @@ export type GitHubEnv = z.infer<typeof githubSchema>;
 export type AiEnv = z.infer<typeof aiSchema>;
 export type RateLimitEnv = z.infer<typeof rateLimitSchema>;
 
-function lazy<T>(name: string, schema: z.ZodType<T, z.ZodTypeDef, unknown>): () => T {
+function lazy<T>(name: string, schema: z.ZodType<T>): () => T {
   let cached: T | undefined;
   return () => {
     if (cached) return cached;

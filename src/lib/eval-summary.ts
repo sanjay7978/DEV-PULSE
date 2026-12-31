@@ -29,7 +29,7 @@ const percent = (value: number) => `${Math.round(value * 1000) / 10}%`;
 const ratio = (part: number, total: number) => `${part}/${total}`;
 const seconds = (ms: number) => `${Math.round(ms / 100) / 10} s`;
 
-const rowsWith = (field: string) => z.array(z.record(z.unknown())).transform((rows) => rows.map((row) => (typeof row[field] === "string" ? (row[field] as string) : "unknown")));
+const rowsWith = (field: string) => z.array(z.record(z.string(), z.unknown())).transform((rows) => rows.map((row) => (typeof row[field] === "string" ? (row[field] as string) : "unknown")));
 
 const SCHEMAS = {
   insights: z.object({

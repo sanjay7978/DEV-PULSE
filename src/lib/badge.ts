@@ -1,5 +1,3 @@
-import { scoreBand } from "@/lib/score-level";
-
 /**
  * SVG badges for READMEs. Two styles: a shields.io-style "flat" pill and a
  * "card" with the score and category bars. Pure string building: every
@@ -24,6 +22,8 @@ export interface BadgeInput {
   components?: BadgeComponent[];
   /** Set for role-weighted scores, e.g. "Backend". */
   roleLabel?: string;
+  /** Set when the score comes from an incomplete read, e.g. "Partial read, 50–58". */
+  caption?: string | null;
   style: BadgeStyle;
   theme: BadgeTheme;
 }
@@ -52,10 +52,10 @@ export function textWidth(text: string, fontSize = 11): number {
   return Math.ceil((width * fontSize) / 11);
 }
 
-function flat({ username, score, roleLabel, theme }: BadgeInput): string {
+function flat({ username, score, roleLabel, caption, theme }: BadgeInput): string {
   const colors = PALETTE[theme];
   const label = roleLabel ? `DevPulse · ${roleLabel}` : "DevPulse";
-  const value = score === null ? "not analyzed" : `${score}/100`;
+  const value = score === null ? "not analyzed" : `${score}/100${caption ? " (partial)" : ""}`;
   const left = textWidth(label) + 20;
   const right = textWidth(value) + 20;
   const width = left + right;
@@ -77,7 +77,7 @@ function flat({ username, score, roleLabel, theme }: BadgeInput): string {
 </svg>`;
 }
 
-function card({ username, score, components = [], roleLabel, theme }: BadgeInput): string {
+function card({ username, score, components = [], roleLabel, theme, caption }: BadgeInput): string {
   const colors = PALETTE[theme];
   const width = 520;
   const rows = components.slice(0, 6);
@@ -121,7 +121,7 @@ function card({ username, score, components = [], roleLabel, theme }: BadgeInput
 <line x1="176" y1="20" x2="176" y2="${height - 20}" stroke="${colors.border}"/>
 <g font-family="${SANS}">${header}
 <text x="20" y="${height - 40}" font-size="40" font-weight="600" fill="${colors.accent}">${score}<tspan font-size="14" fill="${colors.muted}" font-weight="400" dx="4">/100</tspan></text>
-<text x="20" y="${height - 20}" font-size="11" fill="${colors.muted}">${escapeXml(scoreBand(score))}</text>
+<text x="20" y="${height - 20}" font-size="11" fill="${colors.muted}">${escapeXml(caption ?? "from public code")}</text>
 ${bars}
 </g>
 </svg>`;

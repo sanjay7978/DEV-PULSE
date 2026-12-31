@@ -1,11 +1,9 @@
 import { pickSampleFiles } from "@/engine/evidence";
 import type { RepoInput, TreeFile } from "@/engine";
-import { AppError } from "@/lib/errors";
-import { githubGraphQL, type GitHubRequestOptions } from "./client";
+import { githubGraphQL, isRateLimited, isTransient, type GitHubRequestOptions } from "./client";
 
 /**
- * The two extra requests behind proof-based scoring, both batched across
- * repos:
+ * The two extra rounds behind proof-based scoring, a few repos per request:
  *   1. each repo's real top-level folders, three levels deep, with file
  *      sizes (folder by folder, never node_modules or other generated
  *      folders, which make one deep query fail);
@@ -77,7 +75,7 @@ export async function fetchTrees(owner: string, repos: RepoInput[], options?: Gi
   const { data } = await githubGraphQL<Record<string, Record<string, { entries?: Entry[] | null } | null> | null>>(
     `query Trees($owner: String!) {\nrateLimit { cost }\n${fields.join("\n")}\n}`,
     { owner },
-    undefined,
+    READ_TIMEOUT_MS,
     options,
   );
   const trees = new Map<string, TreeFile[]>();
@@ -94,28 +92,50 @@ export async function fetchTrees(owner: string, repos: RepoInput[], options?: Gi
   return trees;
 }
 
+/** Repos per tree or sample request: small enough that GitHub answers in a few seconds even for large repos. */
+const READ_BATCH = 3;
+const READ_TIMEOUT_MS = 12_000;
+
+function chunk<T>(items: T[], size: number): T[][] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size));
+}
+
 /**
- * `fetchTrees`, but a 502 or timeout on a big batch is retried once as two
- * half batches in parallel, each of which may fail on its own (those repos
- * then stay unread). Returns the trees and how many requests were made.
+ * Runs `read` over small parallel batches. A batch that gets a 502 or a
+ * timeout is retried once, one item at a time, so a single huge repo can't
+ * take the others down; what still fails is left out of the result.
  */
-export async function fetchTreesResilient(owner: string, repos: RepoInput[], options?: GitHubRequestOptions): Promise<{ trees: Map<string, TreeFile[]>; requests: number }> {
-  const transient = (error: unknown) => error instanceof AppError && (error.code === "GITHUB_API_ERROR" || error.code === "GITHUB_TIMEOUT");
-  try {
-    return { trees: await fetchTrees(owner, repos, options), requests: 1 };
-  } catch (error) {
-    if (!transient(error) || repos.length < 2 || options?.signal?.aborted) throw error;
-    const middle = Math.ceil(repos.length / 2);
-    const halves = await Promise.all(
-      [repos.slice(0, middle), repos.slice(middle)].map((half) =>
-        fetchTrees(owner, half, options).catch((halfError: unknown) => {
-          if (transient(halfError)) return new Map<string, TreeFile[]>();
-          throw halfError;
-        }),
-      ),
-    );
-    return { trees: new Map(halves.flatMap((half) => [...half])), requests: 3 };
-  }
+async function readInBatches<Item, Value>(items: Item[], read: (batch: Item[], options: GitHubRequestOptions) => Promise<Map<string, Value>>, options: GitHubRequestOptions): Promise<Map<string, Value>> {
+  const attempt = async (batch: Item[]): Promise<Map<string, Value> | null> => {
+    if (options.signal?.aborted) return null;
+    try {
+      return await read(batch, { ...options, retry: false });
+    } catch (error) {
+      // Told to back off: keep what was read; the client sends nothing more for this analysis.
+      if (isTransient(error) || isRateLimited(error)) return null;
+      throw error;
+    }
+  };
+  const results = await Promise.all(
+    chunk(items, READ_BATCH).map(async (batch) => {
+      const result = await attempt(batch);
+      if (result) return [result];
+      const alone: Map<string, Value>[] = [];
+      for (const item of batch) alone.push((await attempt([item])) ?? new Map<string, Value>());
+      return alone;
+    }),
+  );
+  return new Map(results.flat().flatMap((result) => [...result]));
+}
+
+/** Every repo's tree. Repos GitHub couldn't list are missing from the map. */
+export function fetchAllTrees(owner: string, repos: RepoInput[], options: GitHubRequestOptions = {}): Promise<Map<string, TreeFile[]>> {
+  return readInBatches(repos, (batch, batchOptions) => fetchTrees(owner, batch, batchOptions), options);
+}
+
+/** Every repo's sampled files. Repos GitHub couldn't read are missing from the map. */
+export function fetchAllSamples(owner: string, picks: Map<string, string[]>, options: GitHubRequestOptions = {}, revisions?: Map<string, string>): Promise<Map<string, Record<string, string>>> {
+  return readInBatches([...picks].filter(([, paths]) => paths.length > 0), (batch, batchOptions) => fetchSamples(owner, new Map(batch), batchOptions, revisions), options);
 }
 
 /** One request: the sampled test and source files of every repo. */
@@ -129,7 +149,7 @@ export async function fetchSamples(owner: string, picks: Map<string, string[]>, 
   const { data } = await githubGraphQL<Record<string, Record<string, { text?: string | null; isBinary?: boolean | null } | null> | null>>(
     `query Samples($owner: String!) {\nrateLimit { cost }\n${fields.join("\n")}\n}`,
     { owner },
-    undefined,
+    READ_TIMEOUT_MS,
     options,
   );
   const samples = new Map<string, Record<string, string>>();

@@ -1,4 +1,5 @@
 import { ROLE_PRESETS, type RoleId, scoreForRole } from "@/engine/roles";
+import { partialCaption } from "@/lib/partial-score";
 import { matchJob } from "@/lib/job-match";
 import { type AnalysisResult, githubUsernameSchema, type JobRequirement } from "@/lib/schemas";
 
@@ -163,7 +164,7 @@ export function toCsv(rows: RankedCandidate[], { role, hasJob, siteUrl }: { role
       ...(hasJob ? [row.fit?.fitScore ?? "", row.fit ? `${row.fit.demonstrated}/${row.fit.assessable}` : "", row.fit?.gaps.join("; ") ?? ""] : []),
       row.technologies?.join("; ") ?? "",
       row.status === "done" ? `${siteUrl.replace(/\/$/, "")}/report/${row.username.toLowerCase()}` : "",
-      row.status === "done" ? "analyzed" : row.status === "error" ? `error: ${row.message ?? ""}` : row.status,
+      row.status === "done" ? (partialCaption(row.report?.partial) ?? "analyzed") : row.status === "error" ? `error: ${row.message ?? ""}` : row.status,
     ]
       .map((cell) => csvCell(cell))
       .join(","),

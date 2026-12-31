@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ECOSYSTEMS, FIX_KINDS } from "@/engine/fix-kinds";
+import { UNREAD_PARTS } from "@/engine/types";
 import { ERROR_CODES } from "@/lib/errors";
 
 /**
@@ -128,6 +129,15 @@ export const analysisResultSchema = z.object({
     unverifiedDependencies: z.number().int().nonnegative(),
     calendarAvailable: z.boolean(),
   }).optional(),
+  /** Set when GitHub didn't return everything: the scores a complete read could have given. */
+  partial: z
+    .object({
+      low: z.number().min(0).max(100),
+      high: z.number().min(0).max(100),
+      openEnded: z.boolean(),
+      missing: z.array(z.enum(UNREAD_PARTS)).min(1),
+    })
+    .optional(),
   scoring: z.object({
     version: z.string(),
     categories: z.array(categoryScoreSchema),
@@ -141,7 +151,7 @@ export const analysisResultSchema = z.object({
     }),
   ),
   techByCategory: technologyCategoriesSchema,
-  languageShare: z.record(z.number()),
+  languageShare: z.record(z.string(), z.number()),
   skillCoverage: z.array(z.object({ category: z.string(), label: z.string(), value: z.number() })),
   repoStats: z.object({
     total: z.number(),
@@ -572,6 +582,7 @@ export const resumeLinesResultSchema = z.object({
 });
 
 export const snapshotSignalsSchema = z.record(
+  z.string(),
   z.object({
     p: z.number(),
     e: z.array(z.tuple([z.string().max(200), z.string().max(200)])).max(30),
@@ -582,7 +593,7 @@ export const scoreSnapshotSchema = z.object({
   analyzedAt: z.string(),
   scoringVersion: z.string(),
   score: z.number(),
-  categories: z.record(z.number()),
+  categories: z.record(z.string(), z.number()),
   technologies: z.array(z.string()),
   originalRepos: z.number(),
   /** Points and evidence keys per score signal (src/lib/score-history.ts); absent on older snapshots. */
@@ -764,7 +775,7 @@ export const xraySchema = z.object({
   height: z.number(),
 });
 export const xrayDescriptionsSchema = z.object({
-  lines: z.record(xrayLayerSchema, z.string()),
+  lines: z.partialRecord(xrayLayerSchema, z.string()),
   source: insightsSourceSchema,
 });
 export const xrayResponseSchema = z.object({
@@ -822,3 +833,10 @@ export type RecruiterLinkSummaryDto = z.infer<typeof recruiterLinkSummarySchema>
 export const recruiterLinkListSchema = z.object({ links: z.array(recruiterLinkSummarySchema) });
 
 export const createRecruiterLinkResponseSchema = z.object({ id: z.string(), url: z.string(), expiresAt: z.string(), hasResume: z.boolean() });
+
+// ---------------------------------------------------------------- report removal
+
+export const removalRequestSchema = z.object({ username: githubUsernameSchema, step: z.enum(["code", "verify"]) });
+/** `code` is what the owner must put on GitHub next; null once the change is done. */
+export const removalResponseSchema = z.object({ removed: z.boolean(), code: z.string().nullable() });
+export type RemovalResponse = z.infer<typeof removalResponseSchema>;

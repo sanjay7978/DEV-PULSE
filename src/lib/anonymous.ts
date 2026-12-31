@@ -23,7 +23,7 @@ export function anonymousId(cookieValue: string | undefined): { id: string; fres
 const digest = (value: string) => createHash("sha256").update(value).digest("base64url").slice(0, 32);
 
 /** Namespace-separate HMAC identifiers so daily and hourly buckets cannot be joined by ID. */
-export function ipLimitKey(namespace: "analyze:ip" | "analyze:anon:ip", ip: string, salt = DEFAULT_SALT): string {
+export function ipLimitKey(namespace: "analyze:ip" | "analyze:anon:ip" | "report-removal:ip", ip: string, salt = DEFAULT_SALT): string {
   const hash = createHmac("sha256", salt).update(`${namespace}:${ip}`).digest("base64url");
   return `${namespace}:${hash}`;
 }

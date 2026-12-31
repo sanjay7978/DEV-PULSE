@@ -43,6 +43,12 @@ describe("groundInsights", () => {
     expect(grounded.report.sentencesRemoved).toBe(1);
   });
 
+  it("removes a verdict on the developer's level, but keeps ordinary uses of the words", () => {
+    const result = groundInsights(raw({ summary: "An intermediate full-stack developer. Uses advanced TypeScript types.", profileAssessment: "A senior-level engineer." }), engine);
+    expect(result.summary).toBe("Uses advanced TypeScript types.");
+    expect(result.insights.profileAssessment).toBe("");
+  });
+
   it("leaves limited-evidence items alone, since they name absent skills by design", () => {
     expect(grounded.insights.limitedEvidence).toEqual(["No public Kubernetes work"]);
   });

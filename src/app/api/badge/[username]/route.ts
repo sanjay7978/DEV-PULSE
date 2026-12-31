@@ -1,5 +1,6 @@
 import { isRoleId, ROLE_PRESETS, scoreForRole } from "@/engine/roles";
 import { getStoredReport } from "@/lib/analysis-cache";
+import { partialCaption } from "@/lib/partial-score";
 import { type BadgeComponent, renderBadge } from "@/lib/badge";
 import { withRequestLogging } from "@/lib/logger";
 import { githubUsernameSchema } from "@/lib/schemas";
@@ -58,6 +59,7 @@ export const GET = withRequestLogging<{ params: Promise<{ username: string }> }>
     username: report.profile.username,
     score,
     components,
+    caption: partialCaption(report.partial),
     roleLabel: role ? ROLE_PRESETS[role].label : undefined,
     style,
     theme,
