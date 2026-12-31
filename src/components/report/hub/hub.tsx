@@ -120,8 +120,11 @@ export function Hub({
         </div>
       )}
 
-      <ReportTabs syncHash={shareable} panels={panels} />
-      {shareable && <ToolsDock username={username} signedIn={viewerSignedIn} />}
+      {/* The dock is sticky inside this block, so it can't reach past the tabs onto the disclaimer. */}
+      <div>
+        <ReportTabs syncHash={shareable} panels={panels} />
+        {shareable && <ToolsDock username={username} signedIn={viewerSignedIn} />}
+      </div>
 
       <p className="px-1 text-xs leading-5 text-subtle-foreground">
         DevPulse reports are automated assessments of public GitHub data only. They don&apos;t see private work, can&apos;t judge code quality line by line, and

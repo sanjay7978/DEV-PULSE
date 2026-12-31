@@ -67,7 +67,9 @@ function DockButton({ item, mouseX, reduced }: { item: DockItem; mouseX: MotionV
 }
 
 /**
- * A floating dock at the bottom of a report: the analysis tools (X-ray, mock
+ * A dock that floats at the bottom of the screen while the tabs are being
+ * read, then settles into its own row under them, so it never covers the
+ * disclaimer at the end of a report: the analysis tools (X-ray, mock
  * interview, three-way match, chat, compare, shortlist) one click away. The
  * playful extras live in the Experiences strip under the hero, not here, so
  * nothing appears twice. Icons stay neutral until hovered. It shows while the
@@ -85,7 +87,8 @@ export function ToolsDock({ username, signedIn }: { username: string; signedIn: 
       setVisible(true);
       return;
     }
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: "0px 0px -35% 0px" });
+    // Stay once the tabs have scrolled past: by then the dock rests in its own row.
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting || entry.boundingClientRect.top < 0), { rootMargin: "0px 0px -35% 0px" });
     observer.observe(report);
     return () => observer.disconnect();
   }, []);
@@ -106,28 +109,32 @@ export function ToolsDock({ username, signedIn }: { username: string; signedIn: 
   ];
 
   return (
-    <AnimatePresence>
-      {visible && (
-        <motion.nav
-          aria-label="Report tools"
-          data-print-hide
-          data-testid="tools-dock"
-          initial={reduced ? false : { y: 90, opacity: 0, x: "-50%" }}
-          animate={{ y: 0, opacity: 1, x: "-50%" }}
-          exit={reduced ? undefined : { y: 90, opacity: 0, x: "-50%" }}
-          transition={SPRING_SOFT}
-          onMouseMove={(event) => mouseX.set(event.clientX)}
-          onMouseLeave={() => mouseX.set(Infinity)}
-          className="glass fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-1/2 z-30 flex max-w-[calc(100vw-1.5rem)] items-end gap-1 overflow-x-auto rounded-xl border border-border px-2 py-1.5 [scrollbar-width:none] lg:bottom-5 lg:left-[calc(50%+var(--sidebar-offset,0px))] lg:overflow-visible"
-        >
-          {items.map((item, index) => (
-            <span key={item.id} className="contents">
-              {index === items.length - 1 && <span aria-hidden="true" className="mx-0.5 h-8 w-px self-center bg-border" />}
-              <DockButton item={item} mouseX={mouseX} reduced={reduced} />
-            </span>
-          ))}
-        </motion.nav>
-      )}
-    </AnimatePresence>
+    <div
+      data-print-hide
+      className="pointer-events-none sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 mt-6 flex h-14 items-end justify-center lg:bottom-5"
+    >
+      <AnimatePresence>
+        {visible && (
+          <motion.nav
+            aria-label="Report tools"
+            data-testid="tools-dock"
+            initial={reduced ? false : { y: 90, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={reduced ? undefined : { y: 90, opacity: 0 }}
+            transition={SPRING_SOFT}
+            onMouseMove={(event) => mouseX.set(event.clientX)}
+            onMouseLeave={() => mouseX.set(Infinity)}
+            className="glass pointer-events-auto flex max-w-full items-end gap-1 overflow-x-auto rounded-xl border border-border px-2 py-1.5 [scrollbar-width:none] lg:overflow-visible"
+          >
+            {items.map((item, index) => (
+              <span key={item.id} className="contents">
+                {index === items.length - 1 && <span aria-hidden="true" className="mx-0.5 h-8 w-px self-center bg-border" />}
+                <DockButton item={item} mouseX={mouseX} reduced={reduced} />
+              </span>
+            ))}
+          </motion.nav>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
