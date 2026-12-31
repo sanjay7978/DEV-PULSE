@@ -3,7 +3,7 @@ import { repo } from "@/engine/__tests__/fixtures";
 import { githubGraphQL } from "../client";
 import { fetchSamples, fetchTrees } from "../proof-sample";
 
-vi.mock("../client", () => ({ githubGraphQL: vi.fn() }));
+vi.mock("../client", async (original) => ({ ...(await original<typeof import("../client")>()), githubGraphQL: vi.fn() }));
 
 describe("proof source revision", () => {
   it("reads tree and source data from the same commit and preserves complete blob IDs", async () => {

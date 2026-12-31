@@ -69,4 +69,14 @@ export const profileInputSchema = z.object({
     .array(z.object({ repo: z.string(), owner: z.string(), stars: z.number(), mergedAt: z.string(), mergedBy: z.string().nullable() }))
     .nullable()
     .optional(),
+  readGaps: z
+    .object({
+      repositories: z.boolean(),
+      details: z.array(z.string()),
+      authorship: z.array(z.string()),
+      trees: z.array(z.string()),
+      samples: z.array(z.string()),
+      maintenance: z.boolean(),
+    })
+    .optional(),
 }) satisfies z.ZodType<ProfileInput>;
