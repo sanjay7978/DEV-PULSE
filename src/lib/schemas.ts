@@ -141,7 +141,7 @@ export const analysisResultSchema = z.object({
     }),
   ),
   techByCategory: technologyCategoriesSchema,
-  languageShare: z.record(z.number()),
+  languageShare: z.record(z.string(), z.number()),
   skillCoverage: z.array(z.object({ category: z.string(), label: z.string(), value: z.number() })),
   repoStats: z.object({
     total: z.number(),
@@ -572,6 +572,7 @@ export const resumeLinesResultSchema = z.object({
 });
 
 export const snapshotSignalsSchema = z.record(
+  z.string(),
   z.object({
     p: z.number(),
     e: z.array(z.tuple([z.string().max(200), z.string().max(200)])).max(30),
@@ -582,7 +583,7 @@ export const scoreSnapshotSchema = z.object({
   analyzedAt: z.string(),
   scoringVersion: z.string(),
   score: z.number(),
-  categories: z.record(z.number()),
+  categories: z.record(z.string(), z.number()),
   technologies: z.array(z.string()),
   originalRepos: z.number(),
   /** Points and evidence keys per score signal (src/lib/score-history.ts); absent on older snapshots. */
@@ -764,7 +765,7 @@ export const xraySchema = z.object({
   height: z.number(),
 });
 export const xrayDescriptionsSchema = z.object({
-  lines: z.record(xrayLayerSchema, z.string()),
+  lines: z.partialRecord(xrayLayerSchema, z.string()),
   source: insightsSourceSchema,
 });
 export const xrayResponseSchema = z.object({

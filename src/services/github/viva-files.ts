@@ -83,7 +83,7 @@ export async function fetchVivaLineAuthors(
     5_000,
     { signal },
   );
-  const parsed = z.record(z.unknown()).safeParse(data.repository?.object);
+  const parsed = z.record(z.string(), z.unknown()).safeParse(data.repository?.object);
   const lineAuthors = new Map<string, LineAuthors>();
   if (!parsed.success) return lineAuthors;
 
