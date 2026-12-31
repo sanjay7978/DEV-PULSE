@@ -63,6 +63,11 @@ export function runReportAction(action: ReportAction): void {
       else toast("Sign in and open a report, then make a recruiter link from Share");
       break;
     case "scroll":
+      // The timeline card appears with the second analysis.
+      if (action.target === "score-timeline-section" && !document.querySelector(`[data-testid="${action.target}"]`)) {
+        toast("The score timeline appears once this profile has been analyzed twice");
+        break;
+      }
       if (action.tab) openTab(action.tab);
       requestAnimationFrame(() => scrollTo(`[data-testid="${action.target}"]`));
       break;

@@ -128,18 +128,12 @@ export function OverviewTab({ result, Section, Sub, history, recheck }: HubSecti
       </Reveal>
 
       {history && (
-        <Reveal>
-          <Card id="score-timeline" className="scroll-mt-24 p-6 sm:p-8" data-print-avoid-break data-testid="score-timeline-section">
-            <SectionLabel as={Section} index="04">
-              Score timeline
-            </SectionLabel>
-            <ScoreTimeline
-              username={profile.username}
-              analyzedAt={result.meta.analyzedAt}
-              categoryLabels={Object.fromEntries(result.scoring.categories.map((category) => [category.id, category.label]))}
-            />
-          </Card>
-        </Reveal>
+        <ScoreTimeline
+          username={profile.username}
+          analyzedAt={result.meta.analyzedAt}
+          categoryLabels={Object.fromEntries(result.scoring.categories.map((category) => [category.id, category.label]))}
+          Section={Section}
+        />
       )}
     </>
   );

@@ -233,6 +233,8 @@ export default async function globalSetup() {
         },
         // Recorded before the timeline stored evidence: only totals can be compared.
         { username: SECOND_USER, analyzedAt: new Date(now.getTime() - 30 * day), scoringVersion: SCORING_VERSION, score: base.score - 8, categories: olderCategories, technologies: olderTechnologies, originalRepos: base.repoStats.original - 2 },
+        // Analyzed once: nothing to compare yet, so its report shows no timeline.
+        { username: LEGACY_USER, analyzedAt: now, scoringVersion: LEGACY_VERSION, score: base.score, categories: categoryScores, technologies, originalRepos: base.repoStats.original },
         { username: SECOND_USER, analyzedAt: now, scoringVersion: SCORING_VERSION, score: base.score, categories: categoryScores, technologies, originalRepos: base.repoStats.original },
       ],
     });
