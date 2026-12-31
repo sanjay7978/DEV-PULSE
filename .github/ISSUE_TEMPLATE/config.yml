@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security issue
+    url: https://github.com/sanjay7978/DEV-PULSE/security/advisories/new
+    about: Report vulnerabilities privately, not in a public issue.
+  - name: Remove a report about you
+    url: https://dev-pulse-alpha-nine.vercel.app/remove-report
+    about: Delete your report and stop new ones. No account needed.
