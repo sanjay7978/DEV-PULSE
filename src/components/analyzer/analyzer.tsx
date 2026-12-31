@@ -7,6 +7,7 @@ import { Report } from "@/components/report/report";
 import { Button } from "@/components/ui/button";
 import { AnalyzeError, requestAnalysis } from "@/lib/analyze-client";
 import { isRoleId } from "@/engine/roles";
+import { EXAMPLE_PROFILES } from "@/lib/example-profiles";
 import { type AnalysisResult, type AnalysisStage, githubUsernameSchema, type HistoryEntry } from "@/lib/schemas";
 import { AnalysisProgress } from "./analysis-progress";
 import { HistoryPanel } from "./history-panel";
@@ -17,7 +18,7 @@ type State =
   | { status: "error"; username: string; error: AnalyzeError }
   | { status: "done"; result: AnalysisResult };
 
-const EXAMPLES = ["karpathy", "kentcdodds", "sindresorhus"];
+const EXAMPLES = EXAMPLE_PROFILES.slice(0, 3);
 
 function initialRole() {
   const role = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("role");
