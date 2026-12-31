@@ -42,21 +42,32 @@ function SourceCard({ source, owner, turn }: { source: ChatSource; owner: string
   );
 }
 
-/** Renders answer text with [S#] markers as links to the numbered sources. */
-function AnswerText({ text, turn }: { text: string; turn: number }) {
+/**
+ * Renders answer text with [S#] markers as links to the numbered sources. A
+ * citation of README text says so where the claim is made, whatever the
+ * wording around it: the label comes from the source, not from the AI.
+ */
+function AnswerText({ text, turn, sources = [] }: { text: string; turn: number; sources?: ChatSource[] }) {
+  const readme = new Set(sources.filter((source) => source.kind === "readme").map((source) => source.id));
   return (
     <p className="whitespace-pre-line text-sm leading-6">
       {text.split(/(\[S\d+\])/).map((part, index) => {
         const match = /^\[S(\d+)\]$/.exec(part);
         if (!match) return <Fragment key={index}>{part}</Fragment>;
+        const selfReported = readme.has(Number(match[1]));
         return (
           <a
             key={index}
             href={`#chat-${turn}-source-${match[1]}`}
-            className="mx-0.5 inline-flex rounded bg-primary-soft px-1 align-text-top font-mono text-[10px] leading-4 text-primary no-underline hover:underline"
-            aria-label={`Source ${match[1]}`}
+            className={cn(
+              "mx-0.5 inline-flex rounded px-1 align-text-top font-mono text-[10px] leading-4 no-underline hover:underline",
+              selfReported ? "bg-warning-soft text-warning" : "bg-primary-soft text-primary",
+            )}
+            title={selfReported ? "Self-reported: from a README, not checked in code" : undefined}
+            aria-label={selfReported ? `README S${match[1]}, self-reported source` : `S${match[1]}, source`}
+            data-kind={selfReported ? "readme" : undefined}
           >
-            S{match[1]}
+            {selfReported ? `README S${match[1]}` : `S${match[1]}`}
           </a>
         );
       })}
@@ -119,8 +130,8 @@ export function ProfileChat({ username, owner, headingLevel }: { username: strin
         )}
       </div>
       <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-        Answers come only from this profile&apos;s analysis and READMEs, and every claim links to its source. README text is the developer&apos;s own
-        description and is labelled as self-reported.
+        Answers come only from this profile&apos;s analysis and READMEs, and every claim links to its source. A <strong className="font-medium text-foreground">README</strong> label means it&apos;s the
+        developer&apos;s own description, not checked in code.
       </p>
 
       {turns.length === 0 && (
@@ -160,7 +171,7 @@ export function ProfileChat({ username, owner, headingLevel }: { username: strin
               </p>
             ) : (
               <div className="max-w-3xl" data-testid="chat-answer">
-                <AnswerText text={turn.result.answer} turn={index} />
+                <AnswerText text={turn.result.answer} turn={index} sources={turn.result.sources} />
                 {turn.result.unsupported && (
                   <p className="mt-2 flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 text-xs text-warning">
                     <AlertTriangle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />

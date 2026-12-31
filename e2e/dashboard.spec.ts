@@ -61,6 +61,18 @@ test.describe.serial("signed-in flows", () => {
     await expect(section.getByLabel("Job description")).toBeVisible();
   });
 
+  test("a claim taken from a README is labelled where it is made", async ({ page }) => {
+    const source = (id: number, kind: "fact" | "readme") => ({ id, kind, repo: "bakery-ai-agent", heading: null, snippet: "text" });
+    const result = { answer: "They use OpenAI [S1]. It takes orders by voice [S2].", citations: [1, 2], sources: [source(1, "fact"), source(2, "readme")], unsupported: false, source: "gemini" };
+    await page.route("**/api/profile-chat", (route) => route.fulfill({ contentType: "application/x-ndjson", body: `${JSON.stringify({ type: "result", result })}\n` }));
+    await page.goto(`/dashboard?u=${CACHED_USER}#chat`);
+    const chat = page.locator('section[aria-labelledby="profile-chat-heading"]');
+    await chat.getByRole("button", { name: "How do they test their code?" }).click();
+    const answer = chat.getByTestId("chat-answer");
+    await expect(answer.getByRole("link", { name: "README S2, self-reported source" })).toHaveText("README S2");
+    await expect(answer.getByRole("link", { name: "S1, source" })).toHaveText("S1");
+  });
+
   test("ask a question about the profile", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     // The tab is in the URL, so a link opens straight to it.

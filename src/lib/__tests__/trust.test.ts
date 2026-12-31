@@ -68,7 +68,7 @@ describe("eval summaries", () => {
     const cards = latestEvals(files);
     expect(cards.map((card) => card.kind)).toEqual(["insights", "chat", "resume", "lines"]);
     expect(cards.find((card) => card.kind === "resume")?.file).toBe("resume-2026-10-24T19-12-22-355Z.json");
-    expect(cards.find((card) => card.kind === "chat")?.providers).toEqual({ openrouter: 22, rules: 2 });
+    expect(cards.find((card) => card.kind === "chat")?.providers).toEqual({ gemini: 24 });
   });
 
   it("skip malformed files and fall back to an older valid one", () => {
