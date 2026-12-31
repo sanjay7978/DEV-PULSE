@@ -1,6 +1,6 @@
 import { type Locator, type Page, test } from "@playwright/test";
 import { mkdirSync } from "node:fs";
-import { CACHED_USER, SECOND_USER } from "./config";
+import { CACHED_USER } from "./config";
 
 /**
  * Records the ~60-second product demo against the seeded production build
@@ -117,14 +117,6 @@ test("demo", async ({ page }) => {
   await page.keyboard.press("Escape");
   await pause(page, 600);
 
-  // 7. Achievements.
-  await glideClick(page, page.getByRole("tab", { name: /^Achievements/ }));
-  await pause(page, 2_500);
-
-  // 8. Battle another developer.
-  await page.goto(`/versus/${CACHED_USER}/${SECOND_USER}`);
-  await page.getByTestId("arena").waitFor();
-  await pause(page, 9_000);
 
   mkdirSync("test-results/demo", { recursive: true });
   const video = page.video();

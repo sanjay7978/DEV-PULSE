@@ -139,8 +139,8 @@ Methods and full results are in [AI guardrails, evals and tests](docs/evaluation
 <b>Explore.</b> Every repository is a star: size is commits, color is language, and a ring means it has tests. The same report always draws the same sky.
 </td>
 <td width="50%" valign="top">
-<img src="docs/screenshots/symphony.png" alt="Code symphony: a year of contributions laid out as sheet music, with playback controls"><br>
-<b>Share.</b> Turn a report into a trading card, a year in review, live README cards, or a piece of music composed from your contribution calendar.
+<img src="docs/screenshots/dev-card.png" alt="Developer card: a holographic trading card with the score, languages and signature project"><br>
+<b>Share.</b> Turn a report into a trading card, a year in review or live README cards.
 </td>
 </tr>
 </table>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Blend, WalletCards, Command as CommandIcon, FileText, Flame, LayoutGrid, LayoutPanelTop, Mic, MessageSquareCode, Milestone, Moon, Music, Search, Sparkles, UserSearch, Wrench, History, BriefcaseBusiness } from "lucide-react";
+import { ArrowRight, Blend, WalletCards, Command as CommandIcon, FileText, LayoutGrid, LayoutPanelTop, Mic, MessageSquareCode, Milestone, Moon, Search, Sparkles, UserSearch, Wrench, History, BriefcaseBusiness } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OPEN_TAB_EVENT } from "@/components/report/hub/report-tabs";
@@ -11,16 +11,13 @@ import { type Command, paletteCommands } from "@/lib/command-palette";
 import { cn } from "@/lib/utils";
 import { openCard } from "@/lib/dev-card";
 import { openWrapped } from "@/lib/wrapped";
-import { openSymphony } from "@/lib/symphony";
 import { openMockInterview, openViva } from "@/components/interview/mock-interview";
-
-import { openRoast } from "@/lib/roast";
 import { runReportAction } from "@/components/shell/run-feature";
 import { openRecruiterLink } from "@/components/brief/recruiter-links";
 
 export const OPEN_PALETTE_EVENT = "devpulse:open-palette";
 
-const ICONS: Record<Command["kind"], typeof Search> = { go: FileText, tab: LayoutPanelTop, analyze: UserSearch, theme: Moon, wrapped: Sparkles, symphony: Music, story: Milestone, roast: Flame, card: WalletCards, mock: Mic, viva: MessageSquareCode, "three-way": Blend, fix: Wrench, timeline: History, recruiter: BriefcaseBusiness, features: LayoutGrid };
+const ICONS: Record<Command["kind"], typeof Search> = { go: FileText, tab: LayoutPanelTop, analyze: UserSearch, theme: Moon, wrapped: Sparkles, story: Milestone, card: WalletCards, mock: Mic, viva: MessageSquareCode, "three-way": Blend, fix: Wrench, timeline: History, recruiter: BriefcaseBusiness, features: LayoutGrid };
 
 function toggleTheme() {
   const next = !document.documentElement.classList.contains("dark");
@@ -41,9 +38,7 @@ export function CommandPalette() {
   const [index, setIndex] = useState(0);
   const [onReport, setOnReport] = useState(false);
   const [wrapped, setWrapped] = useState(false);
-  const [symphony, setSymphony] = useState(false);
   const [story, setStory] = useState<string | null>(null);
-  const [roast, setRoast] = useState(false);
   const [card, setCard] = useState(false);
   const [mock, setMock] = useState(false);
   const [viva, setViva] = useState(false);
@@ -52,17 +47,15 @@ export function CommandPalette() {
   const [timeline, setTimeline] = useState(false);
   const [recruiter, setRecruiter] = useState(false);
   const commands = useMemo(
-    () => paletteCommands(query, { onReport, wrapped, symphony, story, roast, card, mock, viva, threeWay, fix, timeline, recruiter }),
-    [query, onReport, wrapped, symphony, story, roast, card, mock, viva, threeWay, fix, timeline, recruiter],
+    () => paletteCommands(query, { onReport, wrapped, story, card, mock, viva, threeWay, fix, timeline, recruiter }),
+    [query, onReport, wrapped, story, card, mock, viva, threeWay, fix, timeline, recruiter],
   );
 
   useEffect(() => {
     const open = () => {
       setOnReport(Boolean(document.querySelector('[data-testid="report-tabs"]')));
       setWrapped(Boolean(document.querySelector('[data-testid="wrapped"]')));
-      setSymphony(Boolean(document.querySelector('[data-testid="symphony-player"]')));
       setStory(document.querySelector<HTMLElement>("[data-story-url]")?.dataset.storyUrl ?? null);
-      setRoast(Boolean(document.querySelector('[data-testid="roast-dialog"]')));
       setCard(Boolean(document.querySelector('[data-testid="card-reveal"]')));
       setMock(Boolean(document.querySelector('[data-testid="mock-interview"]')));
       setViva(Boolean(document.querySelector('[data-testid="viva-dialog"]')));
@@ -112,15 +105,9 @@ export function CommandPalette() {
       case "wrapped":
         openWrapped();
         break;
-      case "symphony":
-        openSymphony();
-        break;
       case "story":
         startNavigation();
         router.push(command.href);
-        break;
-      case "roast":
-        openRoast();
         break;
       case "card":
         openCard();

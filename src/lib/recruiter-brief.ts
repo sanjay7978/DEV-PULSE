@@ -4,7 +4,7 @@ import { type HeadlineFact, headlineFacts } from "@/lib/headline-facts";
 import { claimKey, claimsForRepo } from "@/lib/proof";
 import type { AnalysisResult, ResumeCheckResult, ScoreSnapshot } from "@/lib/schemas";
 import { changeHeadline, explainChange } from "@/lib/score-explain";
-import { ownOriginals } from "@/lib/versus";
+import { ownOriginals } from "@/lib/own-projects";
 
 /**
  * The recruiter brief: one calm page built from the stored report, plus an

@@ -1,4 +1,4 @@
-import { ExternalLink, FileCheck, Swords, Trophy } from "lucide-react";
+import { ExternalLink, FileCheck, GitCompareArrows } from "lucide-react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -12,14 +12,13 @@ import { PrintButton } from "../print-button";
 import { ScorePanel } from "../score-panel";
 import { ShareMenu } from "../share-menu";
 import { RecruiterLinks } from "@/components/brief/recruiter-links";
-import type { AchievementSummary } from "@/lib/achievements";
 import Link from "next/link";
 import { ActivityBanner } from "./activity-banner";
 
 /**
  * The report's top card: who, the score (first on phones, beside the rest on
- * wide screens), the summary, three headline numbers, a short action row (Share ▾, PDF, Challenge, Check a resume) and the score, which is
- * the one animated moment. The playful extras live in `Experiences` below.
+ * wide screens), the summary, three headline numbers, a short action row (Share ▾, PDF, Compare, Check a resume) and the score, which is
+ * the one animated moment. The shareable extras live in the Showcase tab.
  */
 export function Hero({
   result,
@@ -27,7 +26,6 @@ export function Hero({
   shareable,
   initialRole,
   tools,
-  badges,
 }: {
   result: AnalysisResult;
   Name: "h1" | "h2";
@@ -35,8 +33,6 @@ export function Hero({
   initialRole: RoleId;
   /** Signed-in tools are available (shows "Check a resume"). */
   tools: boolean;
-  /** Achievement points, for the badge chip. */
-  badges: AchievementSummary;
 }) {
   const { profile, repoStats } = result;
   const analyzedAt = new Date(result.meta.analyzedAt);
@@ -54,20 +50,9 @@ export function Hero({
                 <Image src={profile.avatarUrl} alt="" width={112} height={112} className="size-24 rounded-full border-4 border-card bg-muted object-cover sm:size-28" />
               </span>
               <div className="min-w-0 flex-1 sm:pt-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Name id="report-name" className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-                    {profile.name ?? profile.username}
-                  </Name>
-                  <a
-                    href="#achievements"
-                    className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
-                    data-testid="achievements-chip"
-                    data-print-hide
-                  >
-                    <Trophy aria-hidden="true" className="size-3 text-[var(--star-3)]" />
-                    {badges.unlocked} / {badges.total} badges
-                  </a>
-                </div>
+                <Name id="report-name" className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+                  {profile.name ?? profile.username}
+                </Name>
                 <a href={profile.url} target="_blank" rel="noreferrer" className="mt-0.5 inline-flex items-center gap-1 font-mono text-base text-muted-foreground hover:text-accent">
                   {profile.username}
                   <ExternalLink aria-hidden="true" className="size-3.5" />
@@ -119,9 +104,9 @@ export function Hero({
                 <PrintButton fileName={`DevPulse report - ${profile.name ?? profile.username}`} />
                 {shareable && (
                   <Button asChild variant="outline" size="sm">
-                    <Link href={`/compare?mode=battle&a=${encodeURIComponent(profile.username)}`} data-testid="challenge-button">
-                      <Swords aria-hidden="true" className="size-4" />
-                      Challenge someone
+                    <Link href={`/compare?a=${encodeURIComponent(profile.username)}`} data-testid="compare-button">
+                      <GitCompareArrows aria-hidden="true" className="size-4" />
+                      Compare
                     </Link>
                   </Button>
                 )}

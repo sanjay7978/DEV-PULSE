@@ -20,7 +20,7 @@ export default async function SampleStoryPage() {
         story={originStory(demo)}
         reportPath={null}
         repoUrl={(repo) => urls.get(repo) ?? null}
-        links={{ report: "/#sample", wrapped: null, symphony: null }}
+        links={{ report: "/#sample", wrapped: null }}
         storyUrl="/story/sample"
         year={
           demo.activity

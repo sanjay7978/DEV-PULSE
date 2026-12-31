@@ -7,8 +7,6 @@ import { FEATURE_ICONS, FEATURE_TINTS } from "@/components/shell/feature-icons";
 import { runReportAction } from "@/components/shell/run-feature";
 import { openCard } from "@/lib/dev-card";
 import { FEATURES, type FeatureIcon } from "@/lib/features";
-import { openRoast } from "@/lib/roast";
-import { openSymphony } from "@/lib/symphony";
 import { openWrapped } from "@/lib/wrapped";
 
 interface ShowcaseItem {
@@ -24,32 +22,24 @@ interface ShowcaseItem {
 
 const help = (id: string, fallback: string) => FEATURES.find((feature) => feature.id === id)?.description ?? fallback;
 
-/** The card ids that are not feature ids ("battle") borrow the compare schematic. */
-const defaultPreview = (id: string): React.ReactNode => FEATURE_PREVIEWS[id === "battle" ? "compare" : id]?.();
-
 /**
  * Share → Showcase: one card per shareable experience. Each opens the dialog
  * already mounted by Hub (or a page). `previews` reserves a slot for a small
  * picture of each feature, by card id.
  */
-export function Showcase({ username, shareable, storyUrl, previews }: { username: string; shareable: boolean; storyUrl: string; previews?: Partial<Record<string, React.ReactNode>> }) {
+export function Showcase({ storyUrl, previews }: { storyUrl: string; previews?: Partial<Record<string, React.ReactNode>> }) {
   const items: ShowcaseItem[] = [
     { id: "year", icon: "wrapped", title: "Year in code", testId: "wrapped-button", run: openWrapped, also: { label: "Every year", href: storyUrl, testId: "story-button" } },
-    { id: "symphony", icon: "symphony", title: "Code symphony", testId: "symphony-button", run: openSymphony },
     { id: "card", icon: "card", title: "Developer card", testId: "card-button", run: openCard },
-    { id: "roast", icon: "roast", title: "Roast or toast", testId: "roast-button", run: () => openRoast("roast") },
     { id: "readme", icon: "readme", title: "README cards", testId: "readme-showcase-button", run: () => runReportAction({ type: "readme" }) },
   ];
-  if (shareable) {
-    items.push({ id: "battle", icon: "versus", title: "Battle someone", testId: "battle-button", href: `/compare?mode=battle&a=${encodeURIComponent(username)}` });
-  }
 
   return (
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-print-hide>
       {items.map((item) => {
         const Icon = FEATURE_ICONS[item.icon];
-        const description = item.id === "battle" ? "Two developers, six rounds, a winner." : help(item.id, "");
-        const preview = previews?.[item.id] ?? defaultPreview(item.id);
+        const description = help(item.id, "");
+        const preview = previews?.[item.id] ?? FEATURE_PREVIEWS[item.id]?.();
         // The whole card is clickable through the title control's stretched ::after,
         // so a secondary link ("Every year") can sit inside the card without nesting.
         const className =

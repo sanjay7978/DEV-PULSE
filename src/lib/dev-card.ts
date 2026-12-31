@@ -1,10 +1,10 @@
 import { levelRange, scoreLevel, type ScoreLevelId } from "@/lib/score-level";
 import { ROLE_PRESETS, scoreForRole } from "@/engine/roles";
-import { achievements, achievementSummary } from "@/lib/achievements";
 import type { ScoreCategoryId } from "@/engine/types";
 import { buildConstellation } from "@/lib/constellation";
 import { contributionWeeks, type Level } from "@/lib/contribution-levels";
 import { topProgrammingLanguages } from "@/lib/languages";
+import { OWN_SHARE } from "@/lib/own-projects";
 import type { AnalysisResult } from "@/lib/schemas";
 import { wrappedStats } from "@/lib/wrapped";
 
@@ -73,9 +73,6 @@ export interface DevCard {
     longestStreak: number | null;
     originalRepos: number;
     practiceRepos: number;
-    /** Achievement points out of the maximum. */
-    points: number;
-    maxPoints: number;
   };
 }
 
@@ -122,11 +119,6 @@ export function cardRole(report: Pick<CardReport, "scoring" | "skillCoverage">):
   return best.score >= general + ROLE_MARGIN ? ROLE_PRESETS[best.role].label : "Generalist";
 }
 
-function pointsOf(report: CardReport): { points: number; maxPoints: number } {
-  const { points, maxPoints } = achievementSummary(achievements(report));
-  return { points, maxPoints };
-}
-
 export function devCard(report: CardReport): DevCard {
   const languages = topProgrammingLanguages(report, 3);
   const sky = languages.length > 0 ? buildConstellation(report) : null;
@@ -145,7 +137,7 @@ export function devCard(report: CardReport): DevCard {
 
   const signature =
     report.projects
-      .filter((project) => project.classification === "original" && (project.authoredShare ?? 1) >= 0.75)
+      .filter((project) => project.classification === "original" && (project.authoredShare ?? 1) >= OWN_SHARE)
       .sort((a, b) => (b.commits ?? 0) - (a.commits ?? 0) || a.name.localeCompare(b.name))
       .map((project) => ({ name: project.name, commits: project.commits ?? 0, tests: project.practices.tests, ci: project.practices.ci }))[0] ?? null;
 
@@ -175,7 +167,6 @@ export function devCard(report: CardReport): DevCard {
       longestStreak: wrapped.longestStreak?.length ?? null,
       originalRepos: report.repoStats.original,
       practiceRepos: practiceRepos(report),
-      ...pointsOf(report),
     },
   };
 }

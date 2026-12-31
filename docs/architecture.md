@@ -77,7 +77,6 @@ Browser ──► POST /api/analyze          (cache miss → NDJSON stream of st
 | `src/app/api/` | Route handlers: `analyze` (streams NDJSON progress), `auth/login`, `auth/callback`, `auth/logout` |
 | `src/app/report/[username]/` | Public share page and its dynamic Open Graph image (`next/og`) |
 | `src/app/compare/` | Side-by-side comparison |
-| `src/app/versus/` | Versus mode: the battle page and its poster image; `/versus` redirects to Compare's battle mode |
 | `src/app/api/interview-questions/`, `src/app/api/history/` | Interview questions (grounded LLM + cache) and history removal |
 | `src/app/api/job-match/`, `src/lib/job-match.ts`, `src/services/ai/job-requirements.ts` | JD requirement extraction (LLM + keyword fallback, grounded to the JD text, cached by hash) and the deterministic matcher |
 | `src/app/api/badge/[username]/`, `src/lib/badge.ts` | Public SVG score badge |

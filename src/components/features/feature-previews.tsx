@@ -301,30 +301,6 @@ function ChatPreview() {
   );
 }
 
-function SymphonyPreview() {
-  const notes = [
-    [10, 80, 30],
-    [44, 60, 22],
-    [70, 40, 36],
-    [112, 70, 20],
-    [138, 30, 28],
-    [170, 52, 34],
-    [24, 100, 60],
-    [100, 100, 80],
-  ];
-  return (
-    <Svg viewBox="0 0 220 120">
-      {[20, 40, 60, 80, 100].map((y) => (
-        <line key={y} x1="6" x2="214" y1={y} y2={y} stroke="var(--night-border)" />
-      ))}
-      {notes.map(([x, y, w], index) => (
-        <rect key={index} x={x} y={y - 6} width={w} height="10" rx="3" fill={`var(--star-${(index % 5) + 1})`} fillOpacity="0.85" />
-      ))}
-      <line x1="108" x2="108" y1="6" y2="114" stroke="var(--night-foreground)" strokeOpacity="0.6" />
-    </Svg>
-  );
-}
-
 function CardPreview() {
   return (
     <Svg viewBox="0 0 220 120">
@@ -337,43 +313,6 @@ function CardPreview() {
           <rect key={row} x="76" y={80 + row * 8} width={56 - row * 12} height="4" rx="2" fill="var(--night-border)" />
         ))}
       </g>
-    </Svg>
-  );
-}
-
-function RoastPreview() {
-  return (
-    <Svg viewBox="0 0 220 120">
-      <path d="M14 10 h192 a8 8 0 0 1 8 8 v52 a8 8 0 0 1 -8 8 h-150 l-18 16 v-16 h-24 a8 8 0 0 1 -8 -8 v-52 a8 8 0 0 1 8 -8 z" {...NIGHT} />
-      <rect x="28" y="26" width="164" height="7" rx="3.5" fill="var(--night-foreground)" fillOpacity="0.8" />
-      <rect x="28" y="42" width="120" height="7" rx="3.5" fill="var(--night-foreground)" fillOpacity="0.8" />
-      <rect x="86" y="96" width="120" height="14" rx="4" fill="var(--star-3)" fillOpacity="0.15" stroke="var(--star-3)" strokeDasharray="3 3" />
-      <text x="146" y="106" textAnchor="middle" fontSize="8" fill="var(--star-3)">
-        receipt: 3 repos, 0 tests
-      </text>
-    </Svg>
-  );
-}
-
-function Hexagon({ cx, cy, tint }: { cx: number; cy: number; tint: string }) {
-  const points = Array.from({ length: 6 }, (_, index) => {
-    const angle = (Math.PI / 3) * index - Math.PI / 6;
-    return `${(cx + 26 * Math.cos(angle)).toFixed(1)},${(cy + 26 * Math.sin(angle)).toFixed(1)}`;
-  }).join(" ");
-  return (
-    <g>
-      <polygon points={points} fill={tint} fillOpacity="0.2" stroke={tint} strokeWidth="2" />
-      <circle cx={cx} cy={cy} r="7" fill={tint} />
-    </g>
-  );
-}
-
-function AchievementsPreview() {
-  return (
-    <Svg viewBox="0 0 220 120">
-      <Hexagon cx={42} cy={64} tint="var(--star-3)" />
-      <Hexagon cx={110} cy={52} tint="var(--star-5)" />
-      <Hexagon cx={178} cy={64} tint="var(--star-1)" />
     </Svg>
   );
 }
@@ -499,10 +438,7 @@ export const FEATURE_PREVIEWS: Record<string, () => ReactNode> = {
   "mock-interview": OrbPreview,
   chat: ChatPreview,
   year: YearPreview,
-  symphony: SymphonyPreview,
   card: CardPreview,
-  roast: RoastPreview,
-  achievements: AchievementsPreview,
   readme: ReadmePreview,
 };
 

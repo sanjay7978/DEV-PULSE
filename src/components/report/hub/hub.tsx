@@ -1,9 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
 import type { RoleId } from "@/engine/roles";
-import { AchievementsTab } from "@/components/achievements/achievements-tab";
 import { CardReveal } from "@/components/card/card-reveal";
-import { achievements, achievementSummary } from "@/lib/achievements";
 import { buildConstellation } from "@/lib/constellation";
 import { devCard } from "@/lib/dev-card";
 import type { AnalysisResult } from "@/types";
@@ -12,9 +10,6 @@ import { ProofProvider } from "../proof/proof-context";
 import { ProofDrawer } from "../proof/proof-drawer";
 import { XrayView } from "../xray/xray-view";
 import { WrappedPlayer } from "../../wrapped/wrapped-player";
-import { SymphonyPlayer } from "../../symphony/symphony-player";
-import { RoastDialog } from "../../roast/roast-dialog";
-import { roastLines } from "@/lib/roast";
 import { ChatTab } from "./chat";
 import { Hero } from "./hero";
 import { InterviewTab } from "./interview";
@@ -73,8 +68,6 @@ export function Hub({
   const compactConstellation = buildConstellation(result, { width: 520, height: 600 });
 
   const storyUrl = shareable ? `/report/${username.toLowerCase()}/story` : "/story/sample";
-  const badges = achievements(result);
-  const badgeSummary = achievementSummary(badges);
 
   const panels: TabPanel[] = [
     { id: "overview", content: <OverviewTab key="overview" result={result} Section={Section} Sub={Sub} history={history} recheck={interviewQuestions && shareable} /> },
@@ -82,8 +75,7 @@ export function Hub({
     { id: "projects", lazy: true, content: <ProjectsTab key="projects" result={result} Section={Section} /> },
     { id: "code", lazy: true, content: <CodeTab key="code" result={result} proofs={proofs} Section={Section} /> },
     { id: "roadmap", locked: !interviewQuestions, content: <RoadmapTab key="roadmap" username={username} Section={Section} {...tools} /> },
-    { id: "showcase", lazy: true, content: <Showcase key="showcase" username={username} shareable={shareable} storyUrl={storyUrl} /> },
-    { id: "achievements", lazy: true, content: <AchievementsTab key="achievements" results={badges} summary={badgeSummary} username={username} Heading={Section} /> },
+    { id: "showcase", lazy: true, content: <Showcase key="showcase" storyUrl={storyUrl} /> },
     { id: "job-fit", locked: !interviewQuestions, content: <JobFitTab key="job-fit" username={username} Section={Section} {...tools} /> },
     { id: "resume", locked: !interviewQuestions, content: <ResumeTab key="resume" username={username} {...tools} /> },
     { id: "interview", locked: !interviewQuestions, content: <InterviewTab key="interview" username={username} report={{ technologies: result.technologies, languageShare: result.languageShare, projects: result.projects, repositories: result.repositories, meta: result.meta, profile: result.profile }} Section={Section} {...tools} /> },
@@ -93,7 +85,7 @@ export function Hub({
   return (
     <ProofProvider report={proofs ? { projects: result.projects, scoring: result.scoring, profile: result.profile } : null}>
     <article aria-labelledby="report-name" className="space-y-6" data-story-url={storyUrl}>
-      <Hero result={result} Name={headingLevel} shareable={shareable} initialRole={initialRole} tools={interviewQuestions} badges={badgeSummary} />
+      <Hero result={result} Name={headingLevel} shareable={shareable} initialRole={initialRole} tools={interviewQuestions} />
 
       {constellation.stars.length > 0 && (
         <Reveal>
@@ -153,11 +145,6 @@ export function Hub({
         shareUrl={shareable ? `/report/${username.toLowerCase()}/wrapped` : "/#sample"}
         storyUrl={storyUrl}
       />
-      <SymphonyPlayer
-        report={{ profile: result.profile, score: result.score, activity: result.activity, languageShare: result.languageShare, technologies: result.technologies }}
-        shareUrl={shareable ? `/report/${username.toLowerCase()}/symphony` : "/#sample"}
-      />
-      <RoastDialog username={username} shareable={shareable} lines={{ roast: roastLines(result, "roast"), toast: roastLines(result, "toast") }} />
     </ProofProvider>
   );
 }

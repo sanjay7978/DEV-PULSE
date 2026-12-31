@@ -134,21 +134,6 @@ test.describe("public", () => {
     writeFileSync(`${DIR}/dev-card-image.png`, await image.body());
   });
 
-  test("achievements", async ({ page }) => {
-    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-    await page.goto(`/report/${CACHED_USER}#achievements`);
-    const panel = page.getByTestId("achievements");
-    await expect(panel.getByTestId("achievement").first()).toBeVisible();
-    await panel.scrollIntoViewIfNeeded();
-    await page.evaluate(() => {
-      const element = document.querySelector('[data-testid="achievements"]');
-      element?.scrollIntoView({ block: "start" });
-      window.scrollBy(0, -150);
-    });
-    await settle(page);
-    await page.screenshot({ path: `${DIR}/achievements.png` });
-  });
-
   test("readme cards", async ({ page, request }) => {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await page.goto(`/report/${CACHED_USER}`);
@@ -159,26 +144,10 @@ test.describe("public", () => {
     await settle(page);
     await page.screenshot({ path: `${DIR}/readme-cards.png` });
     // The cards themselves, for the README.
-    for (const kind of ["stats", "streak", "skills", "badges"]) {
+    for (const kind of ["stats", "streak", "skills"]) {
       const svg = await (await request.get(`/api/readme/${CACHED_USER}/${kind}.svg?theme=dark`)).text();
       writeFileSync(`${DIR}/readme-${kind}.svg`, svg);
     }
-  });
-
-  test("versus", async ({ page }) => {
-    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-    await page.goto(`/versus/${CACHED_USER}/${SECOND_USER}`);
-    await expect(page.getByTestId("versus-final")).toBeVisible();
-    await settle(page);
-    await page.screenshot({ path: `${DIR}/versus.png` });
-  });
-
-  test("code symphony", async ({ page }) => {
-    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-    await page.goto(`/report/${CACHED_USER}/symphony`);
-    await expect(page.getByTestId("symphony-player")).toBeVisible();
-    await settle(page);
-    await page.screenshot({ path: `${DIR}/symphony.png` });
   });
 
   test("origin story", async ({ page }) => {
@@ -187,16 +156,6 @@ test.describe("public", () => {
     await page.evaluate(() => window.scrollTo(0, 420));
     await settle(page);
     await page.screenshot({ path: `${DIR}/story.png` });
-  });
-
-  test("roast or toast", async ({ page }) => {
-    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-    await page.goto(`/report/${CACHED_USER}#showcase`);
-    await page.getByTestId("roast-button").click();
-    const dialog = page.getByTestId("roast-dialog");
-    await expect(dialog.getByTestId("roast-receipt")).toBeVisible();
-    await settle(page);
-    await page.screenshot({ path: `${DIR}/roast.png` });
   });
 
   test("repo x-ray", async ({ page }) => {

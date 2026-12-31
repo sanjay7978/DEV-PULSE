@@ -39,7 +39,7 @@ export function ReadmeCards({ username, trigger = true }: { username: string; tr
   const [theme, setTheme] = useState<Theme>("auto");
   const [origin, setOrigin] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
-  // Previews load only while the dialog is open, so a report view doesn't fetch six images nobody sees.
+  // Previews load only while the dialog is open, so a report view doesn't fetch five images nobody sees.
   const [open, setOpen] = useState(false);
 
   useEffect(() => setOrigin(window.location.origin), []);
@@ -55,10 +55,9 @@ export function ReadmeCards({ username, trigger = true }: { username: string; tr
   const user = username.toLowerCase();
   const report = `${origin}/report/${user}`;
   const items: Item[] = [
-    { id: "stats", title: "Stats", hint: "Score, rarity, level and the numbers behind them.", themed: true, src: (t) => `${origin}/api/readme/${user}/stats.svg?theme=${t}` },
+    { id: "stats", title: "Stats", hint: "Score, rarity and the numbers behind them.", themed: true, src: (t) => `${origin}/api/readme/${user}/stats.svg?theme=${t}` },
     { id: "streak", title: "Streak", hint: "Longest and current streak, and the real calendar.", themed: true, src: (t) => `${origin}/api/readme/${user}/streak.svg?theme=${t}` },
     { id: "skills", title: "Skills", hint: "Technologies proven in code, and languages.", themed: true, src: (t) => `${origin}/api/readme/${user}/skills.svg?theme=${t}` },
-    { id: "badges", title: "Achievements", hint: "Your six best badges.", themed: true, src: (t) => `${origin}/api/readme/${user}/badges.svg?theme=${t}` },
     { id: "card", title: "Developer card", hint: "The holographic card, as an image.", themed: false, src: () => `${origin}/api/card/${user}`, width: 300 },
     { id: "badge", title: "Score badge", hint: "A small pill for any README.", themed: true, src: (t) => `${origin}/api/badge/${user}${t === "dark" ? "?theme=dark" : ""}` },
   ];
@@ -88,7 +87,7 @@ export function ReadmeCards({ username, trigger = true }: { username: string; tr
     window.setTimeout(() => setCopied((current) => (current === id ? null : current)), 2_000);
   }
 
-  const all = ["## My DevPulse", "", ...["stats", "streak", "skills", "badges"].map((id) => snippet(items.find((item) => item.id === id)!)), "", `<sub>Built from my public code by [DevPulse](${report}): every number links to the repos behind it.</sub>`].join("\n");
+  const all = ["## My DevPulse", "", ...["stats", "streak", "skills"].map((id) => snippet(items.find((item) => item.id === id)!)), "", `<sub>Built from my public code by [DevPulse](${report}): every number links to the repos behind it.</sub>`].join("\n");
   const preview = theme === "light" ? "light" : "dark";
 
   return (

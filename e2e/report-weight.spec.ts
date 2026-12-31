@@ -9,7 +9,7 @@ import { CACHED_USER, STORAGE_STATE } from "./config";
 
 /** Was about 7,400 before panels and dialogs rendered on demand. */
 const DOM_BUDGET = 3_500;
-const LAZY_PANELS = ["skills", "projects", "code", "showcase", "achievements"];
+const LAZY_PANELS = ["skills", "projects", "code", "showcase"];
 const elementCount = (page: import("@playwright/test").Page) => page.evaluate(() => document.querySelectorAll("*").length);
 
 test.use({ reducedMotion: "reduce" });
@@ -42,11 +42,11 @@ test("heavy tabs render the first time they open and stay rendered", async ({ pa
 });
 
 test("closed dialogs are empty until opened", async ({ page }) => {
-  await page.goto(`/report/${CACHED_USER}#showcase`);
-  const player = page.getByTestId("symphony-player");
-  expect(await player.evaluate((dialog) => dialog.childElementCount)).toBe(0);
-  await page.getByTestId("symphony-button").click();
-  await expect(player.getByRole("heading").first()).toBeVisible();
+  await page.goto(`/report/${CACHED_USER}`);
+  const launcher = page.getByTestId("feature-launcher");
+  expect(await launcher.evaluate((dialog) => dialog.childElementCount)).toBe(0);
+  await page.evaluate(() => window.dispatchEvent(new Event("devpulse:open-launcher")));
+  await expect(launcher.getByRole("heading").first()).toBeVisible();
 });
 
 test("printing renders every tab and the static sky", async ({ page }) => {

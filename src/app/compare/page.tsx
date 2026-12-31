@@ -12,12 +12,11 @@ function param(value: string | string[] | undefined): string {
   return parsed.success ? parsed.data : "";
 }
 
-export default async function ComparePage({ searchParams }: { searchParams: Promise<{ a?: string | string[]; b?: string | string[]; mode?: string | string[] }> }) {
-  const { a, b, mode } = await searchParams;
+export default async function ComparePage({ searchParams }: { searchParams: Promise<{ a?: string | string[]; b?: string | string[] }> }) {
+  const { a, b } = await searchParams;
   const query = new URLSearchParams();
   if (param(a)) query.set("a", param(a));
   if (param(b)) query.set("b", param(b));
-  if (mode === "battle") query.set("mode", "battle");
   const user = await requireSessionUser(query.size ? `/compare?${query}` : "/compare");
 
   return (
@@ -27,7 +26,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
           Both profiles are scored by the same deterministic engine. Switch the role to see how each one fits a frontend, backend, or ML position.
         </PageHeader>
         <div>
-          <Comparer initialA={param(a)} initialB={param(b)} initialMode={mode === "battle" ? "battle" : "side"} />
+          <Comparer initialA={param(a)} initialB={param(b)} />
         </div>
       </AppShell>
     </>

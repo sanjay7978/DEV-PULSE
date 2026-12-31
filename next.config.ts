@@ -15,6 +15,13 @@ const nextConfig: NextConfig = {
     // The badge and README card images send a stricter policy of their own, which this one would replace.
     { source: "/((?!api/badge/|api/readme/).*)", headers: headers.filter(({ key }) => key === "Content-Security-Policy") },
   ],
+  // Retired pages (Battle, Code symphony, Roast or toast): links people already shared still land somewhere useful.
+  redirects: async () => [
+    { source: "/versus/:a/:b", destination: "/compare?a=:a&b=:b", permanent: false },
+    { source: "/versus", destination: "/compare", permanent: false },
+    { source: "/report/:username/symphony", destination: "/report/:username", permanent: false },
+    { source: "/report/:username/roast", destination: "/report/:username", permanent: false },
+  ],
   images: {
     remotePatterns: IMAGE_HOSTS.map((hostname) => ({ protocol: "https" as const, hostname })),
   },

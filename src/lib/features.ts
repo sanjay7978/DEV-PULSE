@@ -28,12 +28,8 @@ export type FeatureIcon =
   | "history"
   | "badge"
   | "card"
-  | "achievements"
   | "readme"
-  | "versus"
-  | "symphony"
   | "story"
-  | "roast"
   | "viva"
   | "fix"
   | "recruiter";
@@ -44,9 +40,7 @@ export type ReportAction =
   | { type: "wrapped" }
   | { type: "card" }
   | { type: "readme" }
-  | { type: "symphony" }
   | { type: "story" }
-  | { type: "roast" }
   | { type: "mock" }
   | { type: "viva" }
   | { type: "three-way" }
@@ -99,8 +93,8 @@ export const FEATURES: Feature[] = [
     href: "/compare",
     group: "workspace",
     icon: "compare",
-    description: "Two profiles side by side, or battle them round by round.",
-    keywords: "side by side two vs battle versus fight duel rounds winner challenge",
+    description: "Two profiles side by side, for the role you care about.",
+    keywords: "side by side two vs versus role",
     requiresAuth: true,
   },
   {
@@ -211,42 +205,12 @@ export const FEATURES: Feature[] = [
   },
   {
     kind: "report",
-    id: "roast",
-    label: "Roast or toast",
-    icon: "roast",
-    action: { type: "roast" },
-    description: "A cheeky roast or a proud toast about the profile, with the receipts.",
-    keywords: "roast toast funny joke burn compliment praise one-liner",
-    requiresAuth: false,
-  },
-  {
-    kind: "report",
-    id: "symphony",
-    label: "Code symphony",
-    icon: "symphony",
-    action: { type: "symphony" },
-    description: "Your contribution calendar, played as music. Every note is a real day.",
-    keywords: "music sound audio song play listen calendar wav",
-    requiresAuth: false,
-  },
-  {
-    kind: "report",
     id: "card",
     label: "Developer card",
     icon: "card",
     action: { type: "card" },
     description: "A holographic trading card, earned from real code.",
     keywords: "trading card holo collectible rarity share pack",
-    requiresAuth: false,
-  },
-  {
-    kind: "report",
-    id: "achievements",
-    label: "Achievements",
-    icon: "achievements",
-    action: { type: "tab", tab: "achievements" },
-    description: "31 badges, Bronze to Platinum, each earned from real code.",
-    keywords: "badges medals trophies unlock levels gold silver bronze",
     requiresAuth: false,
   },
   {
@@ -370,10 +334,7 @@ const SECTION_OF: Record<string, FeatureSection> = {
   roadmaps: "learn",
   chat: "learn",
   year: "share",
-  symphony: "share",
   card: "share",
-  roast: "share",
-  achievements: "share",
   readme: "share",
 };
 

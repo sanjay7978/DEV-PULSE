@@ -22,7 +22,7 @@ describe("feature registry", () => {
   it("uses the Hire, Learn, Share map and has merged the old ids away", () => {
     expect(FEATURE_SECTIONS.map((section) => section.id)).toEqual(["hire", "learn", "share"]);
     const ids = FEATURES.map((feature) => feature.id);
-    for (const gone of ["versus", "story", "wrapped"]) expect(ids).not.toContain(gone);
+    for (const gone of ["versus", "story", "wrapped", "symphony", "roast", "achievements"]) expect(ids).not.toContain(gone);
     expect(ids).toContain("year");
   });
 

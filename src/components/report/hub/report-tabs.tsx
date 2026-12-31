@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Boxes, BriefcaseBusiness, Code2, FileCheck2, FolderGit2, LayoutGrid, Lock, type LucideIcon, MessagesSquare, Mic, Route, Trophy } from "lucide-react";
+import { BookOpen, Boxes, BriefcaseBusiness, Code2, FileCheck2, FolderGit2, LayoutGrid, Lock, type LucideIcon, MessagesSquare, Mic, Route } from "lucide-react";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Segmented } from "@/components/ui/segmented";
@@ -14,7 +14,6 @@ const TAB_ICONS: Record<ReportTabId, LucideIcon> = {
   overview: BookOpen,
   skills: Boxes,
   projects: FolderGit2,
-  achievements: Trophy,
   "job-fit": BriefcaseBusiness,
   resume: FileCheck2,
   interview: Mic,

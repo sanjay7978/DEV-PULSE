@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
-import { achievements, achievementSummary } from "@/lib/achievements";
 import { placeholderCard, README_CARD_KINDS, readmeCardData, renderReadmeCard, type ReadmeCardTheme } from "@/lib/readme-cards";
 import { analysisResultSchema } from "@/lib/schemas";
 import { wrappedStats } from "@/lib/wrapped";
@@ -31,9 +30,8 @@ describe("README cards", () => {
 
   it("show numbers from the report", () => {
     const wrapped = wrappedStats(demo);
-    const summary = achievementSummary(achievements(demo));
     expect(renderReadmeCard("stats", data, "dark")).toContain(`>${demo.score}<`);
-    expect(renderReadmeCard("stats", data, "dark")).toContain(`${summary.points} / ${summary.maxPoints}`);
+    expect(renderReadmeCard("stats", data, "dark")).toContain(`>${data.practiceRepos}<`);
     expect(renderReadmeCard("streak", data, "dark")).toContain(`${wrapped.longestStreak?.length ?? 0} days`);
     expect(data.technologies).toBe(demo.technologies.filter((technology) => technology.strength === "strong" && technology.category !== "language").length);
   });

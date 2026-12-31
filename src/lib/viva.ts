@@ -14,7 +14,7 @@ import {
 } from "@/lib/mock-interview";
 import { MAX_FILE_CHARS, type ProofLine, snippetUrl } from "@/lib/proof";
 import type { AnalysisResult, VivaQuestion as VivaQuestionDto } from "@/lib/schemas";
-import { ownOriginals } from "@/lib/versus";
+import { ownOriginals } from "@/lib/own-projects";
 import { classifyPath, type PathContext } from "@/lib/xray";
 
 /**

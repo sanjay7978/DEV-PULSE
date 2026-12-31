@@ -1,4 +1,4 @@
-import { ArrowLeft, Music, Sparkles } from "lucide-react";
+import { ArrowLeft, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { ScoreGauge } from "@/components/report/score-gauge";
 import type { OriginStory } from "@/lib/origin-story";
@@ -19,7 +19,7 @@ export function StoryPage({
   /** Where "Show me the code" and "full report" go; null hides proof links. */
   reportPath: string | null;
   repoUrl: (repo: string) => string | null;
-  links: { report: string; wrapped: string | null; symphony: string | null };
+  links: { report: string; wrapped: string | null };
   /** Enables the "This year" view (the Wrapped story) on this page. */
   year?: YearInCode;
   storyUrl?: string;
@@ -64,7 +64,7 @@ export function StoryPage({
         <div className="flex-1">
           <p className="text-sm font-semibold">To be continued</p>
           <h2 className="mt-1 text-2xl font-semibold tracking-tight">
-            {story.today.rarity} · {story.today.level}
+            {story.today.score} / 100 · {story.today.rarity}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {pluralize(story.today.projects, "original project")} and {pluralize(story.today.technologies, "technology", "technologies")} proven in code so far. The next chapter is the next commit.
@@ -78,12 +78,6 @@ export function StoryPage({
               <Link href={links.wrapped} className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium hover:bg-muted">
                 <Sparkles aria-hidden="true" className="size-4" />
                 The last year, as a story
-              </Link>
-            )}
-            {links.symphony && (
-              <Link href={links.symphony} className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium hover:bg-muted">
-                <Music aria-hidden="true" className="size-4" />
-                Hear it as music
               </Link>
             )}
           </div>
