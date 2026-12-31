@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import { diffSnapshots, type ScoreChange } from "@/lib/score-diff";
 import { type ChangeReason, changeHeadline, explainChange, shortRepo } from "@/lib/score-explain";
 import { type ScoreSnapshot, scoreHistorySchema } from "@/lib/schemas";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Card } from "@/components/ui/card";
+import { Reveal } from "@/components/ui/reveal";
 import { cn } from "@/lib/utils";
+import { SectionLabel } from "./hub/shared";
 
 /**
  * The score over time, with what changed at each analysis and why. Changes
@@ -196,7 +198,11 @@ function Detail({ entry, owner, labels }: { entry: Entry; owner: string; labels:
   );
 }
 
-export function ScoreTimeline({ username, analyzedAt, categoryLabels }: { username: string; analyzedAt: string; categoryLabels: Record<string, string> }) {
+/**
+ * The Overview's "Score timeline" card. It has nothing to say until there are
+ * two analyses to compare, so until then the card isn't there at all.
+ */
+export function ScoreTimeline({ username, analyzedAt, categoryLabels, Section }: { username: string; analyzedAt: string; categoryLabels: Record<string, string>; Section: "h2" | "h3" }) {
   const [state, setState] = useState<State>({ status: "loading" });
   const [selected, setSelected] = useState<number | null>(null);
 
@@ -215,10 +221,7 @@ export function ScoreTimeline({ username, analyzedAt, categoryLabels }: { userna
     };
   }, [username, analyzedAt]);
 
-  if (state.status === "loading") return <Skeleton className="h-48 rounded-lg" />;
-  if (state.status === "error" || state.snapshots.length === 0) {
-    return <p className="text-sm text-muted-foreground">Score history isn&apos;t available right now.</p>;
-  }
+  if (state.status !== "done" || state.snapshots.length < 2) return null;
 
   const entries = entriesOf(state.snapshots);
   const current = selected ?? entries.length - 1;
@@ -228,61 +231,68 @@ export function ScoreTimeline({ username, analyzedAt, categoryLabels }: { userna
   const sinceFirst = latest.snapshot.score - first.score;
 
   return (
-    <div data-testid="score-timeline">
-      <p className="text-lg font-medium" data-testid="score-timeline-headline">
-        {sameVersion.length < 2
-          ? `First analysis on ${formatDate(first.analyzedAt)}`
-          : sinceFirst === 0
-            ? `No change since ${formatDate(first.analyzedAt)}`
-            : `${sinceFirst > 0 ? "Up" : "Down"} ${Math.abs(sinceFirst)} since ${formatDate(first.analyzedAt)}`}
-      </p>
-      {latest.previous && (
-        <p className="mt-1 text-sm text-muted-foreground" data-testid="score-timeline-because">
-          Latest: {latest.headline}
-        </p>
-      )}
+    <Reveal>
+      <Card id="score-timeline" className="scroll-mt-24 p-6 sm:p-8" data-print-avoid-break data-testid="score-timeline-section">
+        <SectionLabel as={Section} index="04">
+          Score timeline
+        </SectionLabel>
+        <div data-testid="score-timeline">
+          <p className="text-lg font-medium" data-testid="score-timeline-headline">
+            {sameVersion.length < 2
+              ? `First analysis on ${formatDate(first.analyzedAt)}`
+              : sinceFirst === 0
+                ? `No change since ${formatDate(first.analyzedAt)}`
+                : `${sinceFirst > 0 ? "Up" : "Down"} ${Math.abs(sinceFirst)} since ${formatDate(first.analyzedAt)}`}
+          </p>
+          {latest.previous && (
+            <p className="mt-1 text-sm text-muted-foreground" data-testid="score-timeline-because">
+              Latest: {latest.headline}
+            </p>
+          )}
 
-      <div className="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <div>
-          <Chart entries={entries} selected={current} onSelect={setSelected} />
-          {state.snapshots.some((snapshot) => snapshot.scoringVersion !== latest.snapshot.scoringVersion) && (
-            <p className="mt-2 text-[11px] text-subtle-foreground">Dashed line: the scoring rules changed, so earlier scores aren&apos;t directly comparable.</p>
-          )}
-          {entries.length > 1 && (
-            <ol className="mt-4 divide-y divide-border rounded-lg border border-border" aria-label="Analyses, newest first">
-              {[...entries.keys()]
-                .reverse()
-                .slice(0, 8)
-                .map((index) => {
-                  const entry = entries[index];
-                  const active = index === current;
-                  return (
-                    <li key={entry.snapshot.analyzedAt}>
-                      <button
-                        type="button"
-                        onClick={() => setSelected(index)}
-                        aria-pressed={active}
-                        className={cn("flex w-full items-baseline gap-3 px-3 py-2 text-left text-sm hover:bg-muted", active && "bg-primary-soft")}
-                        data-testid="timeline-entry"
-                      >
-                        <span className="w-24 shrink-0 text-xs text-muted-foreground">{formatDate(entry.snapshot.analyzedAt)}</span>
-                        <span className="w-8 shrink-0 font-mono tabular-nums">{entry.snapshot.score}</span>
-                        <span className={cn("w-10 shrink-0 font-mono text-xs tabular-nums", (entry.delta ?? 0) > 0 ? "text-primary" : (entry.delta ?? 0) < 0 ? "text-danger" : "text-subtle-foreground")}>
-                          {entry.delta === null ? "" : signed(entry.delta)}
-                        </span>
-                        <span className="min-w-0 truncate text-muted-foreground">{entry.headline}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-            </ol>
-          )}
+          <div className="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+            <div>
+              <Chart entries={entries} selected={current} onSelect={setSelected} />
+              {state.snapshots.some((snapshot) => snapshot.scoringVersion !== latest.snapshot.scoringVersion) && (
+                <p className="mt-2 text-[11px] text-subtle-foreground">Dashed line: the scoring rules changed, so earlier scores aren&apos;t directly comparable.</p>
+              )}
+              {entries.length > 1 && (
+                <ol className="mt-4 divide-y divide-border rounded-lg border border-border" aria-label="Analyses, newest first">
+                  {[...entries.keys()]
+                    .reverse()
+                    .slice(0, 8)
+                    .map((index) => {
+                      const entry = entries[index];
+                      const active = index === current;
+                      return (
+                        <li key={entry.snapshot.analyzedAt}>
+                          <button
+                            type="button"
+                            onClick={() => setSelected(index)}
+                            aria-pressed={active}
+                            className={cn("flex w-full items-baseline gap-3 px-3 py-2 text-left text-sm hover:bg-muted", active && "bg-primary-soft")}
+                            data-testid="timeline-entry"
+                          >
+                            <span className="w-24 shrink-0 text-xs text-muted-foreground">{formatDate(entry.snapshot.analyzedAt)}</span>
+                            <span className="w-8 shrink-0 font-mono tabular-nums">{entry.snapshot.score}</span>
+                            <span className={cn("w-10 shrink-0 font-mono text-xs tabular-nums", (entry.delta ?? 0) > 0 ? "text-primary" : (entry.delta ?? 0) < 0 ? "text-danger" : "text-subtle-foreground")}>
+                              {entry.delta === null ? "" : signed(entry.delta)}
+                            </span>
+                            <span className="min-w-0 truncate text-muted-foreground">{entry.headline}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                </ol>
+              )}
+            </div>
+            <div className="lg:border-l lg:border-border lg:pl-8" aria-live="polite" data-testid="timeline-detail">
+              <p className="mb-2 text-sm font-semibold">What changed</p>
+              <Detail entry={entries[current]} owner={username} labels={categoryLabels} />
+            </div>
+          </div>
         </div>
-        <div className="lg:border-l lg:border-border lg:pl-8" aria-live="polite" data-testid="timeline-detail">
-          <p className="mb-2 text-sm font-semibold">What changed</p>
-          <Detail entry={entries[current]} owner={username} labels={categoryLabels} />
-        </div>
-      </div>
-    </div>
+      </Card>
+    </Reveal>
   );
 }

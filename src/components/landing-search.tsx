@@ -4,10 +4,9 @@ import { ArrowRight, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { startNavigation } from "@/components/shell/navigation-progress";
+import { EXAMPLE_PROFILES } from "@/lib/example-profiles";
 import { githubUsernameSchema } from "@/lib/schemas";
 import { prefersReducedMotion } from "@/lib/use-in-view";
-
-const EXAMPLES = ["torvalds", "gaearon", "sindresorhus", "yyx990803", "sanjay7978"];
 
 /** Types example usernames into the empty prompt, one character at a time. */
 function useTypedPlaceholder(active: boolean): string {
@@ -19,7 +18,7 @@ function useTypedPlaceholder(active: boolean): string {
     let deleting = false;
     let timer = 0;
     const tick = () => {
-      const word = EXAMPLES[example];
+      const word = EXAMPLE_PROFILES[example];
       length += deleting ? -1 : 1;
       setText(word.slice(0, Math.max(0, length)));
       let delay = deleting ? 45 : 95;
@@ -28,7 +27,7 @@ function useTypedPlaceholder(active: boolean): string {
         delay = 1600;
       } else if (deleting && length <= 0) {
         deleting = false;
-        example = (example + 1) % EXAMPLES.length;
+        example = (example + 1) % EXAMPLE_PROFILES.length;
         delay = 350;
       }
       timer = window.setTimeout(tick, delay);
@@ -57,7 +56,7 @@ export function LandingSearch({ signedIn }: { signedIn: boolean }) {
     event.preventDefault();
     const parsed = githubUsernameSchema.safeParse(value.trim().replace(/^@/, "").replace(/^https?:\/\/github\.com\//i, "").replace(/\/.*$/, ""));
     if (!parsed.success) {
-      setError("Enter a GitHub username, like torvalds");
+      setError("Enter a GitHub username, like gaearon");
       return;
     }
     const href = signedIn ? `/dashboard?u=${encodeURIComponent(parsed.data)}` : `/report/${encodeURIComponent(parsed.data.toLowerCase())}?run=1`;

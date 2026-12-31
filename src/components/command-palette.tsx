@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Blend, WalletCards, Command as CommandIcon, FileText, LayoutGrid, LayoutPanelTop, MessageSquareCode, Milestone, Moon, Search, Sparkles, UserSearch, Wrench, History, BriefcaseBusiness } from "lucide-react";
+import { ArrowRight, Blend, WalletCards, Command as CommandIcon, FileText, LayoutGrid, LayoutPanelTop, MessageSquareCode, Milestone, Moon, Search, Sparkles, UserSearch, Wrench, History, BriefcaseBusiness, ScanLine } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OPEN_TAB_EVENT } from "@/components/report/hub/report-tabs";
@@ -17,7 +17,7 @@ import { openRecruiterLink } from "@/components/brief/recruiter-links";
 
 export const OPEN_PALETTE_EVENT = "devpulse:open-palette";
 
-const ICONS: Record<Command["kind"], typeof Search> = { go: FileText, tab: LayoutPanelTop, analyze: UserSearch, theme: Moon, wrapped: Sparkles, story: Milestone, card: WalletCards, viva: MessageSquareCode, "three-way": Blend, fix: Wrench, timeline: History, recruiter: BriefcaseBusiness, features: LayoutGrid };
+const ICONS: Record<Command["kind"], typeof Search> = { go: FileText, tab: LayoutPanelTop, analyze: UserSearch, theme: Moon, wrapped: Sparkles, story: Milestone, card: WalletCards, viva: MessageSquareCode, "three-way": Blend, fix: Wrench, timeline: History, recruiter: BriefcaseBusiness, xray: ScanLine, features: LayoutGrid };
 
 function toggleTheme() {
   const next = !document.documentElement.classList.contains("dark");
@@ -45,9 +45,10 @@ export function CommandPalette() {
   const [fix, setFix] = useState(false);
   const [timeline, setTimeline] = useState(false);
   const [recruiter, setRecruiter] = useState(false);
+  const [xray, setXray] = useState(false);
   const commands = useMemo(
-    () => paletteCommands(query, { onReport, wrapped, story, card, viva, threeWay, fix, timeline, recruiter }),
-    [query, onReport, wrapped, story, card, viva, threeWay, fix, timeline, recruiter],
+    () => paletteCommands(query, { onReport, wrapped, story, card, viva, threeWay, fix, timeline, recruiter, xray }),
+    [query, onReport, wrapped, story, card, viva, threeWay, fix, timeline, recruiter, xray],
   );
 
   useEffect(() => {
@@ -61,6 +62,7 @@ export function CommandPalette() {
       setFix(Boolean(document.querySelector('[data-testid="fix-plan"]')));
       setTimeline(Boolean(document.querySelector('[data-testid="score-timeline-section"]')));
       setRecruiter(Boolean(document.querySelector('[data-testid="recruiter-link-dialog"]')));
+      setXray(Boolean(document.querySelector('[data-testid="xray-view"]')));
       setQuery("");
       setIndex(0);
       if (!dialog.current?.open) dialog.current?.showModal();
@@ -122,6 +124,9 @@ export function CommandPalette() {
         break;
       case "timeline":
         runReportAction({ type: "scroll", target: "score-timeline-section", tab: "overview" });
+        break;
+      case "xray":
+        runReportAction({ type: "xray" });
         break;
       case "recruiter":
         openRecruiterLink();

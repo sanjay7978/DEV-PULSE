@@ -9,6 +9,7 @@ import { NextSteps } from "../next-steps";
 import { ScoreBreakdown } from "../score-breakdown";
 import { ScoreTimeline } from "../score-timeline";
 import { ProofButton } from "../proof/proof-context";
+import { XrayShortcuts } from "../xray/xray-context";
 import { type HubSectionProps, RepoLink, SectionLabel } from "./shared";
 
 const SOURCE_LABELS: Record<AnalysisResult["insightsSource"], string> = {
@@ -77,6 +78,8 @@ export function OverviewTab({ result, Section, Sub, history, recheck }: HubSecti
               </>
             )}
 
+            <XrayShortcuts />
+
             {(insights.recommendedRoles.length > 0 || insights.profileAssessment) && (
               <div className="mt-8 rounded-lg border border-border bg-muted/60 p-4">
                 {insights.profileAssessment && <p className="text-sm">{insights.profileAssessment}</p>}
@@ -128,18 +131,12 @@ export function OverviewTab({ result, Section, Sub, history, recheck }: HubSecti
       </Reveal>
 
       {history && (
-        <Reveal>
-          <Card id="score-timeline" className="scroll-mt-24 p-6 sm:p-8" data-print-avoid-break data-testid="score-timeline-section">
-            <SectionLabel as={Section} index="04">
-              Score timeline
-            </SectionLabel>
-            <ScoreTimeline
-              username={profile.username}
-              analyzedAt={result.meta.analyzedAt}
-              categoryLabels={Object.fromEntries(result.scoring.categories.map((category) => [category.id, category.label]))}
-            />
-          </Card>
-        </Reveal>
+        <ScoreTimeline
+          username={profile.username}
+          analyzedAt={result.meta.analyzedAt}
+          categoryLabels={Object.fromEntries(result.scoring.categories.map((category) => [category.id, category.label]))}
+          Section={Section}
+        />
       )}
     </>
   );

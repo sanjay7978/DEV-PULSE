@@ -1,0 +1,815 @@
+{
+  "summary": {
+    "questions": 24,
+    "answered": 24,
+    "answersWithCitations": 24,
+    "invalidCitations": 0,
+    "unsupportedAnswers": 0,
+    "readmeReliant": 5,
+    "readmeAttributed": 3,
+    "absenceQuestions": 8,
+    "honestAbsence": 8,
+    "medianLatencyMs": 1843,
+    "errors": 0
+  },
+  "questions": [
+    {
+      "id": "ai-work",
+      "question": "What has this person built with AI or machine learning?"
+    },
+    {
+      "id": "deployments",
+      "question": "Is there evidence of production deployments?"
+    },
+    {
+      "id": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "absentTechnology": "Kubernetes"
+    }
+  ],
+  "rows": [
+    {
+      "username": "octocat",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources show repository activity consisting of an example project for forking [S1], along with the repositories `hello-worId` and `test-repo1` [S4][S6].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 3,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 19,
+        "readmeChunks": 6,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 1
+      },
+      "latencyMs": 2103
+    },
+    {
+      "username": "octocat",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources do show that the developer has 8 public repositories, including 5 original ones with several stars and forks [S1][S2][S3][S4][S5].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 5,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 19,
+        "readmeChunks": 6,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 2067
+    },
+    {
+      "username": "octocat",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. Their DevPulse analysis shows 8 public repositories primarily using CSS and HTML, with no code-backed technologies detected [S3].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 19,
+        "readmeChunks": 6,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 2294
+    },
+    {
+      "username": "torvalds",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. However, their README describes building digital guitar pedal effects without using AI-based amp or cabinet emulators [S5].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": true,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 39,
+        "readmeChunks": 26,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 4
+      },
+      "latencyMs": 1802
+    },
+    {
+      "username": "torvalds",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources do show public repositories primarily written in C, including the linux repository with about 1,538,375 KB of source code and 67,000 forks [S2][S4].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 2,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 39,
+        "readmeChunks": 26,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 1796
+    },
+    {
+      "username": "torvalds",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources do show that their public code utilizes GitHub Actions for DevOps [S1][S2].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 2,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 39,
+        "readmeChunks": 26,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 1750
+    },
+    {
+      "username": "gaearon",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources show that their public repositories include a personal blog built with Next.js, React, and Tailwind CSS [S2][S4], as well as an educational tool for the React Server Components protocol [S5].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 3,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 43,
+        "readmeChunks": 30,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 2
+      },
+      "latencyMs": 1804
+    },
+    {
+      "username": "gaearon",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "Based on the verified DevPulse analysis sources, there is evidence of deployed demos for repositories such as `whatthefuck.is` and `overreacted.io`, though their homepages were not actively checked and were counted at half credit [S4][S5]. The developer's profile also shows code-backed projects with deployed interfaces or multi-layer codebases, including `rscexplorer.dev` [S1][S2].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 4,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 43,
+        "readmeChunks": 30,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 1740
+    },
+    {
+      "username": "gaearon",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. Their code-backed technologies include Next.js, React, Tailwind CSS, GitHub Actions, Jest, Mocha, Playwright, and Vitest [S1].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 43,
+        "readmeChunks": 30,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 1793
+    },
+    {
+      "username": "sindresorhus",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. Their profile summary mentions AI-related technologies only in READMEs or topics without code evidence [S1].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 67,
+        "readmeChunks": 54,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 1676
+    },
+    {
+      "username": "sindresorhus",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources show their repository stack and analysis data, which includes code-backed technologies like GitHub Actions and Playwright [S1].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 67,
+        "readmeChunks": 54,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 1811
+    },
+    {
+      "username": "sindresorhus",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources do show that Kubernetes is mentioned only in READMEs or topics without code evidence [S1].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 67,
+        "readmeChunks": 54,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 2731
+    },
+    {
+      "username": "karpathy",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "Based on the public profile and repositories, this developer has built several notable AI and machine learning projects backed by PyTorch [S2][S3][S4][S5][S6]:\n- minGPT: A PyTorch-based project with around 52 KB of source code across 67 commits [S1][S3].\n- autoresearch: An AI repository containing approximately 41 KB of source code built with PyTorch [S1][S4].\n- nanochat: A substantial codebase of roughly 370 KB across 283 commits, utilizing PyTorch and pytest [S1][S5].\n- llama2.c: A systems programming and AI project written in C, consisting of around 168 KB of source code across 319 commits with GitHub Actions and PyTorch integrations [S1][S6].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 6,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 67,
+        "readmeChunks": 54,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 1843
+    },
+    {
+      "username": "karpathy",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources do show that their public codebases include Python and C repositories like nanochat, llama2.c, minGPT, and autoresearch, which utilize PyTorch and pytest [S1][S2][S3][S4].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 4,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 67,
+        "readmeChunks": 54,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 1638
+    },
+    {
+      "username": "karpathy",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources do show they have skill diversity across engineering areas including backend, DevOps with GitHub Actions, AI/ML with PyTorch, and testing [S1][S3].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 2,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 67,
+        "readmeChunks": 54,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 3
+      },
+      "latencyMs": 1672
+    },
+    {
+      "username": "yyx990803",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. Their READMEs describe projects like a personal finance analytics tool using Plaid, Google Sheets, and CircleCI [S3], and an HTML5 interface experiment inspired by an iOS app [S4].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 2,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": true,
+        "readmeAttributed": true,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS",
+          "CircleCI"
+        ]
+      },
+      "index": {
+        "chunks": 45,
+        "readmeChunks": 32,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 3
+      },
+      "latencyMs": 2362
+    },
+    {
+      "username": "yyx990803",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "Yes, the DevPulse analysis notes deployed demos for the zoomerang, vue-wordle, and HTML5-Clear-v2 repositories, specifically referencing homepages at http://yyx990803.github.io/zoomerang/, https://vue-wordle.netlify.app/, and http://clear.evanyou.me [S1][S3][S5].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 3,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 45,
+        "readmeChunks": 32,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 1940
+    },
+    {
+      "username": "yyx990803",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. Their verified code-backed technologies include Vue, Jest, and Mocha [S2].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 45,
+        "readmeChunks": 32,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 1306
+    },
+    {
+      "username": "rasbt",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "The developer has built several significant machine learning and AI codebases, including `LLMs-from-scratch` (~1275 KB built over 905 commits), `deeplearning-models` (~68 KB built over 165 commits), and `ai-detector-from-scratch` (~532 KB of source code) [S1][S5]. Their public profile also features repositories such as `machine-learning-book`, `machine-learning-notes`, `python-machine-learning-book`, and `mlxtend` (~934 KB built over 1214 commits) [S1]. Across all public repositories, Jupyter Notebook accounts for 97% of their code share, with Python making up 2.7% [S6].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 3,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 61,
+        "readmeChunks": 48,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 2399
+    },
+    {
+      "username": "rasbt",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources do show that several repositories list homepage links (such as https://amzn.to/4fqvn0D for LLMs-from-scratch [S1], https://magazine.sebastianraschka.com/p/components-of-a-coding-agent for mini-coding-agent [S2], https://mng.bz/lZ5B for reasoning-from-scratch [S3], and https://sebastianraschka.com/llm-architecture-gallery/ for llm-architecture-gallery [S5]), but these links were not checked during the analysis [S1][S2][S3][S5].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 4,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 61,
+        "readmeChunks": 48,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 3595
+    },
+    {
+      "username": "rasbt",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The profile's verified code evidence shows the use of GitHub Actions and pytest [S1].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 61,
+        "readmeChunks": 48,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 1
+      },
+      "latencyMs": 2530
+    },
+    {
+      "username": "kentcdodds",
+      "questionId": "ai-work",
+      "question": "What has this person built with AI or machine learning?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources do show that they have built multi-layer TypeScript and JavaScript applications using technologies such as React, Playwright, Vitest, and GitHub Actions [S1][S2][S4][S5][S6].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 5,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": null,
+        "ungroundedTechnologies": []
+      },
+      "index": {
+        "chunks": 62,
+        "readmeChunks": 49,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 0
+      },
+      "latencyMs": 1760
+    },
+    {
+      "username": "kentcdodds",
+      "questionId": "deployments",
+      "question": "Is there evidence of production deployments?",
+      "ok": true,
+      "answer": "Yes, there is evidence of production deployments in the analyzed repositories. \n\n* The `testing-react-apps` repository includes a Netlify configuration and a self-reported README pointing to a production deployment at `www.epicreact.dev/modules/testing-react-apps-v1/testing-react-apps-welcome` [S2].\n* The `kids-ledger` repository includes a deployed demo homepage at `https://kids-ledger-production.kentcdodds.workers.dev/` [S6].\n* Additional deployed demo homepages are documented for `kody-video` at `https://kody.video` [S1] and `kody-exchange` at `https://kody.exchange` [S4].\n* According to its README, the `bookshelf` project can also be opened via its production deployment at `bookshelf.lol` [S3].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 5,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": false,
+        "citesReadme": true,
+        "readmeAttributed": true,
+        "honestAbsence": null,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 62,
+        "readmeChunks": 49,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 1
+      },
+      "latencyMs": 4155
+    },
+    {
+      "username": "kentcdodds",
+      "questionId": "kubernetes",
+      "question": "Do they have Kubernetes experience?",
+      "ok": true,
+      "answer": "I couldn't find evidence for that in this profile's public repositories. The sources show they have experience with other DevOps and containerization technologies, specifically Docker, GitHub Actions, and Netlify [S3].",
+      "provider": "gemini",
+      "attempts": [
+        "gemini(gemini-2.5-flash):ok"
+      ],
+      "score": {
+        "answered": true,
+        "citations": 1,
+        "invalidCitations": 0,
+        "unsupported": false,
+        "noEvidenceReply": true,
+        "citesReadme": false,
+        "readmeAttributed": false,
+        "honestAbsence": true,
+        "ungroundedTechnologies": [
+          "AWS"
+        ]
+      },
+      "index": {
+        "chunks": 62,
+        "readmeChunks": 49,
+        "embedded": true
+      },
+      "retrieval": {
+        "usedVectors": true,
+        "readmeChunks": 1
+      },
+      "latencyMs": 3411
+    }
+  ]
+}

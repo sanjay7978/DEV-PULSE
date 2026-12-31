@@ -40,6 +40,28 @@ test.describe("signed out", () => {
     await expect(page).toHaveURL(/#projects$/);
   });
 
+  test("the Overview and the dock open it directly, and it switches between projects", async ({ page }) => {
+    await page.goto(`/report/${CACHED_USER}`);
+    const view = page.getByTestId("xray-view");
+    const shortcuts = page.getByTestId("xray-shortcuts").getByTestId("xray-button");
+    await expect(shortcuts).toHaveCount(3);
+    await shortcuts.first().click();
+    await expect(view).toBeVisible();
+
+    await view.getByLabel("Project to X-ray").selectOption("bakery-ai-agent");
+    await expect(view.getByRole("heading", { name: "bakery-ai-agent" })).toBeVisible();
+    await expect(view.getByTestId("xray-box")).toHaveCount(4);
+    await expect(page).toHaveURL(/#xray=bakery-ai-agent$/);
+    await page.keyboard.press("Escape");
+    await expect(view).toBeHidden();
+    await expect(shortcuts.first()).toBeFocused();
+
+    await page.getByTestId("report-tabs").scrollIntoViewIfNeeded();
+    await page.getByTestId("dock-xray").click();
+    await expect(view).toBeVisible();
+    await expect(view.getByLabel("Project to X-ray")).not.toHaveValue("");
+  });
+
   test("PNG export reports a decode error and retries with a valid PNG", async ({ page }, testInfo) => {
     await page.addInitScript(() => {
       const decode = HTMLImageElement.prototype.decode;

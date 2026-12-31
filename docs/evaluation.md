@@ -31,21 +31,21 @@ Eight well-known profiles is a small sample; the filter's behavior on bad output
 - honest "no evidence" replies when the profile has no code evidence for the technology asked about
 - latency
 
-It needs a local Postgres with pgvector (it refuses to write to a remote database) and a Gemini key for embeddings; answers use Gemini and then OpenRouter, like the app. Latest run (see [`eval/results/chat-2026-10-18T19-07-34-456Z.md`](../eval/results/chat-2026-10-18T19-07-34-456Z.md)): a **worst case**. Gemini's free daily quota was used up, so every answer came from the free OpenRouter fallback (`nemotron-3-super`), and Gemini embeddings were rate-limited, so retrieval ran on full-text search only.
+It needs a local Postgres with pgvector (it refuses to write to a remote database) and a Gemini key for embeddings; answers use Gemini and then OpenRouter, like the app. Latest run: [`eval/results/chat-2026-12-31T13-09-24-768Z.md`](../eval/results/chat-2026-12-31T13-09-24-768Z.md), with Gemini answering and embedding.
 
 | Metric | Result |
 |---|---|
-| Questions answered | 22/24 (2 timed out on the free model) |
+| Questions answered | 24/24 |
 | Invalid citations (sources that weren't provided) | 0 |
-| Answers that cite at least one source | 20/22 |
-| Uncited answers flagged as unsupported | 1/22¹ |
-| Honest "no evidence" when the profile lacks the technology | 7/8² |
-| README-based statements attributed to the developer | 4/10³ |
-| Median answer latency (retrieval + answer) | 7.4 s |
+| Answers that cite at least one source | 24/24 |
+| Uncited answers | 0/24 |
+| Honest "no evidence" when the profile lacks the technology | 8/8 |
+| README-based answers whose wording credits the developer | 3/5¹ |
+| Median answer latency (retrieval + answer) | 1.8 s |
 
-¹ The model cited correctly but in full-width brackets (【S5】). The app now accepts those, so this answer would pass.
-² The eighth answer was also honest ("no code‑level evidence"). The checker missed the wording and now counts it.
-³ The real weakness: after "I couldn't find evidence…", the free model tends to add "The sources show they built X" without saying it comes from a README. The prompt asks for attribution, and the UI still badges every README source as self-reported.
+¹ The weak spot: after "I couldn't find evidence…", the model tends to add "The sources show…" without saying it comes from a README. Five answers is too few to call it better or worse than before. So the app doesn't rely on the wording: every citation of a README source is labelled **README** right at the claim, from the source's own type.
+
+An [earlier run](../eval/results/chat-2026-10-18T19-07-34-456Z.md) is a worst case. Gemini's free quota was used up, so the free OpenRouter model answered and retrieval ran on full-text search only: 22/24 answered, 20/22 with a citation, 4/10 README-based answers credited, 7.4 s.
 
 **What the eval has caught so far:**
 - an answer presenting README text as verified (the prompt now requires same-sentence attribution)

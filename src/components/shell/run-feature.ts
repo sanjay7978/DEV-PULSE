@@ -6,6 +6,7 @@ import type { ReportAction } from "@/lib/features";
 import { OPEN_LAUNCHER_EVENT } from "@/lib/features";
 import { OPEN_THREE_WAY_EVENT } from "@/lib/report-tabs";
 import { prefersReducedMotion } from "@/lib/use-in-view";
+import { openXray } from "@/components/report/xray/xray-context";
 import { openReadmeCards } from "@/components/report/readme-cards";
 import { toast } from "@/components/ui/toast";
 import { openRecruiterLink } from "@/components/brief/recruiter-links";
@@ -53,6 +54,11 @@ export function runReportAction(action: ReportAction): void {
       if (document.querySelector('[data-testid="viva-dialog"]')) openViva();
       else openTab("interview");
       break;
+    case "xray":
+      // The diagram needs a stored report; the landing sample shows its projects instead.
+      if (document.querySelector('[data-testid="xray-view"]')) openXray();
+      else openTab("projects");
+      break;
     case "three-way":
       openTab("job-fit");
       window.dispatchEvent(new Event(OPEN_THREE_WAY_EVENT));
@@ -63,6 +69,11 @@ export function runReportAction(action: ReportAction): void {
       else toast("Sign in and open a report, then make a recruiter link from Share");
       break;
     case "scroll":
+      // The timeline card appears with the second analysis.
+      if (action.target === "score-timeline-section" && !document.querySelector(`[data-testid="${action.target}"]`)) {
+        toast("The score timeline appears once this profile has been analyzed twice");
+        break;
+      }
       if (action.tab) openTab(action.tab);
       requestAnimationFrame(() => scrollTo(`[data-testid="${action.target}"]`));
       break;

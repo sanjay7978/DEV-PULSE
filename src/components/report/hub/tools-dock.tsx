@@ -96,7 +96,7 @@ export function ToolsDock({ username, signedIn }: { username: string; signedIn: 
   const items: DockItem[] = [
     { id: "viva", label: "AI Viva", icon: MessageSquareCode, tint: "var(--star-1)", action: { type: "viva" } },
     { id: "three-way", label: "Three-way match", icon: Blend, tint: "var(--star-5)", action: { type: "three-way" } },
-    { id: "xray", label: "Repo X-ray", icon: ScanSearch, tint: "var(--star-2)", action: { type: "scroll", target: "projects-grid", tab: "projects" } },
+    { id: "xray", label: "Repo X-ray", icon: ScanSearch, tint: "var(--star-2)", action: { type: "xray" } },
     { id: "chat", label: "Ask the profile", icon: MessagesSquare, tint: "var(--star-1)", action: { type: "tab", tab: "chat" } },
     ...(signedIn
       ? ([

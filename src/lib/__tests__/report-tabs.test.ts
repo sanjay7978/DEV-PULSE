@@ -85,6 +85,13 @@ describe("command palette", () => {
     }
   });
 
+  it("offers the Repo X-ray only where a report can draw one", () => {
+    expect(ids("x-ray")).not.toContain("xray");
+    for (const query of ["x-ray", "xray", "architecture"]) {
+      expect(paletteCommands(query, { onReport: true, xray: true }).map((command) => command.id)).toContain("xray");
+    }
+  });
+
   it("offers the score timeline only where it's on the page", () => {
     expect(ids("score timeline")).not.toContain("timeline");
     expect(paletteCommands("what changed", { onReport: true, timeline: true }).map((command) => command.id)).toContain("timeline");
