@@ -21,6 +21,8 @@ interface FeatureBrowserProps {
   /** ... or titled groups (the launcher). */
   groups?: FeatureGroup[];
   signedIn: boolean;
+  /** The sample report is on this page: tools that work on it (`sampleTab`) open there instead of asking to sign in. */
+  sample?: boolean;
   /** Previews rendered on the server, by feature id. They win over the schematics. */
   extras?: Partial<Record<string, ReactNode>>;
   /** The feature previewed until a row is hovered or focused. */
@@ -31,8 +33,9 @@ interface FeatureBrowserProps {
   variant?: "showcase" | "compact";
 }
 
-function Row({ feature, signedIn, active, onPreview, onRun, compact }: { feature: Feature; signedIn: boolean; active: boolean; onPreview: () => void; onRun?: (feature: Feature) => void; compact: boolean }) {
-  const locked = feature.requiresAuth && !signedIn;
+function Row({ feature, signedIn, sample, active, onPreview, onRun, compact }: { feature: Feature; signedIn: boolean; sample: boolean; active: boolean; onPreview: () => void; onRun?: (feature: Feature) => void; compact: boolean }) {
+  const sampleTab = sample && !signedIn ? feature.sampleTab : undefined;
+  const locked = feature.requiresAuth && !signedIn && !sampleTab;
   const body = (
     <>
       <FeatureGlyph icon={feature.icon} />
@@ -53,6 +56,10 @@ function Row({ feature, signedIn, active, onPreview, onRun, compact }: { feature
         <button type="button" className={className} onClick={() => onRun(feature)}>
           {body}
         </button>
+      ) : sampleTab ? (
+        <button type="button" className={className} onClick={() => runReportAction({ type: "tab", tab: sampleTab })}>
+          {body}
+        </button>
       ) : feature.kind === "page" ? (
         <Link href={locked ? "/api/auth/login" : feature.href} className={className}>
           {body}
@@ -67,7 +74,7 @@ function Row({ feature, signedIn, active, onPreview, onRun, compact }: { feature
 }
 
 /** A feature list with one large preview that follows the row under the pointer or focus. */
-export function FeatureBrowser({ features, groups, signedIn, extras = {}, lead, onRun, variant = "showcase" }: FeatureBrowserProps) {
+export function FeatureBrowser({ features, groups, signedIn, sample = false, extras = {}, lead, onRun, variant = "showcase" }: FeatureBrowserProps) {
   const compact = variant === "compact";
   const all = groups ? groups.flatMap((group) => group.features) : (features ?? []);
   const [preview, setPreview] = useState(lead);
@@ -81,6 +88,7 @@ export function FeatureBrowser({ features, groups, signedIn, extras = {}, lead, 
         key={feature.id}
         feature={feature}
         signedIn={signedIn}
+        sample={sample}
         active={preview === feature.id}
         onPreview={() => previewable(feature.id) && setPreview(feature.id)}
         onRun={onRun}

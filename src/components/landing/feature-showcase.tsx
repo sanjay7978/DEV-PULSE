@@ -32,7 +32,7 @@ function Panel({
   const features = [...featuresInSection(section)].sort((a, b) => Number(a.kind === "page") - Number(b.kind === "page"));
   return (
     <div role="tabpanel" id={id} aria-labelledby={labelledBy} hidden={hidden}>
-      <FeatureBrowser features={features} signedIn={signedIn} extras={extras} lead={LEAD[section]} />
+      <FeatureBrowser features={features} signedIn={signedIn} sample extras={extras} lead={LEAD[section]} />
     </div>
   );
 }

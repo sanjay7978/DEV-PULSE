@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildResumeClaimsPrompt, extractResumeClaims, extractResumeClaimsByRules, groundResumeClaims, parseResumeClaims } from "@/services/ai/resume-claims";
+import { extractResumeClaimsByRules, groundResumeClaims } from "@/lib/resume-claims";
+import { buildResumeClaimsPrompt, extractResumeClaims, parseResumeClaims } from "@/services/ai/resume-claims";
 import { type LlmProvider, ProviderError } from "@/services/ai/types";
 
 const RESUME = `Priya Sharma

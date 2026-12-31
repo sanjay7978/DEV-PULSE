@@ -63,6 +63,8 @@ export function Hub({
   const Section = headingLevel === "h1" ? "h2" : "h3";
   const Sub = headingLevel === "h1" ? "h3" : "h4";
   const tools = { available: interviewQuestions, viewerSignedIn };
+  // The landing sample opens Job fit and Resume to everyone, run in the browser on example text.
+  const sample = !shareable && !interviewQuestions;
   const constellation = buildConstellation(result);
   // Phones get a taller sky, so stars are big enough to tap.
   const compactConstellation = buildConstellation(result, { width: 520, height: 600 });
@@ -76,15 +78,15 @@ export function Hub({
     { id: "code", lazy: true, content: <CodeTab key="code" result={result} proofs={proofs} Section={Section} /> },
     { id: "roadmap", locked: !interviewQuestions, content: <RoadmapTab key="roadmap" username={username} Section={Section} {...tools} /> },
     { id: "showcase", lazy: true, content: <Showcase key="showcase" storyUrl={storyUrl} /> },
-    { id: "job-fit", locked: !interviewQuestions, content: <JobFitTab key="job-fit" username={username} Section={Section} {...tools} /> },
-    { id: "resume", locked: !interviewQuestions, content: <ResumeTab key="resume" username={username} {...tools} /> },
+    { id: "job-fit", locked: !interviewQuestions && !sample, content: <JobFitTab key="job-fit" sample={sample} username={username} Section={Section} {...tools} /> },
+    { id: "resume", locked: !interviewQuestions && !sample, content: <ResumeTab key="resume" sample={sample} username={username} {...tools} /> },
     { id: "interview", locked: !interviewQuestions, content: <InterviewTab key="interview" username={username} report={{ technologies: result.technologies, languageShare: result.languageShare, projects: result.projects, repositories: result.repositories, meta: result.meta, profile: result.profile }} Section={Section} {...tools} /> },
     { id: "chat", locked: !interviewQuestions, content: <ChatTab key="chat" username={username} Section={Section} {...tools} /> },
   ];
 
   return (
     <ProofProvider report={proofs ? { projects: result.projects, scoring: result.scoring, profile: result.profile } : null}>
-    <article aria-labelledby="report-name" className="space-y-6" data-story-url={storyUrl}>
+    <article aria-labelledby="report-name" className="space-y-6" data-story-url={storyUrl} data-sample-report={sample ? "" : undefined}>
       <Hero result={result} Name={headingLevel} shareable={shareable} initialRole={initialRole} tools={interviewQuestions} />
 
       {constellation.stars.length > 0 && (

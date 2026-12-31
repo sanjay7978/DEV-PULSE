@@ -117,7 +117,7 @@ function ProjectCard({ project, username }: { project: ProjectCheck; username: s
  * produced the result is available), skills in three groups, what GitHub
  * can't show, and questions for the gaps.
  */
-export function ResumeCheckReport({ result, form }: { result: ResumeCheckResult; form?: FormData }) {
+export function ResumeCheckReport({ result, form, sample = false }: { result: ResumeCheckResult; form?: FormData; sample?: boolean }) {
   const { summary } = result;
   return (
     <article className="space-y-8" aria-labelledby="resume-check-title" data-testid="resume-check-result">
@@ -145,11 +145,11 @@ export function ResumeCheckReport({ result, form }: { result: ResumeCheckResult;
         )}
         <p className="mt-4 text-xs text-subtle-foreground">
           &quot;Not visible&quot; means no public code shows it, not that the claim is false: it may come from private or work projects.
-          {result.extraction.limited && " Claims were read by keyword rules (AI unavailable), so only skills were checked, not projects or experience."}
-          {" "}Checked against the analysis of {new Date(result.analyzedAt).toLocaleDateString("en-US", { dateStyle: "medium" })}.{" "}
-          <Link href={`/report/${encodeURIComponent(result.username.toLowerCase())}`} className="underline underline-offset-2 hover:text-foreground" data-print-hide>
+          {result.extraction.limited && " Claims were read by keyword rules, without AI, so only skills were checked, not projects or experience."}
+          {" "}Checked against the analysis of {new Date(result.analyzedAt).toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" })}.{" "}
+          {!sample && <Link href={`/report/${encodeURIComponent(result.username.toLowerCase())}`} className="underline underline-offset-2 hover:text-foreground" data-print-hide>
             Open the full GitHub report
-          </Link>
+          </Link>}
         </p>
       </Card>
 

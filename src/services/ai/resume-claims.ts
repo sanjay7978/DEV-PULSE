@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { extractRequirementsByRules, termPattern } from "@/lib/job-match";
-import { type InsightsSource, RESUME_EXPERIENCE_KINDS, type ResumeClaims, resumeClaimsSchema } from "@/lib/schemas";
+import { extractResumeClaimsByRules, groundResumeClaims, MAX_SKILLS } from "@/lib/resume-claims";
+import { type InsightsSource, RESUME_EXPERIENCE_KINDS, type ResumeClaims } from "@/lib/schemas";
 import { type AttemptLog, configuredProviders, runWithFallback } from "./fallback";
 import { sanitizeUntrusted } from "./prompt";
 import type { LlmProvider } from "./types";
@@ -16,7 +16,6 @@ import type { LlmProvider } from "./types";
 /** Bump when the prompt or grounding changes; it keys the claims cache. */
 export const RESUME_EXTRACTOR_VERSION = "2026.10.1";
 
-const MAX_SKILLS = 40;
 const MAX_PROJECTS = 10;
 const MAX_EXPERIENCE = 10;
 /** Leaves the OpenRouter fallback room for a slow free model; the route allows 60 s. */
@@ -84,7 +83,7 @@ const looseYear = z
   });
 const text = (max: number) => z.string().trim().min(1).transform((value) => value.slice(0, max));
 
-/** Lenient on shape (models vary), strict on content; resumeClaimsSchema re-checks the result. */
+/** Lenient on shape (models vary), strict on content; groundResumeClaims re-checks the result. */
 const rawClaimsSchema = z.object({
   skills: z.array(z.unknown()).default([]).transform((items) => items.flatMap((item) => (typeof item === "string" && item.trim() ? [item.trim().slice(0, 60)] : []))),
   projects: z
@@ -128,58 +127,6 @@ export function buildResumeClaimsPrompt(resumeText: string): string {
   // Keep line breaks (they carry section structure); strip control characters and angle brackets per line.
   const lines = resumeText.split(/\r?\n/).map((line) => sanitizeUntrusted(line, 500) ?? "");
   return ["<untrusted_resume>", lines.join("\n").replace(/\n{3,}/g, "\n\n").trim(), "</untrusted_resume>"].join("\n");
-}
-
-/** Letters and digits only, lowercase: "Fin-Track (2024)" → "fintrack2024". For "does this name appear" checks. */
-const squash = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "");
-
-/**
- * Drops every claim that isn't in the resume text: skills and technologies by
- * whole-term match, project names and titles by their letters and digits.
- * Returns what was dropped, for logging and the eval.
- */
-export function groundResumeClaims(claims: ResumeClaims, resumeText: string): { claims: ResumeClaims; dropped: string[] } {
-  const dropped: string[] = [];
-  const squashed = squash(resumeText);
-  const present = (term: string) => {
-    try {
-      return termPattern(term).test(resumeText);
-    } catch {
-      return false;
-    }
-  };
-  const keep = <T>(items: T[], label: (item: T) => string, test: (item: T) => boolean) =>
-    items.filter((item) => {
-      const ok = test(item);
-      if (!ok) dropped.push(label(item));
-      return ok;
-    });
-
-  const seen = new Set<string>();
-  const skills = keep(claims.skills, (skill) => skill, present).filter((skill) => {
-    const key = skill.toLowerCase();
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-  const projects = keep(claims.projects, (project) => project.name, (project) => squash(project.name).length >= 2 && squashed.includes(squash(project.name))).map((project) => ({
-    ...project,
-    technologies: keep(project.technologies, (technology) => technology, present),
-  }));
-  const experience = keep(claims.experience, (item) => item.title, (item) => squash(item.title).length >= 2 && squashed.includes(squash(item.title))).map((item) => ({
-    ...item,
-    organization: item.organization && squashed.includes(squash(item.organization)) ? item.organization : null,
-  }));
-  return { claims: resumeClaimsSchema.parse({ skills, projects, experience }), dropped };
-}
-
-/** Without an LLM: skills found by the job-match keyword rules; no projects or experience. */
-export function extractResumeClaimsByRules(resumeText: string): ResumeClaims {
-  const skills = extractRequirementsByRules(resumeText)
-    .filter((item) => item.kind !== "other")
-    .map((item) => item.name)
-    .slice(0, MAX_SKILLS);
-  return { skills, projects: [], experience: [] };
 }
 
 export interface ResumeClaimsOutcome {

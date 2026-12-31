@@ -55,6 +55,8 @@ interface BaseFeature {
   icon: FeatureIcon;
   keywords: string;
   requiresAuth: boolean;
+  /** Works without sign-in on the landing sample report, in this tab. */
+  sampleTab?: ReportTabId;
 }
 
 export interface PageFeature extends BaseFeature {
@@ -118,6 +120,7 @@ export const FEATURES: Feature[] = [
     description: "Check every resume claim against the code.",
     keywords: "cv claims pdf upload lines",
     requiresAuth: true,
+    sampleTab: "resume",
   },
   {
     kind: "page",
@@ -232,6 +235,7 @@ export const FEATURES: Feature[] = [
     description: "Paste a job description, see what the code proves.",
     keywords: "jd job description match requirements",
     requiresAuth: true,
+    sampleTab: "job-fit",
   },
   {
     kind: "report",

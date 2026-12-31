@@ -60,7 +60,7 @@ Also comfortable with Tailwind CSS and TypeScript.`);
     await page.getByRole("button", { name: "Check the resume" }).click();
 
     const result = page.getByTestId("resume-check-result");
-    await expect(result).toContainText("Claims were read by keyword rules (AI unavailable)");
+    await expect(result).toContainText("Claims were read by keyword rules, without AI");
     await expect(page.getByTestId("skills-backed")).toContainText("Tailwind CSS");
     await expect(page.getByTestId("project-check")).toHaveCount(0);
   });
