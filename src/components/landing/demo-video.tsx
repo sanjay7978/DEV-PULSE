@@ -39,7 +39,7 @@ export function DemoVideo() {
       playsInline
       preload={near ? "metadata" : "none"}
       controls={reduced}
-      aria-label="A one-minute tour of DevPulse: analyzing a profile, the code constellation, proof of a skill, Year in code and the developer card"
+      aria-label="A one-minute tour of DevPulse: analyzing a profile, the code constellation, proof of a skill, Year in code, the developer card and matching the sample against a job"
       data-testid="demo-video"
     >
       <source src="/demo/devpulse-demo.webm" type="video/webm" />

@@ -309,11 +309,9 @@ test.describe("signed in", () => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/shortlist");
     await page.getByLabel("GitHub usernames").fill(`${SECOND_USER}, ${CACHED_USER}`);
-    await page.getByRole("button", { name: /Rank against a job description/ }).click();
     await page.getByLabel("Job description").fill(readFileSync("src/lib/__tests__/fixtures/ai-engineer-jd.txt", "utf8"));
     await page.getByRole("button", { name: "Rank 2 profiles" }).click();
     await expect(page.getByTestId("fit")).toHaveCount(2);
-    await page.getByRole("button", { name: /Rank against a job description/ }).click();
     await settle(page);
     await shootPadded(page, page.locator("main"), `${DIR}/shortlist.png`, 0);
   });

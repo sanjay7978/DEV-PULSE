@@ -85,7 +85,7 @@ Each skill has a button that opens the lines that prove it, read from GitHub at 
 <p align="center">
   <a href="https://dev-pulse-alpha-nine.vercel.app/demo/devpulse-demo.mp4"><img src="docs/demo.gif" width="840" alt="Screen recording: a scored report, the constellation of repositories, then a drawer with the lines of code behind one skill"></a>
   <br>
-  <sub>Recorded on seeded data under the October rules, when this profile still scored 75. <a href="https://dev-pulse-alpha-nine.vercel.app/demo/devpulse-demo.mp4">Watch the full minute</a>.</sub>
+  <sub>Recorded offline from the landing page's sample report. <a href="https://dev-pulse-alpha-nine.vercel.app/demo/devpulse-demo.mp4">Watch the full minute</a>.</sub>
 </p>
 
 ## Where AI is allowed
@@ -172,7 +172,7 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:3000/#sample](http://localhost:3000/#sample) for the report, or [localhost:3000/trust](http://localhost:3000/trust) to attack the engine.
+Open [localhost:3000/#sample](http://localhost:3000/#sample) for the report (Job fit and Resume check work on it too, right in the browser), or [localhost:3000/trust](http://localhost:3000/trust) to attack the engine.
 
 To analyze live profiles you need PostgreSQL with pgvector and a GitHub token. Sign-in needs a Google OAuth client. [Setup](docs/setup.md) covers configuration, scripts and deployment.
 
