@@ -171,6 +171,8 @@ test.describe("code constellation", () => {
     const sky = page.getByTestId("constellation");
     await expect(sky.getByRole("heading", { name: "Code constellation" })).toBeVisible();
     await expect(sky).toContainText(/\d+ repositories in \d+ languages/);
+    // The sky draws once it is near the screen.
+    await sky.scrollIntoViewIfNeeded();
     await expect(page.getByTestId("constellation-stage")).toHaveAttribute("data-ready", "true");
 
     // Stars drift with the sky, so drive them with the keyboard.
@@ -189,6 +191,34 @@ test.describe("code constellation", () => {
     await expect(card).toBeInViewport();
   });
 
+  test("the evidence comes before the sky, and other tabs don't show it", async ({ page }) => {
+    for (const width of [1280, 375]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`/report/${CACHED_USER}`);
+      const top = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
+      expect(await top("report-tabs")).toBeLessThan(await top("score-breakdown"));
+      expect(await top("score-breakdown")).toBeLessThan(await top("constellation"));
+      expect(await top("constellation")).toBeLessThan(await top("fix-plan-section"));
+    }
+    await page.getByRole("tab", { name: /^Skills/ }).click();
+    await expect(page.getByTestId("constellation")).toBeHidden();
+  });
+
+  test("the feature menu opens the sky from another tab", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`/report/${CACHED_USER}#skills`);
+    await expect(page.getByRole("tab", { name: /^Skills/ })).toHaveAttribute("aria-selected", "true");
+    const launcher = page.getByTestId("feature-launcher");
+    await page.evaluate(() => window.dispatchEvent(new Event("devpulse:open-launcher")));
+    await launcher.getByRole("button", { name: /Code constellation/ }).first().click();
+    await expect(page.getByRole("tab", { name: /^Overview/ })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("constellation")).toBeInViewport();
+    // It was laid out while its tab was hidden, so check it really drew.
+    await expect(page.getByTestId("constellation-stage")).toHaveAttribute("data-ready", "true");
+    const canvas = (await page.getByTestId("constellation-stage").locator("canvas").boundingBox())!;
+    expect(canvas.width).toBeGreaterThan(300);
+  });
+
   test("a technology lights up its constellation", async ({ page }) => {
     await page.goto(`/report/${CACHED_USER}`);
     const sky = page.getByTestId("constellation");
@@ -204,6 +234,7 @@ test.describe("code constellation", () => {
   test("the time machine replays repos being created", async ({ page }) => {
     await page.goto(`/report/${CACHED_USER}`);
     const sky = page.getByTestId("constellation");
+    await sky.scrollIntoViewIfNeeded();
     await expect(page.getByTestId("constellation-stage")).toHaveAttribute("data-ready", "true");
     const total = await sky.getByTestId("constellation-star-button").count();
     await expect(sky.getByTestId("constellation-time")).toContainText(`${total} of ${total} repos`);

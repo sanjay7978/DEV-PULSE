@@ -84,17 +84,21 @@ test("demo", async ({ page }) => {
   await page.waitForURL(`**/report/${CACHED_USER}`);
   await page.getByTestId("report-tabs").waitFor();
 
-  // 3. The score gauge counts up; then the code constellation.
+  // 3. The score gauge counts up; then the evidence and the code constellation.
   await pause(page, 3_000);
   await glideScroll(page, 620, 1_600);
   await pause(page, 1_500);
   const sky = page.getByTestId("constellation");
+  // Stop with its title just below the sticky tab bar.
+  await glideScroll(page, (await sky.boundingBox())!.y - 140, 1_800);
   const star = sky.getByTestId("constellation-star-button").first();
   await star.focus();
   await pause(page, 2_000);
   await page.keyboard.press("Escape");
 
   // 4. Skills, and the code behind a claim (this proof is seeded, so it shows real code offline).
+  await page.getByTestId("report-tabs").evaluate((element) => window.scrollTo({ top: element.getBoundingClientRect().top + window.scrollY - 90, behavior: "smooth" }));
+  await pause(page, 900);
   await glideClick(page, page.getByRole("tab", { name: /^Skills/ }));
   await pause(page, 1_800);
   const proof = page.getByRole("button", { name: "Show the code that proves React" });

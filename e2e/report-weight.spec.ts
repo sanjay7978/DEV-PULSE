@@ -23,6 +23,11 @@ for (const [who, storageState] of VIEWERS) {
     test.use({ storageState });
     test(`the report loads under ${DOM_BUDGET} elements`, async ({ page }) => {
       await page.goto(`/report/${CACHED_USER}`);
+      // On load, with the static sky still in place, and again once the canvas has replaced it.
+      const onLoad = await elementCount(page);
+      test.info().annotations.push({ type: "elements on load", description: String(onLoad) });
+      expect(onLoad).toBeLessThan(DOM_BUDGET);
+      await page.getByTestId("constellation").scrollIntoViewIfNeeded();
       await expect(page.getByTestId("constellation-stage")).toHaveAttribute("data-ready", "true");
       await expect(page.locator("[data-sky-fallback]")).toHaveCount(0);
       expect(await elementCount(page)).toBeLessThan(DOM_BUDGET);
@@ -51,6 +56,7 @@ test("closed dialogs are empty until opened", async ({ page }) => {
 
 test("printing renders every tab and the static sky", async ({ page }) => {
   await page.goto(`/report/${CACHED_USER}`);
+  await page.getByTestId("constellation").scrollIntoViewIfNeeded();
   await expect(page.locator("[data-sky-fallback]")).toHaveCount(0);
   await page.emulateMedia({ media: "print" });
   for (const id of LAZY_PANELS) {

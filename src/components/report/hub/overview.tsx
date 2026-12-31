@@ -18,8 +18,8 @@ const SOURCE_LABELS: Record<AnalysisResult["insightsSource"], string> = {
   rules: "DevPulse rules (no AI)",
 };
 
-/** Overview tab: AI insights, how the score was built, and progress with "Fix my profile" (or the estimated next steps on older reports). */
-export function OverviewTab({ result, Section, Sub, history, recheck }: HubSectionProps & { history: boolean; recheck: boolean }) {
+/** Overview tab: AI insights and how the score was built, then the constellation (`sky`), then progress with "Fix my profile" (or the estimated next steps on older reports). */
+export function OverviewTab({ result, Section, Sub, history, recheck, sky }: HubSectionProps & { history: boolean; recheck: boolean; sky: React.ReactNode }) {
   const { profile, insights } = result;
   const owner = profile.username;
   return (
@@ -109,6 +109,8 @@ export function OverviewTab({ result, Section, Sub, history, recheck }: HubSecti
           </Card>
         </Reveal>
       </div>
+
+      {sky}
 
       <Reveal>
         <Card id="fix-plan" className="scroll-mt-24 p-6 sm:p-8" data-print-avoid-break data-testid="fix-plan-section">

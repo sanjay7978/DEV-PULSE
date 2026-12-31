@@ -150,7 +150,7 @@ export const FEATURES: Feature[] = [
     id: "constellation",
     label: "Code constellation",
     icon: "constellation",
-    action: { type: "scroll", target: "constellation" },
+    action: { type: "scroll", target: "constellation", tab: "overview" },
     description: "Every repo as a star, linked by shared technology.",
     keywords: "sky stars map repos 3d",
     requiresAuth: false,

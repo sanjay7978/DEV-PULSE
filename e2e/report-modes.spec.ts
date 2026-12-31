@@ -85,3 +85,53 @@ test("the arrow keys move within the mode's tabs and between modes", async ({ pa
   await expect(mode(page, "Hire")).toHaveAttribute("aria-checked", "true");
   await expect(tab(page, "Job fit")).toHaveAttribute("aria-selected", "true");
 });
+
+/** Where the open panel starts: right under the site header (64 px) and the sticky tab bar. */
+async function expectAtStart(page: import("@playwright/test").Page, name: string) {
+  const panel = page.getByRole("tabpanel", { name });
+  await expect(panel).toBeVisible();
+  await expect
+    .poll(async () => {
+      const [bar, box] = [(await page.getByRole("tablist", { name: "Report sections" }).boundingBox())!, (await panel.boundingBox())!];
+      const gap = box.y - (bar.y + bar.height);
+      return bar.y >= 60 && gap >= 0 && gap < 60;
+    }, { message: `${name} starts right under the tab bar` })
+    .toBe(true);
+}
+const scrollDeep = (page: import("@playwright/test").Page) => page.getByTestId("fix-plan-section").evaluate((element) => element.scrollIntoView({ block: "start", behavior: "instant" }));
+
+for (const [device, viewport] of [["desktop", { width: 1280, height: 800 }], ["phone", { width: 375, height: 812 }]] as const) {
+  test(`a tab opens at its start after scrolling deep on a ${device}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto(`/report/${CACHED_USER}`);
+
+    // A long tab and a short one, by click.
+    for (const name of ["Projects", "Skills"]) {
+      await tab(page, "Overview").click();
+      await scrollDeep(page);
+      await tab(page, name).click();
+      await expectAtStart(page, name);
+    }
+    // By keyboard, with the focus kept on the tab.
+    await tab(page, "Overview").click();
+    await scrollDeep(page);
+    await tab(page, "Overview").focus();
+    await page.keyboard.press("ArrowRight");
+    await expectAtStart(page, "Skills");
+    await expect(tab(page, "Skills")).toBeFocused();
+    // From ⌘K, the toolbar and in-page links, which all use this event, into another mode.
+    await tab(page, "Overview").click();
+    await scrollDeep(page);
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent("devpulse:open-tab", { detail: "job-fit" })));
+    await expectAtStart(page, "Job fit");
+  });
+}
+
+test("switching tabs without having scrolled past them leaves the page where it is", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto(`/report/${CACHED_USER}`);
+  await page.evaluate(() => window.scrollTo({ top: 200, behavior: "instant" }));
+  await tab(page, "Projects").click();
+  await expect(page.getByRole("tabpanel", { name: "Projects" })).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(200);
+});
