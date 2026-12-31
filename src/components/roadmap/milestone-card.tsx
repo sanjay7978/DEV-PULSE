@@ -1,4 +1,5 @@
-import { CircleCheck, CircleDashed, CircleDot, ExternalLink } from "lucide-react";
+import { ArrowRight, CircleCheck, CircleDashed, CircleDot, ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { Fragment } from "react";
 import { ProofButton } from "@/components/report/proof/proof-context";
 import type { Milestone, MilestoneItem } from "@/lib/skill-roadmap";
@@ -6,7 +7,6 @@ import { cn } from "@/lib/utils";
 import { milestoneAnchor, STATUS_COLORS, STATUS_LABELS } from "./route-line";
 
 const EFFORT_LABELS: Record<Milestone["effort"], string> = { S: "Small: an evening or two", M: "Medium: about a week", L: "Large: a few weeks" };
-const ITEM_ICONS = { demonstrated: CircleCheck, mentioned: CircleDot, "no-evidence": CircleDashed, "not-assessable": CircleDashed } as const;
 
 /** Text with `code` spans. */
 export function RichText({ text }: { text: string }) {
@@ -26,11 +26,11 @@ export function RichText({ text }: { text: string }) {
 }
 
 function Check({ item, username }: { item: MilestoneItem; username: string }) {
-  const Icon = ITEM_ICONS[item.status];
   const shown = item.status === "demonstrated";
+  const Icon = shown ? CircleCheck : item.started ? CircleDot : CircleDashed;
   return (
     <li className="flex gap-3" data-testid="milestone-check" data-status={item.status}>
-      <Icon aria-hidden="true" className={cn("mt-0.5 size-4 shrink-0", shown ? "text-primary" : item.status === "mentioned" ? "text-warning" : "text-subtle-foreground")} />
+      <Icon aria-hidden="true" className={cn("mt-0.5 size-4 shrink-0", shown ? "text-primary" : item.started ? "text-warning" : "text-subtle-foreground")} />
       <div className="min-w-0 text-sm">
         <p>
           <span className="font-medium">{item.name}</span>
@@ -43,7 +43,7 @@ function Check({ item, username }: { item: MilestoneItem; username: string }) {
         </p>
         {item.repos.length > 0 && (
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-            <span className={shown ? "text-primary" : "text-warning"}>{shown ? "Found in" : "Only in the README of"}</span>
+            <span className={shown ? "text-primary" : item.started ? "text-warning" : "text-muted-foreground"}>{shown ? "Found in" : item.started ? "Some code in" : "Mentioned, but not shown in code, in"}</span>
             {item.repos.map((repo) => (
               <a key={repo} href={`https://github.com/${username}/${repo}`} target="_blank" rel="noreferrer" className="font-mono text-muted-foreground underline decoration-border-strong underline-offset-2 hover:text-primary">
                 {repo}
@@ -104,6 +104,12 @@ export function MilestoneCard({ milestone, index, username }: { milestone: Miles
               </li>
             ))}
           </ol>
+          {milestone.fixes.length > 0 && milestone.status !== "done" && (
+            <Link href={`/report/${username.toLowerCase()}#fix-plan`} className="mt-3 inline-flex items-center gap-1 text-sm text-accent underline underline-offset-4" data-testid="milestone-fix-link" data-print-hide>
+              Open Fix my profile
+              <ArrowRight aria-hidden="true" className="size-3.5" />
+            </Link>
+          )}
         </div>
         <div>
           <h4 className="text-sm font-semibold">How DevPulse checks it</h4>

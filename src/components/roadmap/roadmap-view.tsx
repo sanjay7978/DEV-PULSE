@@ -226,7 +226,7 @@ export function RoadmapView({
       </div>
 
       <p className="text-xs text-subtle-foreground">
-        Milestones come from DevPulse&apos;s own detection rules, the same ones behind the score, with no AI. The projected fit re-runs the job match as if each
+        Milestones come from DevPulse&apos;s own detection rules, the same ones behind the score, with no AI. Technologies count only in repos DevPulse counts at half or more, so not in tutorials or bulk uploads. The projected fit re-runs the job match as if each
         milestone were done. Only the job&apos;s requirement names are saved, never the job description or your resume.
       </p>
     </div>

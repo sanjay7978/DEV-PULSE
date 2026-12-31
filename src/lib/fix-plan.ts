@@ -59,7 +59,7 @@ export function fixTitle(step: FixStepDto): string {
 export function fixDetail(step: FixStepDto): string {
   switch (step.kind) {
     case "tests":
-      return "Commit the starter file, then swap the placeholder for a test of one real function. A tests folder is what the score looks for.";
+      return "Commit the starter file, then swap the placeholder for a test of one real function. The score needs at least two test files with real test cases.";
     case "test-runner":
       return step.ecosystem === "python"
         ? "A pytest.ini makes pytest a detected testing tool, which also covers the testing skill area."
