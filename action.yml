@@ -1,0 +1,51 @@
+name: DevPulse
+description: Score a public GitHub profile from its code on every push, see what changed, and get the next fixes with the most points. No AI, no account, no secrets.
+author: R Sanjay
+branding:
+  icon: activity
+  color: green
+
+inputs:
+  username:
+    description: The GitHub profile to score. Set it when the repository belongs to an organization.
+    default: ${{ github.repository_owner }}
+  min-score:
+    description: Fail the run when the score is below this number (0 to 100). Off by default. A partial read never fails the run if a complete one could pass.
+    default: ""
+  token:
+    description: Token for reading public data from GitHub. The workflow's own token is enough.
+    default: ${{ github.token }}
+
+outputs:
+  score:
+    description: The score, 0 to 100.
+    value: ${{ steps.analyze.outputs.score }}
+  change:
+    description: Points gained or lost since the last run. Empty on the first run and after a scoring update.
+    value: ${{ steps.analyze.outputs.change }}
+  partial:
+    description: "'true' when GitHub returned only part of the profile, so the score may be off."
+    value: ${{ steps.analyze.outputs.partial }}
+
+runs:
+  using: composite
+  steps:
+    # The last run's score and evidence keys, so this one can say what changed.
+    - uses: actions/cache/restore@v5
+      with:
+        path: ${{ runner.temp }}/devpulse/snapshot.json
+        key: devpulse-${{ inputs.username }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: devpulse-${{ inputs.username }}-
+    - id: analyze
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/action/dist/index.mjs"
+      env:
+        DEVPULSE_USERNAME: ${{ inputs.username }}
+        DEVPULSE_MIN_SCORE: ${{ inputs.min-score }}
+        DEVPULSE_SNAPSHOT: ${{ runner.temp }}/devpulse/snapshot.json
+        GITHUB_TOKEN: ${{ inputs.token }}
+    - if: ${{ !cancelled() && steps.analyze.outputs.saved == 'true' }}
+      uses: actions/cache/save@v5
+      with:
+        path: ${{ runner.temp }}/devpulse/snapshot.json
+        key: devpulse-${{ inputs.username }}-${{ github.run_id }}-${{ github.run_attempt }}

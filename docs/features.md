@@ -85,6 +85,10 @@ Anyone can open the landing page and read a full sample report without signing i
 
 **UX details:** analysis progress is streamed from the server as real stages (fetching → detecting → scoring → insights), not a fake timer. Light and dark themes with no flash on load. Responsive down to 320 px. Specific states for user not found, organization accounts, rate limits, expired sessions, and profiles with no original repos.
 
+## Check it on every push
+
+The [GitHub Action](github-action.md) runs the scoring engine in your own workflow and writes the score, what changed since the last run, how the repository counts and the next fixes to the run's summary.
+
 ## Show it on your profile
 
 Paste the cards into your `<username>/<username>` README (open **README cards** on your report for ready-made Markdown):

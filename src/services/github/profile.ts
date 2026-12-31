@@ -503,7 +503,10 @@ export interface FetchedProfile {
  */
 export const PROOF_SAMPLES_DEADLINE_MS = 30_000;
 
-export async function fetchGitHubProfile(username: string, { signal }: { signal?: AbortSignal } = {}): Promise<FetchedProfile> {
+export async function fetchGitHubProfile(
+  username: string,
+  { signal, samplesDeadlineMs = PROOF_SAMPLES_DEADLINE_MS }: { signal?: AbortSignal; /** Longer where no request limit applies (the GitHub Action). */ samplesDeadlineMs?: number } = {},
+): Promise<FetchedProfile> {
   const startedAt = Date.now();
   let requests = 0;
   let graphqlCost = 0;
@@ -562,7 +565,7 @@ export async function fetchGitHubProfile(username: string, { signal }: { signal?
       : read;
   });
 
-  const proof = await readProof(user.login, repos, detailed.map((repo) => repo.name), username, startedAt, options);
+  const proof = await readProof(user.login, repos, detailed.map((repo) => repo.name), username, startedAt, samplesDeadlineMs, options);
   repos = repos.map((repo) => ({
     ...repo,
     ...(proof.trees.has(repo.name) ? { tree: proof.trees.get(repo.name), samples: proof.samples.get(repo.name) ?? null } : {}),
@@ -607,7 +610,7 @@ export async function fetchGitHubProfile(username: string, { signal }: { signal?
 }
 
 /** Trees, sampled files and homepage checks. What fails is reported as unread, never as absent. */
-async function readProof(owner: string, repos: RepoInput[], detailedOrder: string[], username: string, startedAt: number, options: GitHubRequestOptions) {
+async function readProof(owner: string, repos: RepoInput[], detailedOrder: string[], username: string, startedAt: number, samplesDeadlineMs: number, options: GitHubRequestOptions) {
   const rank = new Map(detailedOrder.map((name, index) => [name, index]));
   const ordered = [...repos].sort((a, b) => (rank.get(a.name) ?? Infinity) - (rank.get(b.name) ?? Infinity));
   const targets = proofRepos(ordered.filter((repo) => rank.has(repo.name)));
@@ -620,7 +623,7 @@ async function readProof(owner: string, repos: RepoInput[], detailedOrder: strin
     const trees = await fetchAllTrees(owner, targets, options);
     const picks = samplePicks(trees);
     if ([...picks.values()].every((paths) => paths.length === 0)) return { trees, samples: new Map<string, Record<string, string>>() };
-    if (options.signal?.aborted || Date.now() - startedAt > PROOF_SAMPLES_DEADLINE_MS) {
+    if (options.signal?.aborted || Date.now() - startedAt > samplesDeadlineMs) {
       logger.warn("github_proof_samples_skipped", { username, elapsedMs: Date.now() - startedAt });
       return { trees, samples: new Map<string, Record<string, string>>() };
     }

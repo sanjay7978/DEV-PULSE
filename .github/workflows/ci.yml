@@ -46,6 +46,28 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  action:
+    name: GitHub Action
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The bundle is what users run, so it must match the source.
+      - name: The committed bundle is up to date
+        run: npm run action:build && git diff --exit-code -- action/dist
+      # The real thing: this repository scoring its own author with the workflow token.
+      - id: devpulse
+        uses: ./
+      - name: It returned a score
+        run: echo "$SCORE" | grep -Eq '^[0-9]{1,3}$'
+        env:
+          SCORE: ${{ steps.devpulse.outputs.score }}
+
   e2e:
     name: Playwright e2e
     runs-on: ubuntu-latest
