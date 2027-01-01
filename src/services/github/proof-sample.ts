@@ -1,6 +1,6 @@
 import { pickSampleFiles } from "@/engine/evidence";
 import type { RepoInput, TreeFile } from "@/engine";
-import { githubGraphQL, isRateLimited, isTransient, type GitHubRequestOptions } from "./client";
+import { githubGraphQL, isRateLimited, isTransient, orSmaller, type GitHubRequestOptions } from "./client";
 
 /**
  * The two extra rounds behind proof-based scoring, a few repos per request:
@@ -101,36 +101,41 @@ function chunk<T>(items: T[], size: number): T[][] {
 }
 
 /**
- * Runs `read` over small parallel batches. A batch that gets a 502 or a
- * timeout is retried once, one item at a time, so a single huge repo can't
- * take the others down; what still fails is left out of the result.
+ * Runs `read` over small parallel batches. A batch that is slow or fails is
+ * read one item per request instead, so a single huge repo can't take the
+ * others down; what still fails is left out of the result. `onRead` gets each
+ * piece as it arrives (an item can come twice).
  */
-async function readInBatches<Item, Value>(items: Item[], read: (batch: Item[], options: GitHubRequestOptions) => Promise<Map<string, Value>>, options: GitHubRequestOptions): Promise<Map<string, Value>> {
-  const attempt = async (batch: Item[]): Promise<Map<string, Value> | null> => {
-    if (options.signal?.aborted) return null;
+async function readInBatches<Item, Value>(items: Item[], read: (batch: Item[], options: GitHubRequestOptions) => Promise<Map<string, Value>>, options: GitHubRequestOptions, onRead: (piece: Map<string, Value>) => void = () => {}): Promise<Map<string, Value>> {
+  const readPiece = async (batch: Item[], batchOptions: GitHubRequestOptions) => {
+    const piece = await read(batch, batchOptions);
+    onRead(piece);
+    return piece;
+  };
+  const alone = async (item: Item, itemOptions: GitHubRequestOptions): Promise<Map<string, Value>> => {
     try {
-      return await read(batch, { ...options, retry: false });
+      return await readPiece([item], { ...itemOptions, retry: false });
     } catch (error) {
       // Told to back off: keep what was read; the client sends nothing more for this analysis.
-      if (isTransient(error) || isRateLimited(error)) return null;
+      if (isTransient(error) || isRateLimited(error)) return new Map();
       throw error;
     }
   };
   const results = await Promise.all(
-    chunk(items, READ_BATCH).map(async (batch) => {
-      const result = await attempt(batch);
-      if (result) return [result];
-      const alone: Map<string, Value>[] = [];
-      for (const item of batch) alone.push((await attempt([item])) ?? new Map<string, Value>());
-      return alone;
-    }),
+    chunk(items, READ_BATCH).map((batch) =>
+      orSmaller(
+        (batchOptions) => readPiece(batch, batchOptions),
+        async (itemOptions) => new Map((await Promise.all(batch.map((item) => alone(item, itemOptions)))).flatMap((result) => [...result])),
+        options,
+      ),
+    ),
   );
-  return new Map(results.flat().flatMap((result) => [...result]));
+  return new Map(results.flatMap((result) => [...result]));
 }
 
 /** Every repo's tree. Repos GitHub couldn't list are missing from the map. */
-export function fetchAllTrees(owner: string, repos: RepoInput[], options: GitHubRequestOptions = {}): Promise<Map<string, TreeFile[]>> {
-  return readInBatches(repos, (batch, batchOptions) => fetchTrees(owner, batch, batchOptions), options);
+export function fetchAllTrees(owner: string, repos: RepoInput[], options: GitHubRequestOptions = {}, onRead?: (trees: Map<string, TreeFile[]>) => void): Promise<Map<string, TreeFile[]>> {
+  return readInBatches(repos, (batch, batchOptions) => fetchTrees(owner, batch, batchOptions), options, onRead);
 }
 
 /** Every repo's sampled files. Repos GitHub couldn't read are missing from the map. */

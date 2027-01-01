@@ -133,7 +133,7 @@ An uncached analysis logs one `analysis` event:
  "grounding":{"strengthsDropped":0,"sentencesRemoved":1,"invalidCitations":[],"ungroundedTechnologies":["Kubernetes"]},"aiBudgetExhausted":false}
 ```
 
-Failures are logged with a code (`analysis_failed`, `github_detail_batch_retry`, `github_token_rejected`, `cache_store_failed`…); unexpected errors include a short stack, but users only ever see the safe message. Tokens, cookies, emails, and IPs are never logged.
+Failures are logged with a code (`analysis_failed`, `github_detail_batch_split`, `github_token_rejected`, `cache_store_failed`…); unexpected errors include a short stack, but users only ever see the safe message. Tokens, cookies, emails, and IPs are never logged.
 
 ## Security
 
