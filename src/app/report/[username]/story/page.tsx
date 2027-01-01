@@ -20,17 +20,17 @@ const loadReport = cache(async (raw: string) => {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { report } = await loadReport((await params).username);
   const robots = { index: false, follow: false };
-  if (!report) return { title: "Story not found", robots };
+  if (!report) return { title: "Year in code not found", robots };
   const story = originStory(report);
-  const title = `${story.name}'s origin story`;
+  const title = `${story.name}'s years in code`;
   const description = story.span
-    ? `${story.span.label} of building: ${story.today.projects} original projects and ${story.today.technologies} skills proven in code. DevPulse origin story.`
-    : "DevPulse origin story: a developer's journey, told by the code.";
+    ? `${story.span.label} of building: ${story.today.projects} original projects and ${story.today.technologies} skills proven in code. DevPulse Year in code.`
+    : "DevPulse Year in code: a developer's journey, told by the code.";
   return { title, description, robots, openGraph: { title: `${title} · DevPulse`, description, type: "profile" }, twitter: { card: "summary_large_image", title: `${title} · DevPulse`, description } };
 }
 
-/** The developer's journey as a scroll-driven timeline, from the stored report. */
-export default async function OriginStoryPage({ params }: { params: Params }) {
+/** Year in code, from the stored report. Old /wrapped links redirect here with #play. */
+export default async function YearInCodePage({ params }: { params: Params }) {
   const { username, report } = await loadReport((await params).username);
   if (!username) notFound();
   if (!report) redirect(`/report/${encodeURIComponent(username.toLowerCase())}`);
@@ -43,17 +43,16 @@ export default async function OriginStoryPage({ params }: { params: Params }) {
         story={originStory(report)}
         reportPath={`/report/${slug}`}
         repoUrl={(repo) => urls.get(repo) ?? null}
-        storyUrl={`/report/${slug}/story`}
         year={
           report.activity
             ? {
                 report: { profile: report.profile, score: report.score, activity: report.activity, projects: report.projects, languageShare: report.languageShare, technologies: report.technologies },
                 cardUrl: `/api/wrapped/${slug}/card`,
-                shareUrl: `/report/${slug}/wrapped`,
+                shareUrl: `/report/${slug}/story`,
               }
             : undefined
         }
-        links={{ report: `/report/${slug}`, wrapped: report.activity ? `/report/${slug}/wrapped` : null }}
+        reportUrl={`/report/${slug}`}
       />
     </AppShell>
   );

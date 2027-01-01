@@ -9,7 +9,6 @@ import { CodeConstellation } from "../constellation/constellation";
 import { ProofProvider } from "../proof/proof-context";
 import { ProofDrawer } from "../proof/proof-drawer";
 import { XrayView } from "../xray/xray-view";
-import { WrappedPlayer } from "../../wrapped/wrapped-player";
 import { ChatTab } from "./chat";
 import { Hero } from "./hero";
 import { InterviewTab } from "./interview";
@@ -135,19 +134,7 @@ export function Hub({
         id={`card-${username.toLowerCase()}`}
         imageUrl={shareable ? `/api/card/${username.toLowerCase()}` : "/api/card/sample"}
         shareUrl={shareable ? `/report/${username.toLowerCase()}/card` : "/#sample"}
-      />
-      <WrappedPlayer
-        report={{
-          profile: result.profile,
-          score: result.score,
-          activity: result.activity,
-          projects: result.projects,
-          languageShare: result.languageShare,
-          technologies: result.technologies,
-        }}
-        cardUrl={shareable ? `/api/wrapped/${username.toLowerCase()}/card` : "/api/wrapped/sample-card"}
-        shareUrl={shareable ? `/report/${username.toLowerCase()}/wrapped` : "/#sample"}
-        storyUrl={storyUrl}
+        yearUrl={storyUrl}
       />
     </ProofProvider>
   );

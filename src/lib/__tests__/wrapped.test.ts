@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
 import { analysisResultSchema } from "@/lib/schemas";
+import { ownOriginals } from "@/lib/own-projects";
 import { currentStreak, longestStreak, pickSlides, WRAPPED_DAYS, weekdayIndex, wrappedStats, type WrappedReport } from "@/lib/wrapped";
 
 const demo = analysisResultSchema.parse(demoReport);
@@ -57,6 +58,9 @@ describe("wrappedStats", () => {
     // The profile README repo is never a project.
     expect(stats.projectOfYear?.name).not.toBe("sanjay7978");
     expect(stats.newProjects.map((project) => project.name)).not.toContain("sanjay7978");
+    // The page shows these next to the timeline, so both count only the developer's own originals.
+    const own = ownOriginals(demo).map((project) => project.name);
+    for (const project of stats.newProjects) expect(own).toContain(project.name);
     expect(demo.projects.map((project) => project.name)).toContain(stats.projectOfYear?.name);
   });
 

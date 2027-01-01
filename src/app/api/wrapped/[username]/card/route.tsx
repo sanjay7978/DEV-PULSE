@@ -25,7 +25,7 @@ export const GET = withRequestLogging<{ params: Promise<{ username: string }> }>
       ...STORY_SIZE,
       headers: {
         "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
-        "Content-Disposition": `inline; filename="devpulse-wrapped-${report.profile.username.toLowerCase()}.png"`,
+        "Content-Disposition": `inline; filename="devpulse-year-${report.profile.username.toLowerCase()}.png"`,
       },
     });
   } catch (error) {

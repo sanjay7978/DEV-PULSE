@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Blend, WalletCards, Command as CommandIcon, FileText, LayoutGrid, LayoutPanelTop, MessageSquareCode, Milestone, Moon, Search, Sparkles, UserSearch, Wrench, History, BriefcaseBusiness, ScanLine } from "lucide-react";
+import { ArrowRight, Blend, WalletCards, Command as CommandIcon, FileText, LayoutGrid, LayoutPanelTop, MessageSquareCode, Moon, Search, Sparkles, UserSearch, Wrench, History, BriefcaseBusiness, ScanLine } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OPEN_TAB_EVENT } from "@/components/report/hub/report-tabs";
@@ -10,14 +10,13 @@ import { OPEN_THREE_WAY_EVENT } from "@/lib/report-tabs";
 import { type Command, paletteCommands } from "@/lib/command-palette";
 import { cn } from "@/lib/utils";
 import { openCard } from "@/lib/dev-card";
-import { openWrapped } from "@/lib/wrapped";
 import { openViva } from "@/components/interview/viva-session";
 import { runReportAction } from "@/components/shell/run-feature";
 import { openRecruiterLink } from "@/components/brief/recruiter-links";
 
 export const OPEN_PALETTE_EVENT = "devpulse:open-palette";
 
-const ICONS: Record<Command["kind"], typeof Search> = { go: FileText, tab: LayoutPanelTop, analyze: UserSearch, theme: Moon, wrapped: Sparkles, story: Milestone, card: WalletCards, viva: MessageSquareCode, "three-way": Blend, fix: Wrench, timeline: History, recruiter: BriefcaseBusiness, xray: ScanLine, features: LayoutGrid };
+const ICONS: Record<Command["kind"], typeof Search> = { go: FileText, tab: LayoutPanelTop, analyze: UserSearch, theme: Moon, story: Sparkles, card: WalletCards, viva: MessageSquareCode, "three-way": Blend, fix: Wrench, timeline: History, recruiter: BriefcaseBusiness, xray: ScanLine, features: LayoutGrid };
 
 function toggleTheme() {
   const next = !document.documentElement.classList.contains("dark");
@@ -37,7 +36,6 @@ export function CommandPalette() {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const [onReport, setOnReport] = useState(false);
-  const [wrapped, setWrapped] = useState(false);
   const [story, setStory] = useState<string | null>(null);
   const [card, setCard] = useState(false);
   const [viva, setViva] = useState(false);
@@ -47,14 +45,13 @@ export function CommandPalette() {
   const [recruiter, setRecruiter] = useState(false);
   const [xray, setXray] = useState(false);
   const commands = useMemo(
-    () => paletteCommands(query, { onReport, wrapped, story, card, viva, threeWay, fix, timeline, recruiter, xray }),
-    [query, onReport, wrapped, story, card, viva, threeWay, fix, timeline, recruiter, xray],
+    () => paletteCommands(query, { onReport, story, card, viva, threeWay, fix, timeline, recruiter, xray }),
+    [query, onReport, story, card, viva, threeWay, fix, timeline, recruiter, xray],
   );
 
   useEffect(() => {
     const open = () => {
       setOnReport(Boolean(document.querySelector('[data-testid="report-tabs"]')));
-      setWrapped(Boolean(document.querySelector('[data-testid="wrapped"]')));
       setStory(document.querySelector<HTMLElement>("[data-story-url]")?.dataset.storyUrl ?? null);
       setCard(Boolean(document.querySelector('[data-testid="card-reveal"]')));
       setViva(Boolean(document.querySelector('[data-testid="viva-dialog"]')));
@@ -101,9 +98,6 @@ export function CommandPalette() {
         break;
       case "theme":
         toggleTheme();
-        break;
-      case "wrapped":
-        openWrapped();
         break;
       case "story":
         startNavigation();

@@ -7,7 +7,6 @@ import { FEATURE_ICONS, FEATURE_TINTS } from "@/components/shell/feature-icons";
 import { runReportAction } from "@/components/shell/run-feature";
 import { openCard } from "@/lib/dev-card";
 import { FEATURES, type FeatureIcon } from "@/lib/features";
-import { openWrapped } from "@/lib/wrapped";
 
 interface ShowcaseItem {
   id: string;
@@ -16,8 +15,6 @@ interface ShowcaseItem {
   testId: string;
   run?: () => void;
   href?: string;
-  /** A secondary link under the help line. */
-  also?: { label: string; href: string; testId: string };
 }
 
 const help = (id: string, fallback: string) => FEATURES.find((feature) => feature.id === id)?.description ?? fallback;
@@ -29,7 +26,7 @@ const help = (id: string, fallback: string) => FEATURES.find((feature) => featur
  */
 export function Showcase({ storyUrl, previews }: { storyUrl: string; previews?: Partial<Record<string, React.ReactNode>> }) {
   const items: ShowcaseItem[] = [
-    { id: "year", icon: "wrapped", title: "Year in code", testId: "wrapped-button", run: openWrapped, also: { label: "Every year", href: storyUrl, testId: "story-button" } },
+    { id: "year", icon: "wrapped", title: "Year in code", testId: "year-button", href: storyUrl },
     { id: "card", icon: "card", title: "Developer card", testId: "card-button", run: openCard },
     { id: "readme", icon: "readme", title: "README cards", testId: "readme-showcase-button", run: () => runReportAction({ type: "readme" }) },
   ];
@@ -40,8 +37,7 @@ export function Showcase({ storyUrl, previews }: { storyUrl: string; previews?: 
         const Icon = FEATURE_ICONS[item.icon];
         const description = help(item.id, "");
         const preview = previews?.[item.id] ?? FEATURE_PREVIEWS[item.id]?.();
-        // The whole card is clickable through the title control's stretched ::after,
-        // so a secondary link ("Every year") can sit inside the card without nesting.
+        // The whole card is clickable through the title control's stretched ::after.
         const className =
           "text-left text-sm font-semibold after:absolute after:inset-0 after:rounded-lg after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring";
         return (
@@ -72,11 +68,6 @@ export function Showcase({ storyUrl, previews }: { storyUrl: string; previews?: 
               )}
             </span>
             <span className="mt-0.5 block text-xs text-muted-foreground">{description}</span>
-            {item.also && (
-              <Link href={item.also.href} className="relative z-10 mt-2 self-start text-xs text-accent hover:underline" data-testid={item.also.testId}>
-                {item.also.label} →
-              </Link>
-            )}
           </li>
         );
       })}

@@ -113,6 +113,9 @@ test("demo", async ({ page }) => {
   await pause(page, 1_200);
   await glideClick(page, page.getByTestId("report-modes").getByRole("radio", { name: "Share" }));
   await pause(page, 1_200);
+  await glideClick(page, page.getByTestId("year-button"));
+  await page.getByTestId("last-year").waitFor();
+  await pause(page, 1_800);
   await glideClick(page, page.getByTestId("wrapped-button"));
   await pause(page, 2_400);
   for (let slide = 0; slide < 3; slide++) {
@@ -122,7 +125,9 @@ test("demo", async ({ page }) => {
   await page.keyboard.press("Escape");
   await pause(page, 600);
 
-  // 6. The developer card.
+  // 6. Back to the report, for the developer card.
+  await page.goto(`/report/${CACHED_USER}#showcase`);
+  await pause(page, 1_000);
   await glideClick(page, page.getByTestId("card-button"));
   await page.getByRole("dialog", { name: /^Developer card/ }).waitFor();
   await pause(page, 1_500);

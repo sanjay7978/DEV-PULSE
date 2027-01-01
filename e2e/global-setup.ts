@@ -135,7 +135,7 @@ export default async function globalSetup() {
       score: categories.reduce((total, category) => total + category.score, 0),
       scoring: { ...base.scoring, categories },
       profile: { ...base.profile, username: SECOND_USER, name: "Fixture Developer", url: `https://github.com/${SECOND_USER}` },
-      // No contribution calendar: Wrapped tells the quiet-year story.
+      // No contribution calendar: Year in code shows only the timeline.
       activity: null,
       // Analyzed before "Fix my profile" existed: the overview falls back to estimated next steps.
       fixPlan: undefined,

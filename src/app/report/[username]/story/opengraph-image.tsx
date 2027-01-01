@@ -5,7 +5,7 @@ import { githubUsernameSchema } from "@/lib/schemas";
 import { decodeParam } from "@/lib/route-param";
 
 export const runtime = "nodejs";
-export const alt = "A DevPulse origin story: a developer's journey as a timeline, from public GitHub code";
+export const alt = "DevPulse Year in code: a developer's journey as a timeline, from public GitHub code";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -32,7 +32,7 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ use
     return new ImageResponse(
       (
         <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: BG, color: FG, fontSize: 60, fontFamily: "sans-serif" }}>
-          DevPulse origin story
+          DevPulse Year in code
         </div>
       ),
       size,
@@ -44,8 +44,8 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ use
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: BG, color: FG, fontFamily: "sans-serif", padding: "48px 56px" }}>
-        <div style={{ display: "flex", fontSize: 24, color: GREEN, fontWeight: 700 }}>DevPulse origin story</div>
-        <div style={{ display: "flex", marginTop: 12, fontSize: 60, fontWeight: 700 }}>{`${story.name.slice(0, 26)}'s origin story`}</div>
+        <div style={{ display: "flex", fontSize: 24, color: GREEN, fontWeight: 700 }}>DevPulse Year in code</div>
+        <div style={{ display: "flex", marginTop: 12, fontSize: 60, fontWeight: 700 }}>{`${story.name.slice(0, 26)}'s years in code`}</div>
         <div style={{ display: "flex", marginTop: 10, fontSize: 26, color: MUTED }}>
           {story.span ? `${story.span.label} · ${story.today.projects} projects · ${story.today.technologies} skills in code` : "Every story starts with a first project"}
         </div>

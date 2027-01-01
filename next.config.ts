@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
     { source: "/versus/:a/:b", destination: "/compare?a=:a&b=:b", permanent: false },
     { source: "/versus", destination: "/compare", permanent: false },
     { source: "/report/:username/symphony", destination: "/report/:username", permanent: false },
+    // The slides moved onto the one Year in code page, which plays them on arrival.
+    { source: "/report/:username/wrapped", destination: "/report/:username/story#play", permanent: false },
     { source: "/report/:username/roast", destination: "/report/:username", permanent: false },
   ],
   images: {

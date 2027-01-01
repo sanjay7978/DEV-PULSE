@@ -36,7 +36,6 @@ export type FeatureIcon =
 /** What opening a report feature does when a report is on the page. */
 export type ReportAction =
   | { type: "tab"; tab: ReportTabId }
-  | { type: "wrapped" }
   | { type: "card" }
   | { type: "readme" }
   | { type: "story" }
@@ -200,8 +199,8 @@ export const FEATURES: Feature[] = [
     id: "year",
     label: "Year in code",
     icon: "wrapped",
-    action: { type: "wrapped" },
-    description: "The last year as a story you can share, plus every year on a timeline.",
+    action: { type: "story" },
+    description: "Your last 12 months as slides you can share, then every year on a timeline.",
     keywords: "wrapped year recap story share origin timeline journey history milestones",
     requiresAuth: false,
   },

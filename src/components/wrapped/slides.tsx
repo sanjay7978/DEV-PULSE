@@ -291,7 +291,7 @@ function NewProjects({ stats, p }: SlideProps) {
   const stars = projects.map((project, index) => ({ project, x: 6 + random() * 88, y: 8 + random() * 80, size: 3 + random() * 4, color: STAR_COLORS[index % STAR_COLORS.length] }));
   const born = easeOut(span(p, 0.15, 0.7)) * projects.length;
   return (
-    <Frame p={p} note="Repositories created in this window, from the ones DevPulse inspected (forks excluded).">
+    <Frame p={p} note="Original repositories created in this window and mostly their own work, from the ones DevPulse inspected.">
       <Eyebrow p={p}>New in your sky</Eyebrow>
       <Title className="mt-4 text-[clamp(2.6rem,12vw,4.4rem)]" style={rise(p, 0.05)}>
         <span className="tabular-nums text-[color:var(--star-5)]">{Math.round(born)}</span> new
@@ -403,7 +403,7 @@ function Archetype({ stats, p }: SlideProps) {
   );
 }
 
-export function CardSummary({ stats }: { stats: WrappedStats }) {
+export function CardSummary({ stats, className }: { stats: WrappedStats; className?: string }) {
   const rows: Array<[string, string]> = [
     ["Contributions", stats.total.toLocaleString("en-US")],
     ["Longest streak", stats.longestStreak ? pluralize(stats.longestStreak.length, "day") : "—"],
@@ -411,7 +411,7 @@ export function CardSummary({ stats }: { stats: WrappedStats }) {
     ["New projects", stats.newProjects.length.toLocaleString("en-US")],
   ];
   return (
-    <dl className="grid grid-cols-2 gap-x-5 gap-y-4">
+    <dl className={cn("grid grid-cols-2 gap-x-5 gap-y-4", className)}>
       {rows.map(([label, value]) => (
         <div key={label}>
           <dt className="font-mono text-[10px] uppercase tracking-[0.18em] text-night-muted">{label}</dt>
@@ -442,7 +442,7 @@ function Card({ stats, p, actions }: SlideProps & { actions?: React.ReactNode })
         <div className="mt-6">
           <CardSummary stats={stats} />
         </div>
-        <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.2em] text-night-muted">DevPulse Wrapped</p>
+        <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.2em] text-night-muted">DevPulse · Year in code</p>
       </div>
       {actions && (
         <div className="mt-6" style={rise(p, 0.2)}>

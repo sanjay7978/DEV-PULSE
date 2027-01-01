@@ -12,7 +12,6 @@ export type Command =
   | { id: string; kind: "tab"; label: string; hint: string; tab: ReportTabId }
   | { id: string; kind: "analyze"; label: string; hint: string; username: string }
   | { id: string; kind: "theme"; label: string; hint: string }
-  | { id: string; kind: "wrapped"; label: string; hint: string }
   | { id: string; kind: "card"; label: string; hint: string }
   | { id: string; kind: "story"; label: string; hint: string; href: string }
   | { id: string; kind: "viva"; label: string; hint: string }
@@ -36,7 +35,6 @@ export function paletteCommands(
   query: string,
   {
     onReport,
-    wrapped = false,
     story = null,
     card = false,
     viva = false,
@@ -47,7 +45,6 @@ export function paletteCommands(
     xray = false,
   }: {
     onReport: boolean;
-    wrapped?: boolean;
     story?: string | null;
     card?: boolean;
     viva?: boolean;
@@ -68,11 +65,8 @@ export function paletteCommands(
       }
     }
   }
-  if (wrapped && (!query.trim() || matches(query, "play wrapped year in code story recap"))) {
-    commands.push({ id: "wrapped", kind: "wrapped", label: "Year in code", hint: "Story" });
-  }
-  if (story && (!query.trim() || matches(query, "origin story timeline journey history milestones first"))) {
-    commands.push({ id: "story", kind: "story", label: "Year in code: every year", hint: "Timeline", href: story });
+  if (story && (!query.trim() || matches(query, "year in code wrapped play recap origin story every year timeline journey history milestones first"))) {
+    commands.push({ id: "story", kind: "story", label: "Year in code", hint: "Last 12 months and every year", href: story });
   }
   if (card && (!query.trim() || matches(query, "dev card developer trading holo collectible rarity pack"))) {
     commands.push({ id: "card", kind: "card", label: "Open the dev card", hint: "Collectible" });

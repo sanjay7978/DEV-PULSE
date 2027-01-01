@@ -85,7 +85,7 @@ export const GUARDRAILS: Guardrail[] = [
 ];
 
 /** Features with no AI at all. */
-export const NO_AI = ["The score and every signal", "Technology detection", "Job and three-way matching", "Skill-gap roadmaps", "Constellation, Wrapped and badges"];
+export const NO_AI = ["The score and every signal", "Technology detection", "Job and three-way matching", "Skill-gap roadmaps", "Constellation, Year in code and badges"];
 
 export interface RetentionInput {
   analysisAiHours: number;

@@ -11,7 +11,6 @@ import { openReadmeCards } from "@/components/report/readme-cards";
 import { toast } from "@/components/ui/toast";
 import { openRecruiterLink } from "@/components/brief/recruiter-links";
 import { openCard } from "@/lib/dev-card";
-import { openWrapped } from "@/lib/wrapped";
 
 /** Whether a report (the hub with its tabs) is on this page. */
 export const reportOnPage = () => typeof document !== "undefined" && Boolean(document.querySelector('[data-testid="report-tabs"]'));
@@ -32,14 +31,11 @@ export function runReportAction(action: ReportAction): void {
       // The tab bar scrolls itself into view.
       openTab(action.tab);
       break;
-    case "wrapped":
-      openWrapped();
-      break;
     case "card":
       openCard();
       break;
     case "story": {
-      // The story is its own page: the real report's, or the landing sample's.
+      // Year in code is its own page: the real report's, or the landing sample's.
       const url = document.querySelector<HTMLElement>("[data-story-url]")?.dataset.storyUrl;
       if (url) window.location.assign(url);
       break;

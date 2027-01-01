@@ -67,9 +67,11 @@ describe("command palette", () => {
     expect(ids("not a username!")).not.toContain("analyze");
   });
 
-  it("offers Wrapped only where a story is on the page", () => {
-    expect(ids("wrapped")).not.toContain("wrapped");
-    expect(paletteCommands("year in code", { onReport: true, wrapped: true }).map((command) => command.id)).toContain("wrapped");
+  it("offers Year in code once, under its old names too, and only where a report is on the page", () => {
+    expect(ids("wrapped")).not.toContain("story");
+    for (const query of ["year in code", "wrapped", "origin story"]) {
+      expect(paletteCommands(query, { onReport: true, story: "/report/x/story" }).filter((command) => command.label.includes("Year in code")).map((command) => command.id)).toEqual(["story"]);
+    }
   });
 
   it("offers the three-way match only where the job form is on the page", () => {

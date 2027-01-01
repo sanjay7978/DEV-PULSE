@@ -13,8 +13,8 @@ import type { ShellUser } from "./types";
 
 /** "Dashboard", "Roadmaps"… or "@user" on a report: the last crumb of a GitHub-style path. */
 function crumb(pathname: string): string | null {
-  const report = pathname.match(/^\/report\/([^/]+)(\/wrapped)?/);
-  if (report) return report[2] ? `${decodeURIComponent(report[1])} / wrapped` : decodeURIComponent(report[1]);
+  const report = pathname.match(/^\/report\/([^/]+)(\/story)?/);
+  if (report) return report[2] ? `${decodeURIComponent(report[1])} / year in code` : decodeURIComponent(report[1]);
   if (pathname === "/account") return "Account";
   if (pathname === "/remove-report") return "Remove report";
   const page = FEATURES.find((feature) => feature.kind === "page" && feature.href !== "/" && isActive(feature.href, pathname));

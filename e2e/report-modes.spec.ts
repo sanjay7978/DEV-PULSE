@@ -57,14 +57,14 @@ test("links to retired pages and tabs still land somewhere useful", async ({ pag
   await expect(tab(page, "Showcase")).toHaveAttribute("aria-selected", "true");
 });
 
-test("Share → Showcase has the Year in code card, and its link goes to every year", async ({ page }) => {
+test("Share → Showcase has one Year in code card, which links to its page", async ({ page }) => {
   await page.goto(`/report/${CACHED_USER}`);
   await mode(page, "Share").click();
   await expect(tab(page, "Showcase")).toHaveAttribute("aria-selected", "true");
   const panel = page.getByRole("tabpanel", { name: "Showcase" });
-  await expect(panel.getByTestId("wrapped-button")).toHaveText("Year in code");
-  await expect(panel.getByTestId("story-button")).toHaveAttribute("href", `/report/${CACHED_USER}/story`);
-  await expect(panel.getByRole("link", { name: /Every year/ })).toBeVisible();
+  await expect(panel.getByRole("link")).toHaveCount(1);
+  await expect(panel.getByTestId("year-button")).toHaveText("Year in code");
+  await expect(panel.getByTestId("year-button")).toHaveAttribute("href", `/report/${CACHED_USER}/story`);
 });
 
 test("the arrow keys move within the mode's tabs and between modes", async ({ page }) => {
