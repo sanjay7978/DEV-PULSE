@@ -241,5 +241,10 @@ export function originStory(report: StoryReport): OriginStory {
   return { username, name, span, eras, chapters, today };
 }
 
+/** The page's words. Projects from a single year shouldn't promise "years" that look missing. */
+export function storyWords(story: Pick<OriginStory, "name" | "eras">): { title: string; timeline: string } {
+  return story.eras.length > 1 ? { title: `${story.name}'s years in code`, timeline: "Every year" } : { title: `${story.name}'s year in code`, timeline: "How it started" };
+}
+
 /** The year a chapter belongs to, for the year rail. */
 export const chapterYear = (chapter: Pick<Chapter, "date">) => Number(chapter.date.slice(0, 4));

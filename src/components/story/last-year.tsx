@@ -15,7 +15,7 @@ export interface YearInCode {
 }
 
 /** The last 12 months at the top of Year in code: the calendar and its numbers, with the slides one click away. */
-export function LastYear({ year }: { year: YearInCode }) {
+export function LastYear({ year, timeline }: { year: YearInCode; timeline: string }) {
   const stats = wrappedStats(year.report);
   // The hero is dark in both themes, so this panel keeps the dark borders and buttons too.
   return (
@@ -40,7 +40,7 @@ export function LastYear({ year }: { year: YearInCode }) {
       <div className="mt-6">
         <CardSummary stats={stats} className="sm:grid-cols-4" />
       </div>
-      <WrappedPlayer report={year.report} cardUrl={year.cardUrl} shareUrl={year.shareUrl} />
+      <WrappedPlayer report={year.report} cardUrl={year.cardUrl} shareUrl={year.shareUrl} timeline={timeline} />
     </section>
   );
 }

@@ -27,12 +27,15 @@ export function WrappedPlayer({
   report,
   cardUrl,
   shareUrl,
+  timeline,
 }: {
   report: WrappedReport;
   /** The PNG behind "Download image". */
   cardUrl: string;
   /** The link "Share" sends; relative to this site. */
   shareUrl: string;
+  /** The heading of the timeline below, which the last slide links to. */
+  timeline: string;
 }) {
   const stats = useMemo(() => wrappedStats(report), [report]);
   const slides = useMemo(() => pickSlides(stats), [stats]);
@@ -148,9 +151,9 @@ export function WrappedPlayer({
   }
 
   /** The timeline is further down this same page. */
-  function showEveryYear() {
+  function showTimeline() {
     dialog.current?.close();
-    document.getElementById("every-year")?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+    document.getElementById("story-timeline")?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
   }
 
   const accent = SLIDE_ACCENTS[id];
@@ -188,10 +191,10 @@ export function WrappedPlayer({
       </button>
       <button
         type="button"
-        onClick={showEveryYear}
+        onClick={showTimeline}
         className="inline-flex items-center gap-2 rounded-full border border-night-border px-4 py-2 text-sm font-medium text-night-foreground hover:border-night-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--star-1)]"
       >
-        See every year
+        See {timeline.toLowerCase()}
       </button>
     </div>
   );

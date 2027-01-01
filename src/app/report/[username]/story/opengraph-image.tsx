@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { getStoredReport } from "@/lib/analysis-cache";
-import { originStory } from "@/lib/origin-story";
+import { originStory, storyWords } from "@/lib/origin-story";
 import { githubUsernameSchema } from "@/lib/schemas";
 import { decodeParam } from "@/lib/route-param";
 
@@ -45,7 +45,7 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ use
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: BG, color: FG, fontFamily: "sans-serif", padding: "48px 56px" }}>
         <div style={{ display: "flex", fontSize: 24, color: GREEN, fontWeight: 700 }}>DevPulse Year in code</div>
-        <div style={{ display: "flex", marginTop: 12, fontSize: 60, fontWeight: 700 }}>{`${story.name.slice(0, 26)}'s years in code`}</div>
+        <div style={{ display: "flex", marginTop: 12, fontSize: 60, fontWeight: 700 }}>{storyWords({ ...story, name: story.name.slice(0, 26) }).title}</div>
         <div style={{ display: "flex", marginTop: 10, fontSize: 26, color: MUTED }}>
           {story.span ? `${story.span.label} · ${story.today.projects} projects · ${story.today.technologies} skills in code` : "Every story starts with a first project"}
         </div>

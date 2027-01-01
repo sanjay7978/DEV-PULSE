@@ -71,7 +71,7 @@ test("an old /wrapped link plays the slides and saves a card on mobile", async (
 
 test("a profile without a calendar shows its timeline and no made-up year", async ({ page }) => {
   await page.goto(`/report/${SECOND_USER}/wrapped`);
-  await expect(page.getByRole("heading", { name: "Every year" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^(Every year|How it started)$/ })).toBeVisible();
   await expect(page.getByTestId("last-year")).toHaveCount(0);
   await expect(page.getByTestId("wrapped")).toHaveCount(0);
 });

@@ -7,7 +7,7 @@ test.use({ reducedMotion: "reduce" });
 
 test("the page opens on the last 12 months, then runs from the origin to today with proof links", async ({ page }) => {
   await page.goto(`/report/${CACHED_USER}/story`);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("years in code");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("'s year in code");
   const year = page.getByTestId("last-year");
   await expect(year).toContainText("Contributions");
   await expect(year.getByRole("link", { name: "Download image" })).toHaveAttribute("href", `/api/wrapped/${CACHED_USER}/card`);
@@ -50,7 +50,7 @@ test("the showcase, ⌘K and the developer card lead to the page", async ({ page
   await expect(page.getByTestId("card-reveal").getByRole("link", { name: "Year in code" })).toHaveAttribute("href", `/report/${CACHED_USER}/story`);
 });
 
-test("the landing's Year in code opens the sample page, whose slides end on every year", async ({ page }) => {
+test("the landing's Year in code opens the sample page, whose slides lead to the timeline", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("feature-bento").getByRole("tab", { name: /Share/ }).click();
   await page.getByTestId("feature-bento").getByRole("button", { name: /Year in code/ }).click();
@@ -65,7 +65,7 @@ test("the landing's Year in code opens the sample page, whose slides end on ever
     if ((await slides.getByTestId("wrapped-slide").getAttribute("data-slide")) === "card") break;
     await page.keyboard.press("ArrowRight");
   }
-  await slides.getByRole("button", { name: "See every year" }).click();
+  await slides.getByRole("button", { name: "See how it started" }).click();
   await expect(slides).toBeHidden();
-  await expect(page.getByRole("heading", { name: "Every year" })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "How it started" })).toBeInViewport();
 });

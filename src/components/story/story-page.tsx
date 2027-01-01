@@ -1,7 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { ScoreGauge } from "@/components/report/score-gauge";
-import type { OriginStory } from "@/lib/origin-story";
+import { type OriginStory, storyWords } from "@/lib/origin-story";
 import { formatDay, pluralize } from "@/lib/wrapped";
 import { LastYear, type YearInCode } from "./last-year";
 import { StoryTimeline } from "./story-timeline";
@@ -22,6 +22,7 @@ export function StoryPage({
   /** The last 12 months; absent when GitHub returned no contribution calendar. */
   year?: YearInCode;
 }) {
+  const words = storyWords(story);
   return (
     <div className="space-y-14">
       <section className="relative overflow-hidden rounded-3xl bg-night px-6 py-10 text-night-foreground shadow-2xl sm:px-10 sm:py-14" data-testid="story-hero">
@@ -29,7 +30,7 @@ export function StoryPage({
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 right-0 size-[26rem] rounded-full opacity-25 blur-3xl" style={{ background: "radial-gradient(circle, var(--star-2), transparent 65%)" }} />
         <div className="relative">
           <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl">
-            {story.name}&apos;s years in code
+            {words.title}
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-night-muted">
             {story.span ? `${story.span.label} of building, from ${formatDay(story.span.from, true)} to today, told by the code.` : "Every story starts with a first project."}
@@ -48,14 +49,14 @@ export function StoryPage({
               </div>
             ))}
           </dl>
-          {year && <LastYear year={year} />}
+          {year && <LastYear year={year} timeline={words.timeline} />}
         </div>
       </section>
 
-      <section aria-labelledby="every-year" className="space-y-8">
+      <section aria-labelledby="story-timeline" className="space-y-8">
         <div>
-          <h2 id="every-year" className="scroll-mt-24 text-2xl font-semibold tracking-tight">
-            Every year
+          <h2 id="story-timeline" className="scroll-mt-24 text-2xl font-semibold tracking-tight">
+            {words.timeline}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">From the first project to today, with the code behind each milestone.</p>
         </div>

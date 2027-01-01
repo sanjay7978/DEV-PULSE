@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
-import { article, originStory, spanLabel } from "@/lib/origin-story";
+import { article, originStory, spanLabel, storyWords } from "@/lib/origin-story";
 import { analysisResultSchema, type AnalysisResult } from "@/lib/schemas";
 import { ownOriginals } from "@/lib/own-projects";
 
@@ -20,6 +20,16 @@ describe("originStory", () => {
     expect(story.chapters[0].kind).toBe("origin");
     expect(story.chapters.at(-1)!.kind).toBe("today");
     expect(new Set(story.chapters.map((chapter) => chapter.id)).size).toBe(story.chapters.length);
+  });
+
+  it("promises years only when the projects span more than one", () => {
+    const from = (createdAt: (index: number) => string) =>
+      storyWords(originStory({ ...demo, projects: demo.projects.map((project, index) => ({ ...project, createdAt: createdAt(index) })) }));
+    const name = demo.profile.name ?? demo.profile.username;
+    expect(from(() => "2026-03-01T00:00:00Z")).toEqual({ title: `${name}'s year in code`, timeline: "How it started" });
+    expect(from((index) => `${2024 + (index % 2)}-03-01T00:00:00Z`)).toEqual({ title: `${name}'s years in code`, timeline: "Every year" });
+    // No original projects at all: still no years to promise.
+    expect(storyWords(originStory({ ...demo, projects: [] })).timeline).toBe("How it started");
   });
 
   it("starts with the earliest own original project", () => {

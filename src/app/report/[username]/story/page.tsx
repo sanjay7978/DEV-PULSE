@@ -5,7 +5,7 @@ import { AppShell } from "@/components/shell/app-shell";
 import { StoryPage } from "@/components/story/story-page";
 import { getStoredReport } from "@/lib/analysis-cache";
 import { getSessionUser } from "@/lib/auth";
-import { originStory } from "@/lib/origin-story";
+import { originStory, storyWords } from "@/lib/origin-story";
 import { githubUsernameSchema } from "@/lib/schemas";
 import { decodeParam } from "@/lib/route-param";
 
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const robots = { index: false, follow: false };
   if (!report) return { title: "Year in code not found", robots };
   const story = originStory(report);
-  const title = `${story.name}'s years in code`;
+  const { title } = storyWords(story);
   const description = story.span
     ? `${story.span.label} of building: ${story.today.projects} original projects and ${story.today.technologies} skills proven in code. DevPulse Year in code.`
     : "DevPulse Year in code: a developer's journey, told by the code.";
