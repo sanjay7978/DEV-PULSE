@@ -1,8 +1,8 @@
 import { AppError } from "@/lib/errors";
-import { LIFESPAN_DAYS, type ContributionDay, type MergedPullRequest, type ProfileInput, type RecentCommit, type RepoFiles, type ReadGaps, type RepoInput, type RootEntry, type PendingRun } from "@/engine";
+import { LIFESPAN_DAYS, type ContributionDay, type MergedPullRequest, type ProfileInput, type RecentCommit, type RepoFiles, type ReadGaps, type RepoInput, type RootEntry, type PendingRun, type TreeFile } from "@/engine";
 import { testWorkflowPaths } from "@/engine/evidence";
-import { getAccountType, githubGraphQL, isRateLimited, isTransient, type GitHubRequestOptions } from "./client";
-import { fetchAllSamples, fetchAllTrees, proofRepos, samplePicks } from "./proof-sample";
+import { getAccountType, githubGraphQL, isRateLimited, isTransient, orSmaller, type GitHubRequestOptions } from "./client";
+import { fetchAllSamples, fetchAllTrees, MAX_PROOF_REPOS, proofRepos, samplePicks } from "./proof-sample";
 import { checkHomepages, MAX_HOMEPAGE_CHECKS } from "@/services/homepage-check";
 import { logger } from "@/lib/logger";
 
@@ -16,13 +16,15 @@ import { logger } from "@/lib/logger";
  *      listing, README, manifests, workflows, total vs. authored commits,
  *      and the latest 20 default-branch commits with their GitHub Actions
  *      result. Paths that don't exist simply resolve to null. A batch that
- *      fails is split before giving up on its commit counts. Releases, tags
+ *      fails or is slow is split before giving up on its commit counts. Releases, tags
  *      and closed issues come in one more parallel request;
  *      If a repo's tests are still running on its newest commit, one more
  *      small request reads the last finished run instead;
  *   3. the trees of the top repos (proof-sample.ts);
  *   4. the test and source files chosen from those trees.
- * Homepage URLs are checked in parallel with rounds 3–4 (not GitHub). If
+ * Rounds 3–4 start for each batch as soon as its details are in, so one slow
+ * batch doesn't hold up the others. Homepage URLs are checked in parallel with
+ * rounds 2–4 (not GitHub). If
  * round 3 or 4 fails, the engine gives the name-based evidence half credit.
  * Whatever couldn't be read is listed in `ProfileInput.readGaps`.
  * The REST version needed ~120 rate-limited calls plus ~300 raw fetches.
@@ -30,6 +32,10 @@ import { logger } from "@/lib/logger";
 
 const MAX_DETAILED_REPOS = 24;
 const DETAIL_BATCHES = 3;
+/** A slow batch is halved; one this small is read one repo per request. */
+const SPLIT_TO_SINGLES = 4;
+/** For one repo without commit counts, after it was already slow three times: leaves time to read another repo's files instead. */
+const LAST_TRY_TIMEOUT_MS = 6_000;
 const MAX_FILE_CHARS = 100_000;
 
 /** Repos read per profile, most recently pushed first. */
@@ -500,32 +506,41 @@ type Details = Map<string, DetailNode | null>;
 
 /**
  * File-level detail for some repos. Counting authored commits on huge repos
- * (e.g. torvalds/linux) can exceed GitHub's time limit, so a failed batch is
- * split in two to isolate the slow repo, then read without commit counts
- * (unknown to the engine, not zero). Repos missing from the map weren't read.
+ * (e.g. torvalds/linux) can exceed GitHub's time limit, so a slow or failed
+ * batch is also asked for in halves, then repo by repo. A repo that is slow on
+ * its own is read without commit counts (unknown to the engine, not zero). `onRead` gets each piece as
+ * it arrives (a repo can come twice), so its files don't wait for the rest.
+ * Repos missing from the map weren't read.
  */
-async function fetchDetails(owner: string, userId: string, repos: RepoInput[], options: GitHubRequestOptions, split = true): Promise<Details> {
-  const toMap = (data: Record<string, DetailNode | null>): Details => new Map(repos.map((repo, index) => [repo.name, data[`r${index}`] ?? null]));
-  try {
-    const { data } = await githubGraphQL<Record<string, DetailNode | null>>(detailQuery(repos, { withHistory: true }), { owner, userId }, undefined, { ...options, retry: false });
-    return toMap(data);
-  } catch (error) {
-    if (!isTransient(error)) throw error;
-    if (options.signal?.aborted) return new Map();
-    logger.warn("github_detail_batch_retry", { username: owner, repos: repos.length, split });
-    if (split && repos.length > 1) {
-      const middle = Math.ceil(repos.length / 2);
-      const halves = await Promise.all([repos.slice(0, middle), repos.slice(middle)].map((half) => fetchDetails(owner, userId, half, options, false)));
-      return new Map(halves.flatMap((half) => [...half]));
-    }
+async function fetchDetails(owner: string, userId: string, repos: RepoInput[], options: GitHubRequestOptions, onRead: (details: Details) => void): Promise<Details> {
+  const read = async (part: RepoInput[], withHistory: boolean, partOptions: GitHubRequestOptions, timeoutMs?: number): Promise<Details> => {
+    const { data } = await githubGraphQL<Record<string, DetailNode | null>>(detailQuery(part, { withHistory }), withHistory ? { owner, userId } : { owner }, timeoutMs, partOptions);
+    const details: Details = new Map(part.map((repo, index) => [repo.name, data[`r${index}`] ?? null]));
+    onRead(details);
+    return details;
+  };
+  const withoutCounts = async (part: RepoInput[], partOptions: GitHubRequestOptions): Promise<Details> => {
     try {
-      const { data } = await githubGraphQL<Record<string, DetailNode | null>>(detailQuery(repos, { withHistory: false }), { owner }, undefined, options);
-      return toMap(data);
-    } catch (retryError) {
-      if (!isTransient(retryError)) throw retryError;
+      return await read(part, false, { ...partOptions, retry: false }, LAST_TRY_TIMEOUT_MS);
+    } catch (error) {
+      if (!isTransient(error)) throw error;
       return new Map();
     }
-  }
+  };
+  const load = (part: RepoInput[], partOptions: GitHubRequestOptions): Promise<Details> =>
+    orSmaller(
+      (whole) => read(part, true, whole),
+      async (smaller) => {
+        if (smaller.signal?.aborted) return new Map();
+        logger.warn("github_detail_batch_split", { username: owner, repos: part.length });
+        if (part.length === 1) return withoutCounts(part, smaller);
+        const size = part.length > SPLIT_TO_SINGLES ? Math.ceil(part.length / 2) : 1;
+        const pieces = Array.from({ length: Math.ceil(part.length / size) }, (_, index) => part.slice(index * size, (index + 1) * size));
+        return new Map((await Promise.all(pieces.map((piece) => load(piece, smaller)))).flatMap((details) => [...details]));
+      },
+      partOptions,
+    );
+  return load(repos, options);
 }
 
 /** Releases, tags and closed issues of the inspected repos; null when GitHub couldn't count them. */
@@ -601,8 +616,10 @@ export async function fetchGitHubProfile(
     (batch) => batch.length > 0,
   );
 
+  const proofReader = readProof(user.login, detailed, username, startedAt, samplesDeadlineMs, options);
+  const homepageChecks = checkHomepages(homepageUrls(repos, detailed), undefined, options.signal);
   const [results, maintenance] = await Promise.all([
-    Promise.all(batches.map((batch) => fetchDetails(user.login, user.id, batch, options))),
+    Promise.all(batches.map((batch) => fetchDetails(user.login, user.id, batch, options, proofReader.start))),
     fetchMaintenance(user.login, detailed, options),
   ]);
   const details: Details = new Map(results.flatMap((result) => [...result]));
@@ -610,7 +627,7 @@ export async function fetchGitHubProfile(
     // Nothing but names and languages: a score from that would mean nothing.
     throw new AppError("GitHub took too long to respond", 504, "GITHUB_TIMEOUT");
   }
-  const pendingRuns = await fetchPendingRuns(user.login, details, options);
+  const [pendingRuns, proof, homepages] = await Promise.all([fetchPendingRuns(user.login, details, options), proofReader.finish(details), homepageChecks]);
   repos = repos.map((repo) => {
     const counts = maintenance?.get(repo.name);
     const applied = details.has(repo.name) ? applyDetails(repo, details.get(repo.name)) : repo;
@@ -621,11 +638,10 @@ export async function fetchGitHubProfile(
       : read;
   });
 
-  const proof = await readProof(user.login, repos, detailed.map((repo) => repo.name), username, startedAt, samplesDeadlineMs, options);
   repos = repos.map((repo) => ({
     ...repo,
     ...(proof.trees.has(repo.name) ? { tree: proof.trees.get(repo.name), samples: proof.samples.get(repo.name) ?? null } : {}),
-    ...(repo.homepageUrl && proof.homepages.has(repo.homepageUrl) ? { homepageCheck: proof.homepages.get(repo.homepageUrl) } : {}),
+    ...(repo.homepageUrl && homepages.has(repo.homepageUrl) ? { homepageCheck: homepages.get(repo.homepageUrl) } : {}),
   }));
 
   const inspected = repos.filter((repo) => repo.rootEntries !== null);
@@ -665,32 +681,76 @@ export async function fetchGitHubProfile(
   };
 }
 
-/** Trees, sampled files and homepage checks. What fails is reported as unread, never as absent. */
-async function readProof(owner: string, repos: RepoInput[], detailedOrder: string[], username: string, startedAt: number, samplesDeadlineMs: number, options: GitHubRequestOptions) {
-  const rank = new Map(detailedOrder.map((name, index) => [name, index]));
-  const ordered = [...repos].sort((a, b) => (rank.get(a.name) ?? Infinity) - (rank.get(b.name) ?? Infinity));
-  const targets = proofRepos(ordered.filter((repo) => rank.has(repo.name)));
-  const homepageUrls = ordered
+/** Homepages worth checking, inspected repos first. */
+function homepageUrls(repos: RepoInput[], detailed: RepoInput[]): string[] {
+  const rank = new Map(detailed.map((repo, index) => [repo.name, index]));
+  return [...repos]
+    .sort((a, b) => (rank.get(a.name) ?? Infinity) - (rank.get(b.name) ?? Infinity))
     .filter((repo) => !repo.isFork && !repo.isEmpty && /^https?:\/\//i.test(repo.homepageUrl ?? ""))
     .map((repo) => repo.homepageUrl as string)
     .slice(0, MAX_HOMEPAGE_CHECKS);
+}
 
-  const filesRead = (async () => {
-    const trees = await fetchAllTrees(owner, targets, options);
+/**
+ * Trees and sampled files of the top repos. `start` reads a repo as soon as
+ * its details arrive, so slow repos don't hold up the others; `finish` reads
+ * whatever is left once all details are in. Which repos are read never depends
+ * on the order they arrive in. What fails is reported as unread, never as absent.
+ */
+function readProof(owner: string, detailed: RepoInput[], username: string, startedAt: number, samplesDeadlineMs: number, options: GitHubRequestOptions) {
+  const withDetails = (details: Details) => detailed.flatMap((repo) => (details.has(repo.name) ? [applyDetails(repo, details.get(repo.name))] : []));
+  // These are read unless their details turn out to be missing, which `finish` makes up for.
+  const likely = new Set(detailed.filter((repo) => !repo.isFork && !repo.isEmpty).slice(0, MAX_PROOF_REPOS).map((repo) => repo.name));
+  const started = new Set<string>();
+  const reads: Array<Promise<{ trees: Map<string, TreeFile[]>; samples: Map<string, Record<string, string>> }>> = [];
+
+  const readSamples = async (trees: Map<string, TreeFile[]>, revisions: Map<string, string>): Promise<Map<string, Record<string, string>>> => {
     const picks = samplePicks(trees);
-    if ([...picks.values()].every((paths) => paths.length === 0)) return { trees, samples: new Map<string, Record<string, string>>() };
+    if ([...picks.values()].every((paths) => paths.length === 0)) return new Map();
     if (options.signal?.aborted || Date.now() - startedAt > samplesDeadlineMs) {
-      logger.warn("github_proof_samples_skipped", { username, elapsedMs: Date.now() - startedAt });
-      return { trees, samples: new Map<string, Record<string, string>>() };
+      logger.warn("github_proof_samples_skipped", { username, repos: trees.size, elapsedMs: Date.now() - startedAt });
+      return new Map();
     }
+    return fetchAllSamples(owner, picks, options, revisions);
+  };
+  const readFiles = async (targets: RepoInput[]) => {
     const revisions = new Map(targets.flatMap((repo) => (repo.head ? [[repo.name, repo.head.oid] as const] : [])));
-    return { trees, samples: await fetchAllSamples(owner, picks, options, revisions) };
-  })();
-  const [{ trees, samples }, homepages] = await Promise.all([filesRead, checkHomepages(homepageUrls, undefined, options.signal)]);
-  // Files were chosen for these repos but their contents never came back.
-  const unread = [...samplePicks(trees)].filter(([name, paths]) => paths.length > 0 && !samples.has(name)).map(([name]) => name);
-  if (unread.length > 0 || trees.size < targets.length) logger.warn("github_proof_incomplete", { username, targets: targets.length, trees: trees.size, unread: unread.length });
-  return { trees, samples, homepages, unread, targets: targets.map((repo) => repo.name) };
+    const listed = new Set<string>();
+    const sampling: Array<Promise<Map<string, Record<string, string>>>> = [];
+    // Each repo's files are read as soon as its own tree is in.
+    const trees = await fetchAllTrees(owner, targets, options, (piece) => {
+      const fresh = new Map([...piece].filter(([name]) => !listed.has(name)));
+      if (fresh.size === 0) return;
+      for (const name of fresh.keys()) listed.add(name);
+      const samples = readSamples(fresh, revisions);
+      samples.catch(() => {}); // Awaited below, once every tree is in.
+      sampling.push(samples);
+    });
+    return { trees, samples: new Map((await Promise.all(sampling)).flatMap((samples) => [...samples])) };
+  };
+  const begin = (targets: RepoInput[]) => {
+    const fresh = targets.filter((repo) => !started.has(repo.name));
+    if (fresh.length === 0) return;
+    for (const repo of fresh) started.add(repo.name);
+    const reading = readFiles(fresh);
+    reading.catch(() => {}); // `finish` reports it; until then it isn't an unhandled rejection.
+    reads.push(reading);
+  };
+
+  return {
+    start: (details: Details) => begin(proofRepos(withDetails(details)).filter((repo) => likely.has(repo.name))),
+    finish: async (details: Details) => {
+      const targets = proofRepos(withDetails(details));
+      begin(targets);
+      const done = await Promise.all(reads);
+      const trees = new Map(done.flatMap((read) => [...read.trees]));
+      const samples = new Map(done.flatMap((read) => [...read.samples]));
+      // Files were chosen for these repos but their contents never came back.
+      const unread = [...samplePicks(trees)].filter(([name, paths]) => paths.length > 0 && !samples.has(name)).map(([name]) => name);
+      if (unread.length > 0 || trees.size < targets.length) logger.warn("github_proof_incomplete", { username, targets: targets.length, trees: trees.size, unread: unread.length });
+      return { trees, samples, unread, targets: targets.map((repo) => repo.name) };
+    },
+  };
 }
 
 interface ReadmeNode {
