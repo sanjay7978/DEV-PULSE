@@ -23003,6 +23003,30 @@ function secondsUntil(resetEpoch) {
   const reset = Number(resetEpoch);
   return Number.isFinite(reset) && reset > 0 ? Math.max(1, Math.ceil(reset - Date.now() / 1e3)) : 60;
 }
+var SLOW_REQUEST_MS = 6e3;
+async function orSmaller(whole, smaller, options) {
+  const loser = new AbortController();
+  const shared = { ...options, signal: options.signal ? AbortSignal.any([options.signal, loser.signal]) : loser.signal };
+  const failed = /* @__PURE__ */ Symbol("failed");
+  const slow = /* @__PURE__ */ Symbol("slow");
+  const first = whole({ ...shared, retry: false }).catch((error62) => {
+    if (isTransient(error62) || isRateLimited(error62)) return failed;
+    throw error62;
+  });
+  let timer;
+  try {
+    const early = await Promise.race([first, new Promise((resolve) => {
+      timer = setTimeout(() => resolve(slow), SLOW_REQUEST_MS);
+    })]);
+    if (early !== slow && early !== failed) return early;
+    const second = smaller(shared);
+    if (early === failed) return await second;
+    return await Promise.race([second, first.then((result) => result === failed ? second : result)]);
+  } finally {
+    clearTimeout(timer);
+    loser.abort();
+  }
+}
 async function githubGraphQL(query, variables, timeoutMs = 2e4, options = {}) {
   try {
     return await githubGraphQLOnce(query, variables, timeoutMs, options);
@@ -23186,29 +23210,34 @@ var READ_TIMEOUT_MS = 12e3;
 function chunk(items, size) {
   return Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size));
 }
-async function readInBatches(items, read, options) {
-  const attempt = async (batch) => {
-    if (options.signal?.aborted) return null;
+async function readInBatches(items, read, options, onRead = () => {
+}) {
+  const readPiece = async (batch, batchOptions) => {
+    const piece = await read(batch, batchOptions);
+    onRead(piece);
+    return piece;
+  };
+  const alone = async (item, itemOptions) => {
     try {
-      return await read(batch, { ...options, retry: false });
+      return await readPiece([item], { ...itemOptions, retry: false });
     } catch (error62) {
-      if (isTransient(error62) || isRateLimited(error62)) return null;
+      if (isTransient(error62) || isRateLimited(error62)) return /* @__PURE__ */ new Map();
       throw error62;
     }
   };
   const results = await Promise.all(
-    chunk(items, READ_BATCH).map(async (batch) => {
-      const result = await attempt(batch);
-      if (result) return [result];
-      const alone = [];
-      for (const item of batch) alone.push(await attempt([item]) ?? /* @__PURE__ */ new Map());
-      return alone;
-    })
+    chunk(items, READ_BATCH).map(
+      (batch) => orSmaller(
+        (batchOptions) => readPiece(batch, batchOptions),
+        async (itemOptions) => new Map((await Promise.all(batch.map((item) => alone(item, itemOptions)))).flatMap((result) => [...result])),
+        options
+      )
+    )
   );
-  return new Map(results.flat().flatMap((result) => [...result]));
+  return new Map(results.flatMap((result) => [...result]));
 }
-function fetchAllTrees(owner, repos, options = {}) {
-  return readInBatches(repos, (batch, batchOptions) => fetchTrees(owner, batch, batchOptions), options);
+function fetchAllTrees(owner, repos, options = {}, onRead) {
+  return readInBatches(repos, (batch, batchOptions) => fetchTrees(owner, batch, batchOptions), options, onRead);
 }
 function fetchAllSamples(owner, picks, options = {}, revisions) {
   return readInBatches([...picks].filter(([, paths]) => paths.length > 0), (batch, batchOptions) => fetchSamples(owner, new Map(batch), batchOptions, revisions), options);
@@ -23370,6 +23399,8 @@ async function checkHomepages(urls, check2 = checkHomepage, signal2) {
 // src/services/github/profile.ts
 var MAX_DETAILED_REPOS = 24;
 var DETAIL_BATCHES = 3;
+var SPLIT_TO_SINGLES = 4;
+var LAST_TRY_TIMEOUT_MS = 6e3;
 var MAX_FILE_CHARS = 1e5;
 var MAX_REPOS = 100;
 var REPO_PAGE = 50;
@@ -23668,28 +23699,34 @@ async function fetchMoreRepos(login, first, pageSize, startedAt, options) {
   }
   return { nodes, complete: true };
 }
-async function fetchDetails(owner, userId, repos, options, split = true) {
-  const toMap = (data) => new Map(repos.map((repo, index) => [repo.name, data[`r${index}`] ?? null]));
-  try {
-    const { data } = await githubGraphQL(detailQuery(repos, { withHistory: true }), { owner, userId }, void 0, { ...options, retry: false });
-    return toMap(data);
-  } catch (error62) {
-    if (!isTransient(error62)) throw error62;
-    if (options.signal?.aborted) return /* @__PURE__ */ new Map();
-    logger.warn("github_detail_batch_retry", { username: owner, repos: repos.length, split });
-    if (split && repos.length > 1) {
-      const middle = Math.ceil(repos.length / 2);
-      const halves = await Promise.all([repos.slice(0, middle), repos.slice(middle)].map((half) => fetchDetails(owner, userId, half, options, false)));
-      return new Map(halves.flatMap((half) => [...half]));
-    }
+async function fetchDetails(owner, userId, repos, options, onRead) {
+  const read = async (part, withHistory, partOptions, timeoutMs) => {
+    const { data } = await githubGraphQL(detailQuery(part, { withHistory }), withHistory ? { owner, userId } : { owner }, timeoutMs, partOptions);
+    const details = new Map(part.map((repo, index) => [repo.name, data[`r${index}`] ?? null]));
+    onRead(details);
+    return details;
+  };
+  const withoutCounts = async (part, partOptions) => {
     try {
-      const { data } = await githubGraphQL(detailQuery(repos, { withHistory: false }), { owner }, void 0, options);
-      return toMap(data);
-    } catch (retryError) {
-      if (!isTransient(retryError)) throw retryError;
+      return await read(part, false, { ...partOptions, retry: false }, LAST_TRY_TIMEOUT_MS);
+    } catch (error62) {
+      if (!isTransient(error62)) throw error62;
       return /* @__PURE__ */ new Map();
     }
-  }
+  };
+  const load = (part, partOptions) => orSmaller(
+    (whole) => read(part, true, whole),
+    async (smaller) => {
+      if (smaller.signal?.aborted) return /* @__PURE__ */ new Map();
+      logger.warn("github_detail_batch_split", { username: owner, repos: part.length });
+      if (part.length === 1) return withoutCounts(part, smaller);
+      const size = part.length > SPLIT_TO_SINGLES ? Math.ceil(part.length / 2) : 1;
+      const pieces = Array.from({ length: Math.ceil(part.length / size) }, (_, index) => part.slice(index * size, (index + 1) * size));
+      return new Map((await Promise.all(pieces.map((piece) => load(piece, smaller)))).flatMap((details) => [...details]));
+    },
+    partOptions
+  );
+  return load(repos, options);
 }
 async function fetchMaintenance(owner, repos, options) {
   if (repos.length === 0) return /* @__PURE__ */ new Map();
@@ -23745,15 +23782,17 @@ async function fetchGitHubProfile(username, { signal: signal2, samplesDeadlineMs
   const batches = Array.from({ length: DETAIL_BATCHES }, (_, index) => detailed.slice(index * batchSize, (index + 1) * batchSize)).filter(
     (batch) => batch.length > 0
   );
+  const proofReader = readProof(user.login, detailed, username, startedAt, samplesDeadlineMs, options);
+  const homepageChecks = checkHomepages(homepageUrls(repos, detailed), void 0, options.signal);
   const [results, maintenance2] = await Promise.all([
-    Promise.all(batches.map((batch) => fetchDetails(user.login, user.id, batch, options))),
+    Promise.all(batches.map((batch) => fetchDetails(user.login, user.id, batch, options, proofReader.start))),
     fetchMaintenance(user.login, detailed, options)
   ]);
   const details = new Map(results.flatMap((result) => [...result]));
   if (detailed.length > 0 && details.size === 0) {
     throw new AppError("GitHub took too long to respond", 504, "GITHUB_TIMEOUT");
   }
-  const pendingRuns = await fetchPendingRuns(user.login, details, options);
+  const [pendingRuns, proof, homepages] = await Promise.all([fetchPendingRuns(user.login, details, options), proofReader.finish(details), homepageChecks]);
   repos = repos.map((repo) => {
     const counts = maintenance2?.get(repo.name);
     const applied = details.has(repo.name) ? applyDetails(repo, details.get(repo.name)) : repo;
@@ -23761,11 +23800,10 @@ async function fetchGitHubProfile(username, { signal: signal2, samplesDeadlineMs
     const read = applied.head && pending ? { ...applied, head: { ...applied.head, pendingRuns: pending } } : applied;
     return counts ? { ...read, releases: counts.releases?.totalCount ?? null, tags: counts.tags?.totalCount ?? null, closedIssues: counts.closedIssues?.totalCount ?? null } : read;
   });
-  const proof = await readProof(user.login, repos, detailed.map((repo) => repo.name), username, startedAt, samplesDeadlineMs, options);
   repos = repos.map((repo) => ({
     ...repo,
     ...proof.trees.has(repo.name) ? { tree: proof.trees.get(repo.name), samples: proof.samples.get(repo.name) ?? null } : {},
-    ...repo.homepageUrl && proof.homepages.has(repo.homepageUrl) ? { homepageCheck: proof.homepages.get(repo.homepageUrl) } : {}
+    ...repo.homepageUrl && homepages.has(repo.homepageUrl) ? { homepageCheck: homepages.get(repo.homepageUrl) } : {}
   }));
   const inspected = repos.filter((repo) => repo.rootEntries !== null);
   const readGaps = {
@@ -23799,26 +23837,61 @@ async function fetchGitHubProfile(username, { signal: signal2, samplesDeadlineMs
     stats: { requests, detailedRepos: inspected.length, graphqlCost }
   };
 }
-async function readProof(owner, repos, detailedOrder, username, startedAt, samplesDeadlineMs, options) {
-  const rank = new Map(detailedOrder.map((name, index) => [name, index]));
-  const ordered = [...repos].sort((a, b) => (rank.get(a.name) ?? Infinity) - (rank.get(b.name) ?? Infinity));
-  const targets = proofRepos(ordered.filter((repo) => rank.has(repo.name)));
-  const homepageUrls = ordered.filter((repo) => !repo.isFork && !repo.isEmpty && /^https?:\/\//i.test(repo.homepageUrl ?? "")).map((repo) => repo.homepageUrl).slice(0, MAX_HOMEPAGE_CHECKS);
-  const filesRead = (async () => {
-    const trees2 = await fetchAllTrees(owner, targets, options);
-    const picks = samplePicks(trees2);
-    if ([...picks.values()].every((paths) => paths.length === 0)) return { trees: trees2, samples: /* @__PURE__ */ new Map() };
+function homepageUrls(repos, detailed) {
+  const rank = new Map(detailed.map((repo, index) => [repo.name, index]));
+  return [...repos].sort((a, b) => (rank.get(a.name) ?? Infinity) - (rank.get(b.name) ?? Infinity)).filter((repo) => !repo.isFork && !repo.isEmpty && /^https?:\/\//i.test(repo.homepageUrl ?? "")).map((repo) => repo.homepageUrl).slice(0, MAX_HOMEPAGE_CHECKS);
+}
+function readProof(owner, detailed, username, startedAt, samplesDeadlineMs, options) {
+  const withDetails = (details) => detailed.flatMap((repo) => details.has(repo.name) ? [applyDetails(repo, details.get(repo.name))] : []);
+  const likely = new Set(detailed.filter((repo) => !repo.isFork && !repo.isEmpty).slice(0, MAX_PROOF_REPOS).map((repo) => repo.name));
+  const started = /* @__PURE__ */ new Set();
+  const reads = [];
+  const readSamples = async (trees, revisions) => {
+    const picks = samplePicks(trees);
+    if ([...picks.values()].every((paths) => paths.length === 0)) return /* @__PURE__ */ new Map();
     if (options.signal?.aborted || Date.now() - startedAt > samplesDeadlineMs) {
-      logger.warn("github_proof_samples_skipped", { username, elapsedMs: Date.now() - startedAt });
-      return { trees: trees2, samples: /* @__PURE__ */ new Map() };
+      logger.warn("github_proof_samples_skipped", { username, repos: trees.size, elapsedMs: Date.now() - startedAt });
+      return /* @__PURE__ */ new Map();
     }
+    return fetchAllSamples(owner, picks, options, revisions);
+  };
+  const readFiles = async (targets) => {
     const revisions = new Map(targets.flatMap((repo) => repo.head ? [[repo.name, repo.head.oid]] : []));
-    return { trees: trees2, samples: await fetchAllSamples(owner, picks, options, revisions) };
-  })();
-  const [{ trees, samples }, homepages] = await Promise.all([filesRead, checkHomepages(homepageUrls, void 0, options.signal)]);
-  const unread = [...samplePicks(trees)].filter(([name, paths]) => paths.length > 0 && !samples.has(name)).map(([name]) => name);
-  if (unread.length > 0 || trees.size < targets.length) logger.warn("github_proof_incomplete", { username, targets: targets.length, trees: trees.size, unread: unread.length });
-  return { trees, samples, homepages, unread, targets: targets.map((repo) => repo.name) };
+    const listed = /* @__PURE__ */ new Set();
+    const sampling = [];
+    const trees = await fetchAllTrees(owner, targets, options, (piece) => {
+      const fresh = new Map([...piece].filter(([name]) => !listed.has(name)));
+      if (fresh.size === 0) return;
+      for (const name of fresh.keys()) listed.add(name);
+      const samples = readSamples(fresh, revisions);
+      samples.catch(() => {
+      });
+      sampling.push(samples);
+    });
+    return { trees, samples: new Map((await Promise.all(sampling)).flatMap((samples) => [...samples])) };
+  };
+  const begin = (targets) => {
+    const fresh = targets.filter((repo) => !started.has(repo.name));
+    if (fresh.length === 0) return;
+    for (const repo of fresh) started.add(repo.name);
+    const reading = readFiles(fresh);
+    reading.catch(() => {
+    });
+    reads.push(reading);
+  };
+  return {
+    start: (details) => begin(proofRepos(withDetails(details)).filter((repo) => likely.has(repo.name))),
+    finish: async (details) => {
+      const targets = proofRepos(withDetails(details));
+      begin(targets);
+      const done = await Promise.all(reads);
+      const trees = new Map(done.flatMap((read) => [...read.trees]));
+      const samples = new Map(done.flatMap((read) => [...read.samples]));
+      const unread = [...samplePicks(trees)].filter(([name, paths]) => paths.length > 0 && !samples.has(name)).map(([name]) => name);
+      if (unread.length > 0 || trees.size < targets.length) logger.warn("github_proof_incomplete", { username, targets: targets.length, trees: trees.size, unread: unread.length });
+      return { trees, samples, unread, targets: targets.map((repo) => repo.name) };
+    }
+  };
 }
 
 // action/index.ts

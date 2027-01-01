@@ -57,6 +57,36 @@ function secondsUntil(resetEpoch: string | null): number {
   return Number.isFinite(reset) && reset > 0 ? Math.max(1, Math.ceil(reset - Date.now() / 1_000)) : 60;
 }
 
+/** A healthy batch answers in about 4 s; one that takes longer usually ends in a 502 after 11 s. */
+export const SLOW_REQUEST_MS = 6_000;
+
+/**
+ * Runs `whole`, and `smaller` (the same work in smaller requests) as soon as
+ * `whole` fails or takes longer than SLOW_REQUEST_MS. A slow request keeps
+ * running, so it still wins if it answers first; the loser is cancelled.
+ */
+export async function orSmaller<T>(whole: (options: GitHubRequestOptions) => Promise<T>, smaller: (options: GitHubRequestOptions) => Promise<T>, options: GitHubRequestOptions): Promise<T> {
+  const loser = new AbortController();
+  const shared = { ...options, signal: options.signal ? AbortSignal.any([options.signal, loser.signal]) : loser.signal };
+  const failed = Symbol("failed");
+  const slow = Symbol("slow");
+  const first = whole({ ...shared, retry: false }).catch((error: unknown) => {
+    if (isTransient(error) || isRateLimited(error)) return failed;
+    throw error;
+  });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const early = await Promise.race([first, new Promise<typeof slow>((resolve) => { timer = setTimeout(() => resolve(slow), SLOW_REQUEST_MS); })]);
+    if (early !== slow && early !== failed) return early as T;
+    const second = smaller(shared);
+    if (early === failed) return await second;
+    return await Promise.race([second, first.then((result) => (result === failed ? second : (result as T)))]);
+  } finally {
+    clearTimeout(timer);
+    loser.abort();
+  }
+}
+
 /**
  * Minimal GitHub GraphQL client. GraphQL requires authentication, so
  * GITHUB_TOKEN is mandatory. Errors map to user-safe AppErrors.
