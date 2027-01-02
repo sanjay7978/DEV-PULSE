@@ -21,6 +21,15 @@ function bareRepo(name: string, overrides = {}) {
   });
 }
 
+/** Any write to the input then throws: remembered repos must never be mutated. */
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    Object.values(value).forEach(deepFreeze);
+  }
+  return value;
+}
+
 /** Replays the plan's steps on the input and returns the engine score. */
 function replay(input: ProfileInput, plan: ReturnType<typeof fixPlan>): number {
   let current = input;
@@ -95,6 +104,24 @@ describe("fixPlan", () => {
     expect(trials).toBeGreaterThan(10);
     // Reading it every time would cost `perRun` for each of those trials.
     expect(reads).toBeLessThan((trials * perRun) / 2);
+  });
+
+  it("builds several steps for one repo on top of each other, never on what it remembered from before", () => {
+    const input = deepFreeze(profile([bareRepo("orders-api")], { contributions: weeklyContributions(30) }));
+    const plan = fixPlan(input, NOW);
+    expect(plan.steps.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(plan.steps.map((step) => step.repo))).toEqual(new Set(["orders-api"]));
+
+    let current: ProfileInput = input;
+    for (const step of plan.steps) {
+      const patch = applyFix(step.kind, current.repos[0], undefined, NOW);
+      expect(patch?.file ?? null).toEqual(step.file);
+      const next = { ...current, repos: [patch!.repo] };
+      const gain = unroundedScore(analyzeProfile(next, NOW)) - unroundedScore(analyzeProfile(current, NOW));
+      expect(step.gain).toBeCloseTo(gain, 5);
+      expect(step.scoreAfter).toBe(analyzeProfile(next, NOW).score);
+      current = next;
+    }
   });
 
   it("scores a changed profile the same with a remembering reader as from scratch", () => {
