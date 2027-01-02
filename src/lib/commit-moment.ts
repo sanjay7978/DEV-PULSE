@@ -48,7 +48,7 @@ export function parsePatch(patch: string): PatchLine[] {
 
 const LOCKFILE = /(^|[-.])lock(b|\.\w+)?$|^(npm-shrinkwrap\.json|go\.sum|pnpm-lock\.yaml|package-lock\.json)$/i;
 const GENERATED_PATH = /(^|\/)(node_modules|dist|build|out|vendor|\.next|coverage|__generated__|generated|__snapshots__)\/|\.(min|bundle|generated|g)\.\w+$|\.(map|snap)$/i;
-const GENERATED_TEXT = /@generated|\b(auto-?generated|do not edit)\b/i;
+export const GENERATED_TEXT = /@generated|\b(auto-?generated|do not edit)\b/i;
 
 /** Files no snippet may come from, whatever they contain. */
 export function isBlockedPath(path: string): boolean {
@@ -158,10 +158,13 @@ function* candidates(keys: MilestoneKey[], files: Array<{ path: string; status: 
   }
 }
 
+/** Whether one line of code can be shown: short enough to read, nothing invisible, nothing like a secret. */
+export const isShowable = (text: string, kind: "code" | "manifest" = "code"): boolean => text.length <= MAX_LINE && !INVISIBLE.test(text) && !mayHoldSecret(text, kind);
+
 /** The lines before the first one that can't be shown, so nothing is ever cut out of the middle unseen. */
 function safeStart(path: string, lines: Shown[]): Shown[] {
   const kind = (MANIFESTS as readonly string[]).includes(baseName(path)) ? "manifest" : "code";
-  const unsafe = lines.findIndex((line) => line.text.length > MAX_LINE || INVISIBLE.test(line.text) || mayHoldSecret(line.text, kind));
+  const unsafe = lines.findIndex((line) => !isShowable(line.text, kind));
   return unsafe < 0 ? lines : lines.slice(0, unsafe);
 }
 

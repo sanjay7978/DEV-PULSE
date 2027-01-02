@@ -29,7 +29,8 @@ const { findSecrets } = await import("@/engine/evidence");
 async function writeMilestones() {
   const { default: demoModule } = await import("@/demo/demo-report");
   const { analysisResultSchema } = await import("@/lib/schemas");
-  const { wantedMilestones, milestonesSchema } = await import("@/lib/milestones");
+  const { fetchCode } = await import("@/services/github/then-now");
+  const { CODE_KEY, wantedMilestones, milestonesSchema } = await import("@/lib/milestones");
   const { fetchMilestones, fetchMoments } = await import("@/services/github/milestones");
   const { originStory, wantedMoments } = await import("@/lib/origin-story");
   const report = analysisResultSchema.parse((demoModule as unknown as { default?: unknown }).default ?? demoModule);
@@ -47,6 +48,9 @@ async function writeMilestones() {
     process.exit(1);
   }
   for (const { want, moment } of moments) for (const key of want.keys) sorted[want.repo][key]!.moment = moment!;
+  for (const repo of Object.values(originStory(report, sorted).ends ?? {})) {
+    (sorted[repo] ??= {})[CODE_KEY] = await fetchCode(report.profile.username, repo, report.projects.find((project) => project.name === repo)?.technologies ?? []);
+  }
   writeFileSync("src/demo/demo-milestones.json", `${JSON.stringify(milestonesSchema.parse(sorted), null, 2)}\n`);
   console.log(`Wrote commit dates for ${lookups.length} sample repositories and ${moments.length} commits`);
 }

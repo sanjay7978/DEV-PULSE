@@ -1,10 +1,11 @@
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
-import { ScoreGauge } from "@/components/report/score-gauge";
+import type { DevCard } from "@/lib/dev-card";
 import { countNote, type OriginStory, storyWords } from "@/lib/origin-story";
-import { formatDay, pluralize } from "@/lib/wrapped";
+import type { thenNow } from "@/lib/then-now";
+import { formatDay } from "@/lib/wrapped";
 import { LastYear, type YearInCode } from "./last-year";
+import { StoryEnding } from "./story-ending";
 import { StoryTimeline } from "./story-timeline";
+import { ThenNow } from "./then-now";
 
 /** Year in code: the last 12 months, then every year as a timeline, and the ending. Shared by real reports and the landing sample. */
 export function StoryPage({
@@ -13,6 +14,8 @@ export function StoryPage({
   repoUrl,
   reportUrl,
   year,
+  card,
+  pair,
 }: {
   story: OriginStory;
   /** Where "Show me the code" and "full report" go; null hides proof links. */
@@ -21,6 +24,10 @@ export function StoryPage({
   reportUrl: string;
   /** The last 12 months; absent when GitHub returned no contribution calendar. */
   year?: YearInCode;
+  /** For the archetype card's frame and back. */
+  card: DevCard;
+  /** "Then vs now"; null when either side has nothing good to show. */
+  pair: ReturnType<typeof thenNow>;
 }) {
   const words = storyWords(story);
   const note = countNote(story.count);
@@ -69,24 +76,9 @@ export function StoryPage({
         <StoryTimeline story={story} reportPath={reportPath} repoUrl={repoUrl} />
       </section>
 
-      <section className="gh-box flex flex-col items-center gap-5 p-8 text-center sm:flex-row sm:text-left" data-testid="story-ending">
-        <ScoreGauge score={story.today.score} size={128} />
-        <div className="flex-1">
-          <p className="text-sm font-semibold">To be continued</p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight">
-            {story.today.score} / 100 · {story.today.rarity}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {pluralize(story.today.projects, "original project")} and {pluralize(story.today.technologies, "technology", "technologies")} proven in code so far. The next chapter is the next commit.
-          </p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
-            <Link href={reportUrl} className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium hover:bg-muted">
-              <ArrowLeft aria-hidden="true" className="size-4" />
-              Full report
-            </Link>
-          </div>
-        </div>
-      </section>
+      {pair && <ThenNow pair={pair} repoUrl={repoUrl} />}
+
+      <StoryEnding story={story} year={year} card={card} reportUrl={reportUrl} />
 
       <p className="text-center text-xs text-subtle-foreground">
         Milestone dates come from commit history: the day, on the author&apos;s own clock, of the commit that added the package, config file, tests or workflow. &ldquo;Started&rdquo; is when the repository

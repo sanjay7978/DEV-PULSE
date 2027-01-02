@@ -126,7 +126,7 @@ export function retentionRows(input: RetentionInput): RetentionRow[] {
     { what: "README passages", kept: "Until the next analysis, or removal", detail: "Text and search vectors from public READMEs, created when someone asks the profile a question." },
     { what: "Interview questions from older reports", kept: "Until removal", detail: "No longer written: AI Viva replaced them. They were questions about repositories, never anyone's answers." },
     { what: "Code proofs, X-rays and viva questions", kept: duration(Math.max(input.proofMs, input.xrayMs, input.vivaMs)), detail: "Public snippets and file trees, pinned to a commit." },
-    { what: "Milestone dates", kept: duration(input.milestonesMs), detail: "For Year in code: the day and commit that added a technology, tests or a workflow, with the first line of its public message and up to 8 of its public lines. Anything that looks like a secret is left out." },
+    { what: "Milestone dates", kept: duration(input.milestonesMs), detail: "For Year in code: the day and commit that added a technology, tests or a workflow, with the first line of its public message and up to 8 of its public lines, and up to 8 lines of code from the first and the latest project. Anything that looks like a secret is left out." },
     { what: "Resume claims", kept: duration(input.resumeClaimsMs), detail: "The extracted list only, keyed by a hash of the text. The resume itself is never stored." },
     { what: "Suggested resume lines", kept: duration(input.resumeLinesMs), detail: "Keyed by a hash of the projects; no resume text." },
     { what: "Job requirements", kept: "No time limit", detail: "The extracted list only, keyed by a hash of the text and tied to no one. The job description itself is never stored." },

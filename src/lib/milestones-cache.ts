@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { logger } from "@/lib/logger";
-import { MILESTONES_VERSION, type Milestones, type RepoMilestones, repoMilestonesSchema } from "@/lib/milestones";
+import { CODE_KEY, MILESTONES_VERSION, type Milestones, type RepoMilestones, repoMilestonesSchema } from "@/lib/milestones";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -40,7 +40,8 @@ export const cachedEvents = (cached: Map<string, MilestonePayload> | null): Mile
 
 export function milestoneTtl(events: RepoMilestones, failed: string[]): number {
   if (failed.length > 0) return MILESTONES_FAILED_TTL_MS;
-  return Object.values(events).includes(null) ? MILESTONES_UNKNOWN_TTL_MS : MILESTONES_TTL_MS;
+  // No good snippet is an answer, not an unknown date.
+  return Object.entries(events).some(([key, event]) => event === null && key !== CODE_KEY) ? MILESTONES_UNKNOWN_TTL_MS : MILESTONES_TTL_MS;
 }
 
 export async function storeMilestones(username: string, repo: string, payload: MilestonePayload, now = new Date()): Promise<void> {

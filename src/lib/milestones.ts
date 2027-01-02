@@ -15,7 +15,10 @@ import type { AnalysisResult } from "@/lib/schemas";
 /** Bump when the lookup rules or the stored shape change; it keys the cache. */
 export const MILESTONES_VERSION = "2027.1.2";
 
-/** "tests", "ci" or "tech:<Name>". */
+/** The snippet "Then vs now" shows of a project, stored beside its milestones (src/lib/then-now.ts). */
+export const CODE_KEY = "code";
+
+/** "tests", "ci" or "tech:<Name>"; CODE_KEY is stored with them but is not a milestone. */
 export type MilestoneKey = string;
 
 /** What a milestone's commit looked like (src/lib/commit-moment.ts picks it). Written by a GitHub user: plain text only. */

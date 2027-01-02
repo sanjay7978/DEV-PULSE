@@ -1,10 +1,11 @@
 import { type Logger } from "@/lib/logger";
-import { type CommitMoment, type Milestones, wantedMilestones } from "@/lib/milestones";
+import { CODE_KEY, type CommitMoment, type Milestones, wantedMilestones } from "@/lib/milestones";
 import { cachedEvents, deleteExpiredMilestones, getCachedMilestones, type MilestonePayload, storeMilestones } from "@/lib/milestones-cache";
 import { isOptedOut } from "@/lib/opt-out";
 import { type MomentWant, originStory, type StoryReport, wantedMoments } from "@/lib/origin-story";
 import { consumeRateLimits } from "@/lib/rate-limit";
 import { fetchMilestones, fetchMoments, MAX_MOMENT_REQUESTS, type RepoLookup } from "@/services/github/milestones";
+import { fetchCode } from "@/services/github/then-now";
 
 /**
  * The dates and commits behind Year in code: from the cache, and for what it doesn't
@@ -51,7 +52,9 @@ export async function startMilestones(report: StoryReport, log: Logger, budgetMs
     });
     // Which commits the story shows is only known once its dates are.
     const momentsLeft = () => wantedMoments(originStory(report, events)).filter((want) => !cached.get(want.repo)?.failed.includes(momentKey(want))).slice(0, MAX_MOMENT_REQUESTS);
-    if (wants.length === 0 && momentsLeft().length === 0) return { events, work: null };
+    // "Then vs now" needs a snippet of the first and the latest project.
+    const codeLeft = () => Object.values(originStory(report, events).ends ?? {}).filter((repo) => !(CODE_KEY in (events[repo] ?? {})) && !cached.get(repo)?.failed.includes(CODE_KEY));
+    if (wants.length === 0 && momentsLeft().length === 0 && codeLeft().length === 0) return { events, work: null };
 
     const limit = await consumeRateLimits([{ key: "milestones:global:hour", limit: LOOKUPS_PER_HOUR, windowMs: HOUR_MS }]);
     if (!limit.allowed) {
@@ -80,8 +83,17 @@ export async function startMilestones(report: StoryReport, log: Logger, budgetMs
       await Promise.all(results.map((lookup) => storeMilestones(username, lookup.repo, rows.get(lookup.repo)!)));
 
       // Then the commits themselves. The dates are safe by now, whatever happens here.
-      const moments = await fetchMoments(username, momentsLeft(), { signal });
+      const [moments, code] = await Promise.all([
+        fetchMoments(username, momentsLeft(), { signal }),
+        Promise.all(codeLeft().map(async (repo) => ({ repo, event: await fetchCode(username, repo, report.projects.find((project) => project.name === repo)?.technologies ?? [], signal).catch(() => undefined) }))),
+      ]);
       const touched = new Set<string>();
+      for (const { repo, event } of code) {
+        const row = rows.get(repo) ?? { events: {}, failed: [] };
+        touched.add(repo);
+        rows.set(repo, event === undefined ? { ...row, failed: [...row.failed, CODE_KEY] } : { ...row, events: { ...row.events, [CODE_KEY]: event } });
+        if (event) events[repo] = { ...events[repo], [CODE_KEY]: event };
+      }
       for (const { want, moment } of moments) {
         const row = rows.get(want.repo);
         if (!row) continue;

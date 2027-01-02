@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: process.cwd(),
   // /trust reads the committed eval results and counts the tests at runtime.
   outputFileTracingIncludes: {
+    // Share images read their fonts from disk (src/lib/share-fonts.ts).
+    "/api/wrapped/**": ["./src/assets/fonts/*.ttf"],
+    "/report/[[]username[]]/story/opengraph-image": ["./src/assets/fonts/*.ttf"],
     "/trust": ["./eval/results/*.json", "./src/**/__tests__/**/*.test.ts", "./src/**/__tests__/**/*.test.tsx", "./e2e/*.spec.ts"],
   },
   poweredByHeader: false,

@@ -99,6 +99,8 @@ export interface OriginStory {
   others: ProjectLine[];
   count: ProjectCount;
   today: { date: string; score: number; rarity: string; projects: number; technologies: number };
+  /** The first and the latest project; null with fewer than two. */
+  ends: { first: string; latest: string } | null;
 }
 
 export type StoryReport = AnalysisResult;
@@ -402,7 +404,7 @@ export function originStory(report: StoryReport, milestones: Milestones = {}): O
   const others = projects
     .filter((project) => !told.has(project.name))
     .map((project) => ({ name: project.name, date: startOf(project), commits: project.commits, technologies: project.technologies.filter((technology) => strong.has(technology)).sort() }));
-  return { username, name, span, eras, chapters, others, count: projectCount(report), today };
+  return { username, name, span, eras, chapters, others, count: projectCount(report), today, ends: projects.length > 1 ? { first: projects[0].name, latest: projects.at(-1)!.name } : null };
 }
 
 function projectCount(report: StoryReport): ProjectCount {

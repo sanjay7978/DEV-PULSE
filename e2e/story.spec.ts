@@ -99,6 +99,53 @@ test("the biggest build is one scene with its real commit count", async ({ page 
   await expect(count.locator("[data-count]")).toHaveText(field!.split(" ")[0]);
 });
 
+test("Then vs now shows real lines from both ends, each pinned to a commit", async ({ page }) => {
+  await page.goto(`/report/${CACHED_USER}/story`);
+  const section = page.getByTestId("then-now");
+  await expect(section).toContainText("as it stood on Jan 5, 2026");
+  await expect(section).toContainText("as it stood on Sep 20, 2026");
+  await expect(section).toContainText("function first(items)");
+  for (const link of await section.getByRole("link").all()) await expect(link).toHaveAttribute("href", /\/blob\/[0-9a-f]{40}\/src\/(first|latest)\.js#L10/);
+});
+
+test("the sample has no good pair, so Then vs now is left out", async ({ page }) => {
+  await page.goto("/story/sample");
+  await expect(page.getByTestId("story-ending")).toBeVisible();
+  await expect(page.getByTestId("then-now")).toHaveCount(0);
+});
+
+test("the ending is a card to flip, share, download and replay", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.addInitScript(() => Object.defineProperty(navigator, "share", { value: undefined, configurable: true }));
+  await page.goto(`/report/${CACHED_USER}/story`);
+  const ending = page.getByTestId("story-ending");
+  const card = ending.getByRole("button", { name: /archetype card/ });
+  await card.focus();
+  await page.keyboard.press("Enter");
+  await expect(card).toHaveAttribute("aria-pressed", "true");
+
+  await ending.getByRole("button", { name: "Share" }).click();
+  await expect(page.getByText("Link copied")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`/report/${CACHED_USER}/story$`, "i"));
+
+  await expect(ending.getByRole("link", { name: "Download" })).toHaveAttribute("href", `/api/wrapped/${CACHED_USER.toLowerCase()}/card`);
+  await expect(ending.getByRole("link", { name: "Full report" })).toHaveAttribute("href", `/report/${CACHED_USER.toLowerCase()}`);
+  await ending.getByRole("button", { name: "Replay" }).click();
+  await expect(page.getByRole("dialog", { name: /Year in code for/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await ending.getByRole("link", { name: "Make yours" }).click();
+  await expect(page.getByRole("textbox", { name: "GitHub username" })).toBeFocused();
+});
+
+test("without a calendar the ending claims no archetype", async ({ page }) => {
+  await page.goto(`/report/${SECOND_USER}/story`);
+  const ending = page.getByTestId("story-ending");
+  await expect(ending.getByRole("link", { name: "Make yours" })).toBeVisible();
+  await expect(ending.getByTestId("archetype-card")).toHaveCount(0);
+  await expect(ending.getByRole("button", { name: "Replay" })).toHaveCount(0);
+});
+
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
   test("the code and the projects are in the page", async ({ page }) => {
@@ -106,6 +153,7 @@ test.describe("without JavaScript", () => {
     await expect(page.getByTestId("proof-snippet").first()).toBeVisible();
     await expect(page.getByTestId("proof-snippet").filter({ hasText: '"@playwright/test": "^1.64.1"' })).toBeVisible();
     await expect(page.getByTestId("story-projects").first()).toBeVisible();
+    await expect(page.getByTestId("archetype-card")).toBeVisible();
     await expect(page.getByTestId("commit-count").locator("[data-count]")).toHaveText(/^[1-9][\d,]*$/);
   });
 });

@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
 import { type Milestones, wantedMilestones } from "@/lib/milestones";
+import { originStory } from "@/lib/origin-story";
 import { analysisResultSchema } from "@/lib/schemas";
 import { startMilestones, waitForMilestones } from "@/services/milestones";
 
-const mocks = vi.hoisted(() => ({ cached: vi.fn(), store: vi.fn(), fetch: vi.fn(), moments: vi.fn(), limit: vi.fn(), optedOut: vi.fn() }));
+const mocks = vi.hoisted(() => ({ cached: vi.fn(), store: vi.fn(), fetch: vi.fn(), moments: vi.fn(), code: vi.fn(), limit: vi.fn(), optedOut: vi.fn() }));
 vi.mock("@/lib/milestones-cache", async () => ({
   cachedEvents: (rows: Map<string, { events: object }> | null) => Object.fromEntries([...(rows ?? [])].map(([repo, row]) => [repo, row.events])),
   getCachedMilestones: mocks.cached,
@@ -14,6 +15,7 @@ vi.mock("@/lib/milestones-cache", async () => ({
 vi.mock("@/lib/rate-limit", () => ({ consumeRateLimits: mocks.limit }));
 vi.mock("@/lib/opt-out", () => ({ isOptedOut: mocks.optedOut }));
 vi.mock("@/services/github/milestones", () => ({ fetchMilestones: mocks.fetch, fetchMoments: mocks.moments, MAX_MOMENT_REQUESTS: 24 }));
+vi.mock("@/services/github/then-now", () => ({ fetchCode: mocks.code }));
 
 const report = analysisResultSchema.parse(demoReport);
 const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), child: vi.fn() };
@@ -22,13 +24,16 @@ const unread = { date: "2026-09-17", commit: "a".repeat(40) };
 const event = { ...unread, moment };
 const REPO = "kernel-log-root-cause-analyzer";
 const wants = wantedMilestones(report);
+/** The projects "Then vs now" shows. */
+const ends = Object.values(originStory(report, {}).ends!);
 /** Everything cached, except `tests` of one repo. */
-const almost = (failed: string[] = []): Map<string, { events: Milestones[string]; failed: string[] }> => new Map(wants.map(({ repo, keys }) => [repo, { events: Object.fromEntries(keys.filter((key) => repo !== REPO || key !== "tests").map((key) => [key, event])), failed: repo === REPO ? failed : [] }]));
+const almost = (failed: string[] = [], code = true): Map<string, { events: Milestones[string]; failed: string[] }> => new Map([...(code ? ends.map((repo) => [repo, { events: { code: null } as Milestones[string], failed: [] as string[] }] as const) : []), ...wants.map(({ repo, keys }) => [repo, { events: Object.fromEntries(keys.filter((key) => repo !== REPO || key !== "tests").map((key) => [key, event]).concat(code && ends.includes(repo) ? [["code", null as never]] : [])), failed: repo === REPO ? failed : [] }] as const)]);
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.limit.mockResolvedValue({ allowed: true });
   mocks.optedOut.mockResolvedValue(false);
+  mocks.code.mockResolvedValue(null);
   mocks.moments.mockImplementation(async (_owner: string, asked: object[]) => asked.map((want) => ({ want, moment })));
   mocks.fetch.mockImplementation(async (_owner: string, asked: typeof wants, options: { onRepo: (lookup: object) => void }) => {
     const lookups = asked.map(({ repo, keys }) => ({ repo, events: Object.fromEntries(keys.map((key) => [key, event])), failed: [] }));
@@ -57,6 +62,20 @@ describe("startMilestones", () => {
     expect((await startMilestones(report, log)).work).toBeNull();
     mocks.cached.mockResolvedValue(null);
     expect(await startMilestones(report, log)).toEqual({ events: {}, work: null });
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it("reads the two snippets of Then vs now once, and a failed read isn't an answer", async () => {
+    const snippet = { ...unread, moment: { message: null, snippet: null } };
+    mocks.cached.mockResolvedValue(almost(["tests"], false));
+    mocks.code.mockResolvedValueOnce(snippet).mockRejectedValueOnce(new Error("timeout"));
+    const lookup = await startMilestones(report, log);
+    await lookup.work;
+    expect(mocks.code.mock.calls.map((call) => call[1])).toEqual(ends);
+    expect(lookup.events[ends[0]].code).toEqual(snippet);
+    const stored = new Map(mocks.store.mock.calls.map((call) => [call[1], call[2]]));
+    expect(stored.get(ends[0]).events.code).toEqual(snippet);
+    expect(stored.get(ends[1]).failed).toContain("code");
     expect(mocks.fetch).not.toHaveBeenCalled();
   });
 

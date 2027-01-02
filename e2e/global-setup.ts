@@ -17,6 +17,7 @@ import { VIVA_TTL_MS } from "../src/lib/viva-cache";
 import demoMilestones from "../src/demo/demo-milestones.json";
 import { type CommitMoment, MILESTONES_VERSION, type Milestones, wantedMilestones } from "../src/lib/milestones";
 import { MILESTONES_TTL_MS } from "../src/lib/milestones-cache";
+import { originStory } from "../src/lib/origin-story";
 import { snapshotSignals } from "../src/lib/score-explain";
 import { analysisResultSchema } from "../src/lib/schemas";
 import { hashResumeText } from "../src/lib/resume-claims-cache";
@@ -305,6 +306,14 @@ export default async function globalSetup() {
           const started = Date.parse(base.projects.find((item) => item.name === repo)!.createdAt);
           return [repo, Object.fromEntries(keys.map((key, index) => [key, key === "tech:Gemini" ? null : { date: new Date(started + (index + 1) * 86_400_000).toISOString().slice(0, 10), commit, moment: seededMoment(key) }]))];
         }));
+    // "Then vs now": a snippet of the first and the latest project, months apart.
+    if (!capturing) {
+      const ends = originStory(analysisResultSchema.parse(base), seededDates).ends!;
+      for (const [repo, date, name] of [[ends.first, "2026-01-05", "first"], [ends.latest, "2026-09-20", "latest"]]) {
+        const text = [`function ${name}(items) {`, "  if (items.length === 0) return null;", '  return items.map((item) => item.name).join(", ");', "}"];
+        seededDates[repo] = { ...seededDates[repo], code: { date, commit, moment: { message: null, snippet: { path: `src/${name}.js`, lines: text.map((line, index) => ({ n: index + 10, text: line, hit: false })) } } } };
+      }
+    }
     for (const [repo, events] of Object.entries(seededDates)) {
       await prisma.milestoneSet.create({ data: { username: CACHED_USER, repo, version: MILESTONES_VERSION, payload: { events, failed: [] } as unknown as Prisma.InputJsonValue, expiresAt: new Date(Date.now() + MILESTONES_TTL_MS) } });
     }

@@ -6,10 +6,12 @@ import { AppShell } from "@/components/shell/app-shell";
 import { StoryPage } from "@/components/story/story-page";
 import { getStoredReport } from "@/lib/analysis-cache";
 import { getSessionUser } from "@/lib/auth";
+import { devCard } from "@/lib/dev-card";
 import { logger } from "@/lib/logger";
 import { originStory, storyWords } from "@/lib/origin-story";
 import { githubUsernameSchema } from "@/lib/schemas";
 import { decodeParam } from "@/lib/route-param";
+import { thenNow } from "@/lib/then-now";
 import { startMilestones, storedMilestones, waitForMilestones } from "@/services/milestones";
 
 // The first visit to a profile may read its commit history, and finishes that after the page is sent.
@@ -45,12 +47,15 @@ export default async function YearInCodePage({ params }: { params: Params }) {
   const [user, lookup] = await Promise.all([getSessionUser(), startMilestones(report, logger)]);
   if (lookup.work) after(lookup.work);
   const milestones = await waitForMilestones(lookup, MILESTONE_WAIT_MS);
+  const story = originStory(report, milestones);
   const slug = report.profile.username.toLowerCase();
   const urls = new Map(report.projects.map((project) => [project.name, project.url]));
   return (
     <AppShell user={user}>
       <StoryPage
-        story={originStory(report, milestones)}
+        story={story}
+        card={devCard(report)}
+        pair={thenNow(story, milestones)}
         reportPath={`/report/${slug}`}
         repoUrl={(repo) => urls.get(repo) ?? null}
         year={
