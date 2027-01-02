@@ -1,32 +1,13 @@
-import { analyzeProfile } from "@/engine";
-import { fixPlan } from "@/engine/fix-plan";
-import { assembleResult } from "@/lib/analysis-result";
 import { analysisResultSchema } from "@/lib/schemas";
-import { demoInsightsSchema, demoSnapshotSchema } from "./demo-schema";
-import insightsJson from "./demo-insights.json";
-import snapshotJson from "./demo-profile.json";
+import reportJson from "./demo-report.json";
 
 /**
- * The landing-page sample. Only the GitHub snapshot and the AI text are
- * stored (`npm run demo:generate`); the score, signals, technologies and fix
- * plan are computed here by the current engine, so the sample can never show
- * numbers from an older scoring version. Dated at the snapshot time, so the
- * activity window matches the data.
+ * The landing-page sample, scored ahead of time from the saved GitHub
+ * snapshot (score-demo.ts), so no server scores it again when it starts.
+ * `demo-report.test.ts` scores the snapshot with the current engine and
+ * compares, so the sample can never show numbers from an older scoring
+ * version: run `npm run demo:score` after a scoring change.
  */
-const snapshot = demoSnapshotSchema.parse(snapshotJson);
-const now = new Date(snapshot.analyzedAt);
-const engine = analyzeProfile(snapshot.profile, now);
-
-export const demoProfile = snapshot.profile;
-
-const demoReport = analysisResultSchema.parse(
-  assembleResult({
-    profile: snapshot.profile,
-    engine,
-    plan: fixPlan(snapshot.profile, now, engine),
-    insights: demoInsightsSchema.parse(insightsJson),
-    now,
-  }),
-);
+const demoReport = analysisResultSchema.parse(reportJson);
 
 export default demoReport;
