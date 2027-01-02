@@ -3,7 +3,9 @@ import { CodeView } from "@/components/report/proof/code-view";
 import { Reveal } from "@/components/ui/reveal";
 import type { ChapterCommit } from "@/lib/origin-story";
 import { snippetUrl } from "@/lib/proof";
+import { cn } from "@/lib/utils";
 import { formatDay } from "@/lib/wrapped";
+import { STORY_LINK } from "./story-link";
 
 /**
  * The commit a milestone happened in: its own message, and the lines that
@@ -29,7 +31,7 @@ export function CommitMomentView({ commit, date, added, repoUrl }: { commit: Cha
       )}
       <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
         {repoUrl ? (
-          <a href={`${repoUrl}/commit/${oid}`} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center gap-1.5 text-accent hover:underline">
+          <a href={`${repoUrl}/commit/${oid}`} target="_blank" rel="noreferrer" className={cn(STORY_LINK, "gap-1.5 text-accent hover:underline")}>
             {stamp}
             <span className="sr-only">(opens the commit on GitHub)</span>
           </a>

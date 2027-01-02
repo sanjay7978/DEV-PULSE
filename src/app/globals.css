@@ -292,6 +292,16 @@ body {
   animation-delay: calc(var(--dur-base) + var(--line) * 0.16s);
 }
 
+/* The biggest build: its squares fill in from the top, in step with the commit count. */
+@keyframes field-fill {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+[data-reveal="shown"] .commit-field {
+  animation: field-fill 1.6s var(--ease-out-expo) both;
+}
+
 /* Skeleton shimmer while a report streams in. */
 @keyframes shimmer {
   to {
@@ -1010,6 +1020,7 @@ body {
     animation: none !important;
   }
 
+  .commit-field,
   .commit-code .code-line {
     animation: none !important;
   }

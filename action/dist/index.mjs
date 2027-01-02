@@ -1559,7 +1559,8 @@ function projectFacts(facts, assessments, topRepos, languages, authorshipReliabl
       commits: repo.commitCount,
       authoredShare: authorshipReliable && repo.commitCount && repo.authoredCommitCount !== null ? Math.round(Math.min(1, repo.authoredCommitCount / repo.commitCount) * 100) / 100 : null,
       technologies: [...item.strongTech.keys()].filter((name) => !languages.has(name)).sort(),
-      practices: { tests: item.testProof.value > 0, ci: ciProof(repo, item.ci, now).state === "passing" }
+      practices: { tests: item.testProof.value > 0, ci: ciProof(repo, item.ci, now).state === "passing" },
+      ...repo.image ? { image: repo.image } : {}
     };
   });
 }
@@ -22146,7 +22147,9 @@ var analysisResultSchema = external_exports.object({
       commits: external_exports.number().int().min(0).nullable(),
       authoredShare: external_exports.number().min(0).max(1).nullable(),
       technologies: external_exports.array(external_exports.string()),
-      practices: external_exports.object({ tests: external_exports.boolean(), ci: external_exports.boolean() })
+      practices: external_exports.object({ tests: external_exports.boolean(), ci: external_exports.boolean() }),
+      /** The social image the owner uploaded to GitHub; absent when there is none or the report is older. */
+      image: external_exports.string().regex(/^https:\/\/repository-images\.githubusercontent\.com\/[\w/.-]+$/).optional().catch(void 0)
     })
   ),
   /** The daily contribution calendar (one count per day, oldest first, no gaps); null when GitHub didn't return it. */
@@ -23429,6 +23432,8 @@ var REPO_PAGE_FIELDS = `
           primaryLanguage { name }
           licenseInfo { spdxId name }
           defaultBranchRef { name }
+          usesCustomOpenGraphImage
+          openGraphImageUrl
           repositoryTopics(first: 10) { nodes { topic { name } } }
           languages(first: 10, orderBy: { field: SIZE, direction: DESC }) { edges { size node { name } } }
         }`;
@@ -23541,6 +23546,8 @@ function toRepoInput(node2) {
     authoredCommitCount: null,
     files: null,
     defaultBranch: node2.defaultBranchRef?.name ?? null,
+    // Without an uploaded image GitHub generates one, which says nothing the page doesn't.
+    ...node2.usesCustomOpenGraphImage && node2.openGraphImageUrl?.startsWith("https://repository-images.githubusercontent.com/") ? { image: node2.openGraphImageUrl } : {},
     releases: null,
     tags: null,
     closedIssues: null

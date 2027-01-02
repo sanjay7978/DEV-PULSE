@@ -66,6 +66,7 @@ function projectFacts(
             : null,
         technologies: [...item.strongTech.keys()].filter((name) => !languages.has(name)).sort(),
         practices: { tests: item.testProof.value > 0, ci: ciProof(repo, item.ci, now).state === "passing" },
+        ...(repo.image ? { image: repo.image } : {}),
       };
     });
 }

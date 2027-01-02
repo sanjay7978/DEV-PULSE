@@ -29,7 +29,7 @@ export function CodeView({ snippet, bodyRef, bodyClassName, scrollLabel }: { sni
 
   return (
     <figure className="overflow-hidden rounded-xl border border-border bg-background" data-testid="proof-snippet">
-      <figcaption className="flex items-center gap-2 border-b border-border bg-muted/60 px-3 py-2 text-xs">
+      <figcaption className="flex items-center gap-2 border-b border-border bg-muted/60 px-3 py-1.5 text-xs max-md:py-0">
         <Icon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1 truncate font-mono" title={snippet.path}>
           {snippet.path}
@@ -43,11 +43,11 @@ export function CodeView({ snippet, bodyRef, bodyClassName, scrollLabel }: { sni
             });
           }}
           aria-label={`Copy the path ${snippet.path}`}
-          className="rounded p-1 text-muted-foreground hover:text-foreground"
+          className="grid size-6 shrink-0 place-items-center rounded text-muted-foreground hover:text-foreground max-md:size-11"
         >
           {copied ? <Check aria-hidden="true" className="size-3.5 text-primary" /> : <Copy aria-hidden="true" className="size-3.5" />}
         </button>
-        <a href={snippet.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium text-primary hover:bg-primary-soft">
+        <a href={snippet.url} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center gap-1 rounded px-1.5 font-medium max-md:min-h-11 text-primary hover:bg-primary-soft">
           GitHub <ExternalLink aria-hidden="true" className="size-3" />
           <span className="sr-only">(opens these lines on GitHub)</span>
         </a>

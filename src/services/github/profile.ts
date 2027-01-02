@@ -67,6 +67,8 @@ const REPO_PAGE_FIELDS = `
           primaryLanguage { name }
           licenseInfo { spdxId name }
           defaultBranchRef { name }
+          usesCustomOpenGraphImage
+          openGraphImageUrl
           repositoryTopics(first: 10) { nodes { topic { name } } }
           languages(first: 10, orderBy: { field: SIZE, direction: DESC }) { edges { size node { name } } }
         }`;
@@ -181,6 +183,8 @@ interface RepoNode {
   primaryLanguage: { name: string } | null;
   licenseInfo: { spdxId: string | null; name: string } | null;
   defaultBranchRef?: { name: string } | null;
+  usesCustomOpenGraphImage?: boolean;
+  openGraphImageUrl?: string;
   repositoryTopics: { nodes: Array<{ topic: { name: string } } | null> };
   languages: { edges: Array<{ size: number; node: { name: string } } | null> } | null;
 }
@@ -304,6 +308,8 @@ function toRepoInput(node: RepoNode): RepoInput {
     authoredCommitCount: null,
     files: null,
     defaultBranch: node.defaultBranchRef?.name ?? null,
+    // Without an uploaded image GitHub generates one, which says nothing the page doesn't.
+    ...(node.usesCustomOpenGraphImage && node.openGraphImageUrl?.startsWith("https://repository-images.githubusercontent.com/") ? { image: node.openGraphImageUrl } : {}),
     releases: null,
     tags: null,
     closedIssues: null,

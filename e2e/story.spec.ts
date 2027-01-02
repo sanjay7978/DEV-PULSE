@@ -52,6 +52,53 @@ test("milestones show their commit as plain text, and every project has a place"
   await expect(page.getByTestId("story-count")).toContainText(`${counted} of `);
 });
 
+for (const [width, height] of [[1280, 800], [390, 844]]) {
+  test(`at ${width}px the year marker never covers text, and links are big enough to hit`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(`/report/${CACHED_USER}/story`);
+    const covered = await page.evaluate(async () => {
+      const found = new Set<string>();
+      // The text itself, line by line, not the boxes around it. The scene passes in front of the marker, so it can't be covered.
+      const walker = document.createTreeWalker(document.querySelector("[data-testid=story-timeline]")!, NodeFilter.SHOW_TEXT);
+      const texts: Range[] = [];
+      while (walker.nextNode()) {
+        if (!walker.currentNode.textContent?.trim() || walker.currentNode.parentElement!.closest("[data-testid=story-year], [data-size=scene], .sr-only, nav")) continue;
+        const range = document.createRange();
+        range.selectNodeContents(walker.currentNode);
+        texts.push(range);
+      }
+      const end = document.querySelector("[data-testid=story-ending]")!.getBoundingClientRect().top + scrollY;
+      for (let y = 0; y < end; y += 60) {
+        window.scrollTo({ top: y, behavior: "instant" });
+        await new Promise(requestAnimationFrame);
+        for (const pill of document.querySelectorAll<HTMLElement>("[data-testid=story-year]")) {
+          const a = pill.getBoundingClientRect();
+          for (const text of texts) {
+            if ([...text.getClientRects()].some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)) found.add(`${pill.textContent} over ${text.toString().slice(0, 40)}`);
+          }
+        }
+      }
+      return [...found];
+    });
+    expect(covered).toEqual([]);
+
+    const links = await page.locator("[data-testid=story-timeline] :is([data-testid=story-chapter], [data-testid=story-projects]) :is(a, button)").evaluateAll((items) => items.map((item) => ({ name: item.textContent?.trim().slice(0, 30), width: item.getBoundingClientRect().width, height: item.getBoundingClientRect().height })));
+    expect(links.filter((link) => link.height < 24 || link.width < 24)).toEqual([]);
+    const proof = await page.getByTestId("story-proof").first().boundingBox();
+    expect(proof!.height).toBeGreaterThanOrEqual(width < 768 ? 44 : 24);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
+test("the biggest build is one scene with its real commit count", async ({ page }) => {
+  await page.goto(`/report/${CACHED_USER}/story`);
+  const scene = page.locator('[data-size="scene"]');
+  await expect(scene).toHaveCount(1);
+  const field = await scene.getByTestId("commit-field").getByRole("img").getAttribute("aria-label");
+  const count = scene.getByTestId("commit-count");
+  await expect(count.locator("[data-count]")).toHaveText(field!.split(" ")[0]);
+});
+
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
   test("the code and the projects are in the page", async ({ page }) => {
@@ -59,6 +106,7 @@ test.describe("without JavaScript", () => {
     await expect(page.getByTestId("proof-snippet").first()).toBeVisible();
     await expect(page.getByTestId("proof-snippet").filter({ hasText: '"@playwright/test": "^1.64.1"' })).toBeVisible();
     await expect(page.getByTestId("story-projects").first()).toBeVisible();
+    await expect(page.getByTestId("commit-count").locator("[data-count]")).toHaveText(/^[1-9][\d,]*$/);
   });
 });
 
@@ -73,6 +121,24 @@ test.describe("with motion", () => {
     await expect(block).toHaveAttribute("data-reveal", "shown");
     await expect.poll(() => block.evaluate((element) => element.getAnimations({ subtree: true }).every((animation) => animation.playState === "finished"))).toBe(true);
     await expect(block.locator(".code-line").last()).toHaveCSS("clip-path", "none");
+  });
+});
+
+test.describe("with motion, the commit count", () => {
+  test.use({ reducedMotion: "no-preference" });
+  test("counts up once and ends on the real number", async ({ page }) => {
+    await page.goto("/story/sample");
+    const count = page.getByTestId("commit-count");
+    const real = (await count.locator(".sr-only").textContent())!;
+    await count.evaluate((element) => {
+      const seen: string[] = ((window as unknown as { seen: string[] }).seen = []);
+      new MutationObserver(() => seen.push(element.querySelector("[data-count]")!.textContent!)).observe(element, { subtree: true, characterData: true, childList: true });
+    });
+    await count.scrollIntoViewIfNeeded();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen.length)).toBeGreaterThan(5);
+    await expect(count.locator("[data-count]")).toHaveText(real);
+    // What a screen reader hears never changed.
+    await expect(count.locator(".sr-only")).toHaveText(real);
   });
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
-import { article, chapterDate, countNote, originStory, spanLabel, storyWords, timeline, wantedMoments } from "@/lib/origin-story";
+import { article, chapterDate, chapterSize, countNote, originStory, spanLabel, storyWords, timeline, wantedMoments } from "@/lib/origin-story";
 import type { MilestoneEvent, Milestones } from "@/lib/milestones";
 import { analysisResultSchema, type AnalysisResult } from "@/lib/schemas";
 import { ownOriginals } from "@/lib/own-projects";
@@ -124,14 +124,15 @@ describe("originStory with commit dates", () => {
   it("uses the day it happened, and groups only what arrived together", () => {
     const techs = originStory(report, dated).chapters.filter((chapter) => chapter.kind === "first-tech");
     expect(techs.map((chapter) => [chapter.date, chapter.technologies])).toEqual([["2026-06-22", ["Next.js", "React"]], ["2026-06-29", ["Prisma"]], ["2026-10-15", ["Vitest"]]]);
-    expect(techs.every((chapter) => chapter.dateKind === "day" && chapter.title.startsWith("First "))).toBe(true);
+    expect(techs.every((chapter) => chapter.dateKind === "day")).toBe(true);
+    expect(techs.map((chapter) => chapter.title)).toEqual(["older-app starts out with Next.js and React", "Prisma joins older-app", "Vitest joins older-app"]);
     expect(techs[1].commit?.oid).toBe("b".repeat(40));
   });
 
   it("picks the first project by real date, not by creation order", () => {
-    expect(find(dated, "first-tests")).toMatchObject({ date: "2026-09-05", repos: ["newer-api"], title: "The first automated tests" });
+    expect(find(dated, "first-tests")).toMatchObject({ date: "2026-09-05", repos: ["newer-api"], title: "newer-api has tests from day one" });
     // Its checks don't count today, so there is no proof to open, but the workflow was first.
-    expect(find(dated, "first-ci")).toMatchObject({ date: "2026-09-18", repos: ["newer-api"], title: "First GitHub Actions workflow", proof: null });
+    expect(find(dated, "first-ci")).toMatchObject({ date: "2026-09-18", repos: ["newer-api"], title: "newer-api gets its first workflow", proof: null });
   });
 
   it("shows the commit that added the most, and asks only for commits not read yet", () => {
@@ -198,6 +199,59 @@ describe("originStory with commit dates", () => {
     const story = originStory(later, { ...dated, "older-app": { ...dated["older-app"], "tech:Vitest": at("2027-01-05") } });
     expect(story.eras.map((era) => [era.year, era.projects, era.newTechnologies])).toEqual([[2026, 2, ["Next.js", "React", "Prisma", "GitHub Actions"]], [2027, 0, ["Vitest"]]]);
     expect(storyWords(story).timeline).toBe("How it started");
+  });
+});
+
+describe("the story's rhythm", () => {
+  /** A year ending 2026-12-31, with contributions on the given days (counted back from the end, 0 = last day). */
+  const story = (active: Record<number, number>, createdAt = "2026-02-01") => {
+    const days = Array.from({ length: 365 }, (_, index) => active[364 - index] ?? 0);
+    const projects = [{ ...demo.projects[0], name: "app", createdAt: `${createdAt}T00:00:00Z`, classification: "original" as const, authoredShare: 1, commits: 5, technologies: [], practices: { tests: false, ci: false } }];
+    return originStory({ ...demo, meta: { ...demo.meta, analyzedAt: "2026-12-31T10:00:00Z" }, projects, activity: { from: "2026-01-01", to: "2026-12-31", days } });
+  };
+  const of = (active: Record<number, number>, kind: string, createdAt?: string) => story(active, createdAt).chapters.find((chapter) => chapter.kind === kind);
+  // 2026-09-02 … 2026-10-02 is a 29-day gap; the comeback has 30 days after it.
+  const gap = { 120: 2, 90: 1, 89: 4, 70: 3, 50: 9 };
+
+  it("tells the longest quiet stretch and the comeback, with numbers from the calendar", () => {
+    expect(of(gap, "quiet")).toMatchObject({ date: "2026-09-03", title: "It goes quiet", body: "Nothing on the contribution calendar from Sep 3 to Oct 1: 29 days, the longest gap since the first project." });
+    expect(of(gap, "comeback")).toMatchObject({ date: "2026-10-02", title: "Back after 29 days", body: "8 contributions in the 30 days from here." });
+    // Started before the calendar does, so only the last year can be vouched for.
+    expect(of(gap, "quiet", "2024-05-01")!.body).toContain("the longest gap of the last year");
+  });
+
+  it("leaves out short gaps, gaps before the first project, and one that is still going", () => {
+    expect(of({ 20: 1, 6: 1 }, "quiet")).toBeUndefined();
+    expect(of({ 20: 1, 5: 1 }, "quiet")).toMatchObject({ body: expect.stringContaining("14 days") });
+    // The 29 days came before this project, so the longest gap after it is told instead.
+    expect(of(gap, "quiet", "2026-10-01")!.body).toContain("19 days");
+    expect(of({ 60: 1, 59: 1 }, "quiet")).toBeUndefined();
+    expect(of({}, "comeback")).toBeUndefined();
+  });
+
+  it("doesn't count days after the calendar ends", () => {
+    expect(of({ 40: 1, 10: 1 }, "comeback")!.body).toBe("The first contribution since the gap.");
+  });
+
+  it("says nothing about ties it can't win", () => {
+    const peak = of({ 100: 5, 50: 5 }, "peak-month")!;
+    expect(peak.title).toMatch(/^Contributions peak in /);
+    expect(peak.body).toBe("5 contributions. No other month of the last year had more.");
+  });
+
+  it("keeps one scene and every project on a seven-year history with 120 repos", () => {
+    const projects = Array.from({ length: 120 }, (_, index) => ({ ...demo.projects[0], name: `repo-${index}`, createdAt: `${2020 + (index % 7)}-03-01T00:00:00Z`, classification: "original" as const, authoredShare: 1, commits: index + 1, technologies: [], practices: { tests: false, ci: false } }));
+    const long = originStory({ ...demo, projects, activity: null });
+    expect(long.chapters.filter((chapter) => chapterSize(chapter.kind) === "scene").map((chapter) => chapter.repos)).toEqual([["repo-119"]]);
+    expect(new Set([...long.chapters.flatMap((chapter) => chapter.repos), ...long.others.map((project) => project.name)]).size).toBe(120);
+  });
+
+  it("gives one scene, cards for milestones and short entries for the rest", () => {
+    expect(["biggest", "first-tech", "origin", "today", "quiet", "comeback", "streak", "peak-month"].map((kind) => chapterSize(kind as "biggest"))).toEqual(["scene", "card", "card", "card", "line", "line", "line", "line"]);
+    const first = { ...demo.projects[0], name: "one", classification: "original" as const, authoredShare: 1, createdAt: "2026-02-01T00:00:00Z", commits: 9, technologies: [], practices: { tests: false, ci: false } };
+    const biggest = (commits: number) => originStory({ ...demo, activity: null, projects: [first, { ...first, name: "two", createdAt: "2026-03-01T00:00:00Z", commits, image: "https://repository-images.githubusercontent.com/1/a" }] }).chapters.find((chapter) => chapter.kind === "biggest")!;
+    expect(biggest(20)).toMatchObject({ title: "Then came the big one: two", body: "20 commits so far. No other project in this story has more.", build: { commits: 20, image: "https://repository-images.githubusercontent.com/1/a" } });
+    expect(biggest(3)).toMatchObject({ title: "The first project became the biggest: one", build: { commits: 9, image: null } });
   });
 });
 

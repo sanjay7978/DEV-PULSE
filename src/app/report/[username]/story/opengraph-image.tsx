@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { getStoredReport } from "@/lib/analysis-cache";
-import { originStory, storyWords } from "@/lib/origin-story";
+import { chapterSize, originStory, storyWords } from "@/lib/origin-story";
 import { githubUsernameSchema } from "@/lib/schemas";
 import { decodeParam } from "@/lib/route-param";
 import { storedMilestones } from "@/services/milestones";
@@ -20,6 +20,8 @@ const KIND_HEX: Record<string, string> = {
   "first-tests": "#bc8cff",
   "first-ci": "#ff7b72",
   biggest: "#e3b341",
+  quiet: "#9198a1",
+  comeback: "#e3b341",
   streak: "#ff7b72",
   "peak-month": "#56d364",
   today: "#58a6ff",
@@ -41,7 +43,8 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ use
   }
   const story = originStory(report, await storedMilestones(report.profile.username));
   // Up to 7 chapters along the line: the origin, today, and the milestones between.
-  const picked = story.chapters.length <= 7 ? story.chapters : [story.chapters[0], ...story.chapters.slice(1, -1).filter((_, index, all) => index % Math.ceil(all.length / 5) === 0).slice(0, 5), story.chapters.at(-1)!];
+  const main = story.chapters.length <= 7 ? story.chapters : story.chapters.filter((chapter) => chapterSize(chapter.kind) !== "line");
+  const picked = main.length <= 7 ? main : [main[0], ...main.slice(1, -1).filter((_, index, all) => index % Math.ceil(all.length / 5) === 0).slice(0, 5), main.at(-1)!];
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: BG, color: FG, fontFamily: "sans-serif", padding: "48px 56px" }}>

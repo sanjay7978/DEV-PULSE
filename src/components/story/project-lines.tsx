@@ -15,12 +15,12 @@ export function ProjectLines({ projects, side, repoUrl }: { projects: ProjectLin
           const url = repoUrl(project.name);
           const details = [project.commits ? pluralize(project.commits, "commit") : null, ...project.technologies.slice(0, MAX_TECHNOLOGIES)].filter(Boolean);
           return (
-            <li key={project.name} className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground">
+            <li key={project.name} className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
               <time dateTime={project.date} className="w-14 shrink-0 tabular-nums">
                 {formatDay(project.date)}
               </time>
               {url ? (
-                <a href={url} target="_blank" rel="noreferrer" className="inline-block min-h-6 font-medium text-foreground underline-offset-4 [overflow-wrap:anywhere] hover:text-primary hover:underline">
+                <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center font-medium max-md:min-h-9 text-foreground underline-offset-4 [overflow-wrap:anywhere] hover:text-primary hover:underline">
                   {project.name}
                 </a>
               ) : (
