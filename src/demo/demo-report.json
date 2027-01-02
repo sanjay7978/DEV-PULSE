@@ -1,0 +1,2265 @@
+{
+  "profile": {
+    "name": "R Sanjay",
+    "username": "sanjay7978",
+    "avatarUrl": "https://avatars.githubusercontent.com/u/197794117?v=4",
+    "url": "https://github.com/sanjay7978",
+    "bio": "",
+    "followers": 0,
+    "following": 0,
+    "publicRepos": 28
+  },
+  "score": 55,
+  "evidenceCoverage": {
+    "eligibleRepositories": 25,
+    "inspectedRepositories": 24,
+    "sourceSampledRepositories": 10,
+    "unverifiedDependencies": 14,
+    "calendarAvailable": true
+  },
+  "scoring": {
+    "version": "2026.12.9",
+    "categories": [
+      {
+        "id": "repositoryQuality",
+        "label": "Repository quality",
+        "score": 14,
+        "max": 22,
+        "signals": [
+          {
+            "id": "readme-coverage",
+            "label": "Substantive READMEs",
+            "points": 5.5,
+            "maxPoints": 7,
+            "evidence": [
+              {
+                "repo": "ai-iot-dsl-compiler",
+                "detail": "README with ~6,121 characters of content"
+              },
+              {
+                "repo": "ai-study-planner",
+                "detail": "README with ~2,500 characters of content (counted at 30%)"
+              },
+              {
+                "repo": "bakery-ai-agent",
+                "detail": "README with ~4,059 characters of content"
+              },
+              {
+                "repo": "DEV-PULSE",
+                "detail": "README with ~56,873 characters of content"
+              },
+              {
+                "repo": "DevPulse",
+                "detail": "README with ~5,432 characters of content"
+              },
+              {
+                "repo": "DriveEase",
+                "detail": "README with ~7,993 characters of content (counted at 85%)"
+              },
+              {
+                "repo": "Family-Travel-Tracket",
+                "detail": "README with ~1,875 characters of content (counted at 85%)"
+              },
+              {
+                "repo": "FileGuard",
+                "detail": "README with ~5,502 characters of content"
+              },
+              {
+                "repo": "Fin-Track",
+                "detail": "README with ~1,917 characters of content (counted at 85%)"
+              },
+              {
+                "repo": "Game-Verse",
+                "detail": "README with ~2,256 characters of content (counted at 28%)"
+              },
+              {
+                "repo": "iris-logistic-regression",
+                "detail": "README with ~2,712 characters of content (counted at 67%)"
+              },
+              {
+                "repo": "kernel-log-root-cause-analyzer",
+                "detail": "README with ~10,939 characters of content"
+              },
+              {
+                "repo": "Netflix-Clone",
+                "detail": "README with ~1,360 characters of content (counted at 25%)"
+              },
+              {
+                "repo": "Notes-Keeper",
+                "detail": "README with ~1,584 characters of content (counted at 85%)"
+              },
+              {
+                "repo": "portfolio",
+                "detail": "README with ~1,587 characters of content (counted at 30%)"
+              },
+              {
+                "repo": "qr-code-generator",
+                "detail": "README with ~1,081 characters of content (counted at 8%)"
+              },
+              {
+                "repo": "Secrets-Project",
+                "detail": "README with ~717 characters of content (counted at 30%)"
+              },
+              {
+                "repo": "Snake-Water-and-Gun-game",
+                "detail": "README with ~1,929 characters of content (counted at 30%)"
+              },
+              {
+                "repo": "stripe_pricing_page",
+                "detail": "README with ~1,766 characters of content"
+              },
+              {
+                "repo": "Travel-Planner",
+                "detail": "README with ~367 characters of content (counted at 30%)"
+              },
+              {
+                "repo": "voice-assistant",
+                "detail": "README with ~6,042 characters of content"
+              }
+            ]
+          },
+          {
+            "id": "readme-depth",
+            "label": "Structured docs with setup/usage",
+            "points": 5,
+            "maxPoints": 5,
+            "evidence": [
+              {
+                "repo": "ai-iot-dsl-compiler",
+                "detail": "16 sections, setup/usage instructions"
+              },
+              {
+                "repo": "ai-study-planner",
+                "detail": "13 sections, setup/usage instructions (counted at 30%)"
+              },
+              {
+                "repo": "bakery-ai-agent",
+                "detail": "20 sections, setup/usage instructions"
+              },
+              {
+                "repo": "DEV-PULSE",
+                "detail": "22 sections, setup/usage instructions"
+              },
+              {
+                "repo": "DevPulse",
+                "detail": "83 sections, code examples"
+              },
+              {
+                "repo": "DriveEase",
+                "detail": "17 sections, setup/usage instructions (counted at 85%)"
+              },
+              {
+                "repo": "Family-Travel-Tracket",
+                "detail": "24 sections, setup/usage instructions (counted at 85%)"
+              },
+              {
+                "repo": "FileGuard",
+                "detail": "16 sections, code examples"
+              },
+              {
+                "repo": "Fin-Track",
+                "detail": "18 sections, setup/usage instructions (counted at 85%)"
+              },
+              {
+                "repo": "Game-Verse",
+                "detail": "27 sections, setup/usage instructions (counted at 28%)"
+              },
+              {
+                "repo": "iris-logistic-regression",
+                "detail": "16 sections, setup/usage instructions (counted at 67%)"
+              },
+              {
+                "repo": "kernel-log-root-cause-analyzer",
+                "detail": "34 sections, setup/usage instructions"
+              },
+              {
+                "repo": "Netflix-Clone",
+                "detail": "9 sections, code examples (counted at 25%)"
+              },
+              {
+                "repo": "Notes-Keeper",
+                "detail": "16 sections, setup/usage instructions (counted at 85%)"
+              },
+              {
+                "repo": "portfolio",
+                "detail": "8 sections, code examples (counted at 30%)"
+              },
+              {
+                "repo": "qr-code-generator",
+                "detail": "11 sections, setup/usage instructions (counted at 8%)"
+              },
+              {
+                "repo": "Secrets-Project",
+                "detail": "8 sections, setup/usage instructions (counted at 30%)"
+              },
+              {
+                "repo": "Snake-Water-and-Gun-game",
+                "detail": "15 sections, setup/usage instructions (counted at 30%)"
+              },
+              {
+                "repo": "stripe_pricing_page",
+                "detail": "11 sections, setup/usage instructions"
+              },
+              {
+                "repo": "Travel-Planner",
+                "detail": "4 sections, setup/usage instructions (counted at 30%)"
+              },
+              {
+                "repo": "voice-assistant",
+                "detail": "41 sections, setup/usage instructions"
+              }
+            ]
+          },
+          {
+            "id": "live-demo",
+            "label": "Deployed demos",
+            "points": 0.9,
+            "maxPoints": 4,
+            "evidence": [
+              {
+                "repo": "Game-Verse",
+                "detail": "Homepage https://game-verse-ashy.vercel.app answered HTTP 200 (counted at 28%)"
+              },
+              {
+                "repo": "Notes-Keeper",
+                "detail": "Homepage https://notes-keeper-pi.vercel.app answered HTTP 200 (counted at 85%)"
+              },
+              {
+                "repo": "portfolio",
+                "detail": "Homepage https://portfolio-sanjay20.vercel.app answered HTTP 302 (counted at 30%)"
+              }
+            ],
+            "notes": [
+              {
+                "repo": "DEV-PULSE",
+                "detail": "Homepage https://dev-pulse-alpha-nine.vercel.app did not answer: timed out"
+              },
+              {
+                "repo": "Family-Travel-Tracket",
+                "detail": "Homepage https://family-travel-tracket.vercel.app did not answer: timed out"
+              }
+            ]
+          },
+          {
+            "id": "license",
+            "label": "Licensed projects",
+            "points": 1.2,
+            "maxPoints": 3,
+            "evidence": [
+              {
+                "repo": "ai-iot-dsl-compiler",
+                "detail": "MIT license"
+              },
+              {
+                "repo": "DEV-PULSE",
+                "detail": "MIT license"
+              },
+              {
+                "repo": "Snake-Water-and-Gun-game",
+                "detail": "MIT license (counted at 30%)"
+              }
+            ]
+          },
+          {
+            "id": "metadata",
+            "label": "Descriptions and topics",
+            "points": 1.2,
+            "maxPoints": 3,
+            "evidence": [
+              {
+                "repo": "ai-iot-dsl-compiler",
+                "detail": "Description and 10 topic(s)"
+              },
+              {
+                "repo": "DriveEase",
+                "detail": "Description and 10 topic(s) (counted at 85%)"
+              },
+              {
+                "repo": "FileGuard",
+                "detail": "Description and 8 topic(s)"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "projectComplexity",
+        "label": "Project complexity",
+        "score": 12,
+        "max": 20,
+        "signals": [
+          {
+            "id": "multi-layer",
+            "label": "Multi-layer apps and deep codebases",
+            "points": 4.2,
+            "maxPoints": 10,
+            "evidence": [
+              {
+                "repo": "bakery-ai-agent",
+                "detail": "Combines database, ai, api (from dependencies)"
+              },
+              {
+                "repo": "DEV-PULSE",
+                "detail": "~2433 KB of source built over 311 of your commits"
+              }
+            ]
+          },
+          {
+            "id": "integration-breadth",
+            "label": "Breadth of integrations and fields",
+            "points": 4.4,
+            "maxPoints": 6,
+            "evidence": [
+              {
+                "repo": "bakery-ai-agent",
+                "detail": "ai"
+              },
+              {
+                "repo": "bakery-ai-agent",
+                "detail": "api"
+              },
+              {
+                "repo": "DEV-PULSE",
+                "detail": "database (+1 more repos)"
+              },
+              {
+                "repo": "FileGuard",
+                "detail": "Native apps"
+              },
+              {
+                "repo": "ai-iot-dsl-compiler",
+                "detail": "Systems programming"
+              }
+            ]
+          },
+          {
+            "id": "substantial-code",
+            "label": "Substantial codebases",
+            "points": 3.6,
+            "maxPoints": 4,
+            "evidence": [
+              {
+                "repo": "ai-iot-dsl-compiler",
+                "detail": "~512 KB of source code"
+              },
+              {
+                "repo": "DEV-PULSE",
+                "detail": "~2433 KB of source code"
+              },
+              {
+                "repo": "FileGuard",
+                "detail": "~977 KB of source code"
+              },
+              {
+                "repo": "Fin-Track",
+                "detail": "~468 KB of source code (counted at 85%)"
+              },
+              {
+                "repo": "Game-Verse",
+                "detail": "~101 KB of source code (counted at 28%)"
+              },
+              {
+                "repo": "kernel-log-root-cause-analyzer",
+                "detail": "~271 KB of source code"
+              },
+              {
+                "repo": "StudySync",
+                "detail": "~90 KB of source code"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "skillDiversity",
+        "label": "Skill diversity",
+        "score": 12,
+        "max": 13,
+        "signals": [
+          {
+            "id": "categories",
+            "label": "Engineering areas covered",
+            "points": 8,
+            "maxPoints": 8,
+            "evidence": [
+              {
+                "repo": "(profile)",
+                "detail": "Frontend: Next.js, React, Tailwind CSS"
+              },
+              {
+                "repo": "(profile)",
+                "detail": "Backend: Express.js"
+              },
+              {
+                "repo": "(profile)",
+                "detail": "Database: PostgreSQL, Prisma"
+              },
+              {
+                "repo": "(profile)",
+                "detail": "DevOps: GitHub Actions"
+              },
+              {
+                "repo": "(profile)",
+                "detail": "AI/ML: Gemini, OpenAI"
+              },
+              {
+                "repo": "(profile)",
+                "detail": "Testing: Playwright, pytest, Vitest"
+              },
+              {
+                "repo": "(profile)",
+                "detail": "Systems programming: C++, C in ai-iot-dsl-compiler"
+              },
+              {
+                "repo": "(profile)",
+                "detail": "Native apps: Swift in FileGuard"
+              }
+            ]
+          },
+          {
+            "id": "technologies",
+            "label": "Distinct technologies (code-backed)",
+            "points": 4.4,
+            "maxPoints": 5,
+            "evidence": [
+              {
+                "repo": "ai-iot-dsl-compiler",
+                "detail": "C++ — 1 repo(s)"
+              },
+              {
+                "repo": "authentication-system",
+                "detail": "Express.js — 7 repo(s)"
+              },
+              {
+                "repo": "ai-iot-dsl-compiler",
+                "detail": "Gemini — 5 repo(s)"
+              },
+              {
+                "repo": "ai-iot-dsl-compiler",
+                "detail": "GitHub Actions — 5 repo(s)"
+              },
+              {
+                "repo": "ai-iot-dsl-compiler",
+                "detail": "JavaScript — 16 repo(s)"
+              },
+              {
+                "repo": "DEV-PULSE",
+                "detail": "Next.js — 3 repo(s)"
+              },
+              {
+                "repo": "bakery-ai-agent",
+                "detail": "OpenAI — 1 repo(s)"
+              },
+              {
+                "repo": "DEV-PULSE",
+                "detail": "Playwright — 1 repo(s)"
+              },
+              {
+                "repo": "authentication-system",
+                "detail": "PostgreSQL — 6 repo(s)"
+              },
+              {
+                "repo": "DEV-PULSE",
+                "detail": "Prisma — 1 repo(s)"
+              },
+              {
+                "repo": "kernel-log-root-cause-analyzer",
+                "detail": "pytest — 1 repo(s)"
+              },
+              {
+                "repo": "ai-iot-dsl-compiler",
+                "detail": "Python — 5 repo(s)"
+              },
+              {
+                "repo": "ai-study-planner",
+                "detail": "React — 8 repo(s)"
+              },
+              {
+                "repo": "FileGuard",
+                "detail": "Swift — 1 repo(s)"
+              },
+              {
+                "repo": "DEV-PULSE",
+                "detail": "Tailwind CSS — 5 repo(s)"
+              },
+              {
+                "repo": "DEV-PULSE",
+                "detail": "TypeScript — 4 repo(s)"
+              },
+              {
+                "repo": "DEV-PULSE",
+                "detail": "Vitest — 1 repo(s)"
+              }
+            ],
+            "notes": [
+              {
+                "repo": "ai-study-planner",
+                "detail": "React: declared, but too few source files were read to verify use"
+              },
+              {
+                "repo": "authentication-system",
+                "detail": "Auth.js: declared, but too few source files were read to verify use"
+              },
+              {
+                "repo": "authentication-system",
+                "detail": "Express.js: declared, but too few source files were read to verify use"
+              },
+              {
+                "repo": "authentication-system",
+                "detail": "PostgreSQL: declared, but too few source files were read to verify use"
+              },
+              {
+                "repo": "Environment-Variables",
+                "detail": "Auth.js: declared, but too few source files were read to verify use"
+              },
+              {
+                "repo": "Environment-Variables",
+                "detail": "Express.js: declared, but too few source files were read to verify use"
+              },
+              {
+                "repo": "Environment-Variables",
+                "detail": "PostgreSQL: declared, but too few source files were read to verify use"
+              },
+              {
+                "repo": "Family-Travel-Tracket",
+                "detail": "Express.js: declared, but too few source files were read to verify use"
+              },
+              {
+                "repo": "Family-Travel-Tracket",
+                "detail": "PostgreSQL: declared, but too few source files were read to verify use"
+              },
+              {
+                "repo": "Game-Verse",
+                "detail": "React: declared, but too few source files were read to verify use"
+              },
+              {
+                "repo": "Secrets-Project",
+                "detail": "Auth.js: declared, but too few source files were read to verify use"
+              },
+              {
+                "repo": "Secrets-Project",
+                "detail": "Express.js: declared, but too few source files were read to verify use"
+              },
+              {
+                "repo": "Secrets-Project",
+                "detail": "PostgreSQL: declared, but too few source files were read to verify use"
+              },
+              {
+                "repo": "Travel-Planner",
+                "detail": "React: declared, but too few source files were read to verify use"
+              },
+              {
+                "repo": "voice-assistant",
+                "detail": "pandas / NumPy: declared but not imported in 8 source files read"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "activity",
+        "label": "Activity",
+        "score": 9,
+        "max": 15,
+        "signals": [
+          {
+            "id": "consistency",
+            "label": "Consistent contributions",
+            "points": 3.5,
+            "maxPoints": 6,
+            "evidence": [
+              {
+                "repo": "(profile)",
+                "detail": "22 of the last 52 weeks with contributions (586 total)"
+              }
+            ]
+          },
+          {
+            "id": "stretch",
+            "label": "Longest active stretch",
+            "points": 2,
+            "maxPoints": 3,
+            "evidence": [
+              {
+                "repo": "(profile)",
+                "detail": "9 week(s) in a row with contributions"
+              }
+            ]
+          },
+          {
+            "id": "recency",
+            "label": "Recent activity",
+            "points": 2,
+            "maxPoints": 2,
+            "evidence": [
+              {
+                "repo": "(profile)",
+                "detail": "Last contribution 0 day(s) ago"
+              }
+            ]
+          },
+          {
+            "id": "lifespan",
+            "label": "Long-lived projects",
+            "points": 1.5,
+            "maxPoints": 4,
+            "evidence": [
+              {
+                "repo": "DEV-PULSE",
+                "detail": "35 of your commits 90+ days before the last push, and more after"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "engineeringPractices",
+        "label": "Engineering practices",
+        "score": 8,
+        "max": 15,
+        "signals": [
+          {
+            "id": "tests",
+            "label": "Automated tests",
+            "points": 2.3,
+            "maxPoints": 4,
+            "evidence": [
+              {
+                "repo": "ai-iot-dsl-compiler",
+                "detail": "3 test files for 63 source files (2 of 3 read have test cases)"
+              },
+              {
+                "repo": "ai-study-planner",
+                "detail": "Testing Library, npm test script (file tree not read, counted at half) (counted at 30%)"
+              },
+              {
+                "repo": "DEV-PULSE",
+                "detail": "85 test files for 253 source files (3 of 3 read have test cases)"
+              },
+              {
+                "repo": "kernel-log-root-cause-analyzer",
+                "detail": "16 test files for 19 source files (3 of 3 read have test cases)"
+              }
+            ],
+            "notes": [
+              {
+                "repo": "DriveEase",
+                "detail": "1 test file(s), none of the 1 read contain a test case"
+              }
+            ]
+          },
+          {
+            "id": "ci",
+            "label": "Continuous integration",
+            "points": 2,
+            "maxPoints": 3,
+            "evidence": [
+              {
+                "repo": "ai-iot-dsl-compiler",
+                "detail": "Latest run passed 34 day(s) ago (ci.yml)"
+              },
+              {
+                "repo": "DEV-PULSE",
+                "detail": "Latest run passed 0 day(s) ago (ci.yml)"
+              },
+              {
+                "repo": "DriveEase",
+                "detail": "Latest run passed 47 day(s) ago (ci.yml) (counted at 85%)"
+              }
+            ]
+          },
+          {
+            "id": "type-safety",
+            "label": "Static typing",
+            "points": 1.4,
+            "maxPoints": 2,
+            "evidence": [
+              {
+                "repo": "DEV-PULSE",
+                "detail": "tsconfig.json, 100% TypeScript"
+              },
+              {
+                "repo": "Fin-Track",
+                "detail": "92% TypeScript (counted at 85%)"
+              },
+              {
+                "repo": "portfolio",
+                "detail": "tsconfig.json, 99% TypeScript (counted at 30%)"
+              },
+              {
+                "repo": "StudySync",
+                "detail": "99% TypeScript"
+              }
+            ]
+          },
+          {
+            "id": "containers",
+            "label": "Containerization",
+            "points": 0,
+            "maxPoints": 1,
+            "evidence": []
+          },
+          {
+            "id": "commit-messages",
+            "label": "Descriptive commit messages",
+            "points": 2.3,
+            "maxPoints": 3,
+            "evidence": [
+              {
+                "repo": "(profile)",
+                "detail": "72 of your latest 115 commit messages describe the change"
+              }
+            ],
+            "notes": [
+              {
+                "repo": "ai-iot-dsl-compiler",
+                "detail": "\"Update README.md\" says little about the change"
+              },
+              {
+                "repo": "bakery-ai-agent",
+                "detail": "\"Update README.md\" says little about the change"
+              },
+              {
+                "repo": "bakery-ai-agent",
+                "detail": "\"Update README.md\" says little about the change"
+              }
+            ]
+          },
+          {
+            "id": "maintenance",
+            "label": "Releases and closed issues",
+            "points": 0.3,
+            "maxPoints": 2,
+            "evidence": [
+              {
+                "repo": "DEV-PULSE",
+                "detail": "6 closed issues"
+              }
+            ]
+          },
+          {
+            "id": "secrets",
+            "label": "Committed secrets (deduction)",
+            "points": 0,
+            "maxPoints": 0,
+            "evidence": []
+          }
+        ]
+      },
+      {
+        "id": "collaboration",
+        "label": "Collaboration",
+        "score": 0,
+        "max": 15,
+        "signals": [
+          {
+            "id": "external-prs",
+            "label": "Merged pull requests to others' repos",
+            "points": 0,
+            "maxPoints": 12,
+            "evidence": []
+          },
+          {
+            "id": "reach",
+            "label": "Stars and forks from others",
+            "points": 0.2,
+            "maxPoints": 3,
+            "evidence": [
+              {
+                "repo": "Fin-Track",
+                "detail": "1 star(s), 0 fork(s)"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "technologies": [
+    {
+      "name": "Anthropic",
+      "category": "ai",
+      "strength": "weak",
+      "repos": [
+        "stripe_pricing_page"
+      ]
+    },
+    {
+      "name": "Auth.js",
+      "category": "backend",
+      "strength": "weak",
+      "repos": [
+        "authentication-system",
+        "DEV-PULSE",
+        "Environment-Variables",
+        "Fin-Track",
+        "Secrets-Project"
+      ]
+    },
+    {
+      "name": "AWS",
+      "category": "devops",
+      "strength": "weak",
+      "repos": [
+        "DEV-PULSE"
+      ]
+    },
+    {
+      "name": "C++",
+      "category": "language",
+      "strength": "strong",
+      "repos": [
+        "ai-iot-dsl-compiler"
+      ]
+    },
+    {
+      "name": "Docker",
+      "category": "devops",
+      "strength": "weak",
+      "repos": [
+        "voice-assistant"
+      ]
+    },
+    {
+      "name": "Express.js",
+      "category": "backend",
+      "strength": "strong",
+      "repos": [
+        "authentication-system",
+        "bakery-ai-agent",
+        "DEV-PULSE",
+        "Environment-Variables",
+        "Family-Travel-Tracket",
+        "Fin-Track",
+        "Secrets-Project"
+      ]
+    },
+    {
+      "name": "Flask",
+      "category": "backend",
+      "strength": "weak",
+      "repos": [
+        "DEV-PULSE",
+        "DriveEase"
+      ]
+    },
+    {
+      "name": "Gemini",
+      "category": "ai",
+      "strength": "strong",
+      "repos": [
+        "ai-iot-dsl-compiler",
+        "bakery-ai-agent",
+        "DEV-PULSE",
+        "DevPulse",
+        "voice-assistant"
+      ]
+    },
+    {
+      "name": "GitHub Actions",
+      "category": "devops",
+      "strength": "strong",
+      "repos": [
+        "ai-iot-dsl-compiler",
+        "DEV-PULSE",
+        "DriveEase"
+      ]
+    },
+    {
+      "name": "GraphQL",
+      "category": "backend",
+      "strength": "weak",
+      "repos": [
+        "DEV-PULSE"
+      ]
+    },
+    {
+      "name": "JavaScript",
+      "category": "language",
+      "strength": "strong",
+      "repos": [
+        "ai-iot-dsl-compiler",
+        "ai-study-planner",
+        "authentication-system",
+        "bakery-ai-agent",
+        "DEV-PULSE",
+        "DriveEase",
+        "Environment-Variables",
+        "Family-Travel-Tracket",
+        "Fin-Track",
+        "Game-Verse",
+        "Notes-Keeper",
+        "portfolio",
+        "qr-code-generator",
+        "Secrets-Project",
+        "StudySync",
+        "Travel-Planner"
+      ]
+    },
+    {
+      "name": "Kubernetes",
+      "category": "devops",
+      "strength": "weak",
+      "repos": [
+        "DEV-PULSE"
+      ]
+    },
+    {
+      "name": "LangChain",
+      "category": "ai",
+      "strength": "weak",
+      "repos": [
+        "voice-assistant"
+      ]
+    },
+    {
+      "name": "MongoDB",
+      "category": "database",
+      "strength": "weak",
+      "repos": [
+        "Fin-Track"
+      ]
+    },
+    {
+      "name": "MySQL",
+      "category": "database",
+      "strength": "weak",
+      "repos": [
+        "DriveEase"
+      ]
+    },
+    {
+      "name": "Next.js",
+      "category": "frontend",
+      "strength": "strong",
+      "repos": [
+        "DEV-PULSE",
+        "DevPulse",
+        "portfolio"
+      ]
+    },
+    {
+      "name": "OpenAI",
+      "category": "ai",
+      "strength": "strong",
+      "repos": [
+        "bakery-ai-agent"
+      ]
+    },
+    {
+      "name": "pandas / NumPy",
+      "category": "ai",
+      "strength": "weak",
+      "repos": [
+        "iris-logistic-regression",
+        "voice-assistant"
+      ]
+    },
+    {
+      "name": "Playwright",
+      "category": "testing",
+      "strength": "strong",
+      "repos": [
+        "DEV-PULSE"
+      ]
+    },
+    {
+      "name": "PostgreSQL",
+      "category": "database",
+      "strength": "strong",
+      "repos": [
+        "authentication-system",
+        "bakery-ai-agent",
+        "DEV-PULSE",
+        "Environment-Variables",
+        "Family-Travel-Tracket",
+        "Secrets-Project"
+      ]
+    },
+    {
+      "name": "Prisma",
+      "category": "database",
+      "strength": "strong",
+      "repos": [
+        "DEV-PULSE"
+      ]
+    },
+    {
+      "name": "pytest",
+      "category": "testing",
+      "strength": "strong",
+      "repos": [
+        "kernel-log-root-cause-analyzer"
+      ]
+    },
+    {
+      "name": "Python",
+      "category": "language",
+      "strength": "strong",
+      "repos": [
+        "ai-iot-dsl-compiler",
+        "DriveEase",
+        "kernel-log-root-cause-analyzer",
+        "Snake-Water-and-Gun-game",
+        "voice-assistant"
+      ]
+    },
+    {
+      "name": "React",
+      "category": "frontend",
+      "strength": "strong",
+      "repos": [
+        "ai-study-planner",
+        "DEV-PULSE",
+        "DevPulse",
+        "Fin-Track",
+        "Game-Verse",
+        "Notes-Keeper",
+        "portfolio",
+        "Travel-Planner"
+      ]
+    },
+    {
+      "name": "React Native",
+      "category": "frontend",
+      "strength": "weak",
+      "repos": [
+        "DEV-PULSE"
+      ]
+    },
+    {
+      "name": "Redis",
+      "category": "database",
+      "strength": "weak",
+      "repos": [
+        "DEV-PULSE"
+      ]
+    },
+    {
+      "name": "scikit-learn",
+      "category": "ai",
+      "strength": "weak",
+      "repos": [
+        "iris-logistic-regression"
+      ]
+    },
+    {
+      "name": "Socket.IO",
+      "category": "backend",
+      "strength": "weak",
+      "repos": [
+        "DEV-PULSE"
+      ]
+    },
+    {
+      "name": "SQLite",
+      "category": "database",
+      "strength": "weak",
+      "repos": [
+        "FileGuard"
+      ]
+    },
+    {
+      "name": "Streamlit",
+      "category": "frontend",
+      "strength": "weak",
+      "repos": [
+        "iris-logistic-regression"
+      ]
+    },
+    {
+      "name": "Stripe",
+      "category": "backend",
+      "strength": "weak",
+      "repos": [
+        "DEV-PULSE",
+        "stripe_pricing_page"
+      ]
+    },
+    {
+      "name": "Supabase",
+      "category": "database",
+      "strength": "weak",
+      "repos": [
+        "bakery-ai-agent"
+      ]
+    },
+    {
+      "name": "Swift",
+      "category": "language",
+      "strength": "strong",
+      "repos": [
+        "FileGuard"
+      ]
+    },
+    {
+      "name": "Tailwind CSS",
+      "category": "frontend",
+      "strength": "strong",
+      "repos": [
+        "DEV-PULSE",
+        "DevPulse",
+        "Fin-Track",
+        "portfolio",
+        "Travel-Planner"
+      ]
+    },
+    {
+      "name": "TensorFlow",
+      "category": "ai",
+      "strength": "weak",
+      "repos": [
+        "DEV-PULSE"
+      ]
+    },
+    {
+      "name": "Testing Library",
+      "category": "testing",
+      "strength": "weak",
+      "repos": [
+        "ai-study-planner"
+      ]
+    },
+    {
+      "name": "TypeScript",
+      "category": "language",
+      "strength": "strong",
+      "repos": [
+        "DEV-PULSE",
+        "Fin-Track",
+        "portfolio",
+        "StudySync"
+      ]
+    },
+    {
+      "name": "Vercel",
+      "category": "devops",
+      "strength": "weak",
+      "repos": [
+        "DEV-PULSE",
+        "DevPulse",
+        "portfolio"
+      ]
+    },
+    {
+      "name": "Vitest",
+      "category": "testing",
+      "strength": "strong",
+      "repos": [
+        "DEV-PULSE"
+      ]
+    }
+  ],
+  "techByCategory": {
+    "frontend": [
+      "Next.js",
+      "React",
+      "Tailwind CSS"
+    ],
+    "backend": [
+      "Express.js"
+    ],
+    "database": [
+      "PostgreSQL",
+      "Prisma"
+    ],
+    "devops": [
+      "GitHub Actions"
+    ],
+    "ai": [
+      "Gemini",
+      "OpenAI"
+    ],
+    "testing": [
+      "Playwright",
+      "pytest",
+      "Vitest"
+    ]
+  },
+  "languageShare": {
+    "TypeScript": 53.9,
+    "Swift": 18.1,
+    "Python": 7.5,
+    "JavaScript": 6.2,
+    "CSS": 4.2,
+    "C++": 3.6,
+    "HTML": 2.8,
+    "EJS": 2.5,
+    "Jupyter Notebook": 0.5,
+    "Shell": 0.4
+  },
+  "skillCoverage": [
+    {
+      "category": "frontend",
+      "label": "Frontend",
+      "value": 75
+    },
+    {
+      "category": "backend",
+      "label": "Backend",
+      "value": 25
+    },
+    {
+      "category": "database",
+      "label": "Database",
+      "value": 50
+    },
+    {
+      "category": "devops",
+      "label": "DevOps",
+      "value": 25
+    },
+    {
+      "category": "ai",
+      "label": "AI/ML",
+      "value": 50
+    },
+    {
+      "category": "testing",
+      "label": "Testing",
+      "value": 75
+    }
+  ],
+  "repoStats": {
+    "total": 28,
+    "original": 22,
+    "tutorial": 2,
+    "lowAuthorship": 1,
+    "forks": 1,
+    "empty": 2
+  },
+  "repositories": [
+    {
+      "name": "DEV-PULSE",
+      "url": "https://github.com/sanjay7978/DEV-PULSE",
+      "description": "🚀 DevPulse AI is a Developer Intelligence Platform that transforms GitHub profiles into recruiter-friendly insights, skill analysis, radar visualizations, and AI-generated developer reports.",
+      "language": "TypeScript",
+      "stars": 0,
+      "forks": 0,
+      "classification": "original",
+      "weight": 1,
+      "reasons": [],
+      "technologies": [
+        "Express.js",
+        "Gemini",
+        "GitHub Actions",
+        "Next.js",
+        "Playwright",
+        "PostgreSQL",
+        "Prisma",
+        "React",
+        "Tailwind CSS",
+        "Vitest"
+      ]
+    },
+    {
+      "name": "ai-iot-dsl-compiler",
+      "url": "https://github.com/sanjay7978/ai-iot-dsl-compiler",
+      "description": "Kelvin: a hand-written C++17 compiler for IoT automation rules. DFA lexer, LL(1) parser, rule-conflict analysis, CFG dataflow optimizer, codegen for C/Arduino/Python/JS, and a local-AI English front end that the compiler double-checks.",
+      "language": "JavaScript",
+      "stars": 0,
+      "forks": 0,
+      "classification": "original",
+      "weight": 1,
+      "reasons": [],
+      "technologies": [
+        "Gemini",
+        "GitHub Actions"
+      ]
+    },
+    {
+      "name": "bakery-ai-agent",
+      "url": "https://github.com/sanjay7978/bakery-ai-agent",
+      "description": "AI-powered bakery ordering assistant built with Node.js, Express, Google Gemini AI, and Supabase. Customers can browse products, chat naturally, and place bakery orders through an intelligent chatbot.",
+      "language": "JavaScript",
+      "stars": 0,
+      "forks": 0,
+      "classification": "original",
+      "weight": 1,
+      "reasons": [],
+      "technologies": [
+        "Express.js",
+        "Gemini",
+        "OpenAI",
+        "PostgreSQL"
+      ]
+    },
+    {
+      "name": "kernel-log-root-cause-analyzer",
+      "url": "https://github.com/sanjay7978/kernel-log-root-cause-analyzer",
+      "description": null,
+      "language": "Python",
+      "stars": 0,
+      "forks": 0,
+      "classification": "original",
+      "weight": 1,
+      "reasons": [],
+      "technologies": [
+        "pytest"
+      ]
+    },
+    {
+      "name": "DriveEase",
+      "url": "https://github.com/sanjay7978/DriveEase",
+      "description": "🚗 Vehicle rental management system on MySQL 8: stored functions, procedures, modules, triggers and cursors with a Flask web front-end. 28/28 automated tests. BCSE302P DBMS Lab project, VIT.",
+      "language": "HTML",
+      "stars": 0,
+      "forks": 0,
+      "classification": "original",
+      "weight": 0.85,
+      "reasons": [
+        "One commit added 6,530 lines (67% of recent changes): low evidence of process"
+      ],
+      "technologies": [
+        "GitHub Actions"
+      ]
+    },
+    {
+      "name": "Family-Travel-Tracket",
+      "url": "https://github.com/sanjay7978/Family-Travel-Tracket",
+      "description": "rack and manage visited countries for multiple family members using Node.js, Express, PostgreSQL, and EJS.",
+      "language": "EJS",
+      "stars": 0,
+      "forks": 0,
+      "classification": "original",
+      "weight": 0.85,
+      "reasons": [
+        "One commit added 125,727 lines (100% of recent changes): low evidence of process"
+      ],
+      "technologies": [
+        "Express.js",
+        "PostgreSQL"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "DEV-PULSE",
+      "url": "https://github.com/sanjay7978/DEV-PULSE",
+      "description": "🚀 DevPulse AI is a Developer Intelligence Platform that transforms GitHub profiles into recruiter-friendly insights, skill analysis, radar visualizations, and AI-generated developer reports.",
+      "topics": [],
+      "createdAt": "2026-06-22T11:27:47Z",
+      "pushedAt": "2026-12-07T15:43:15Z",
+      "classification": "original",
+      "commits": 311,
+      "authoredShare": 1,
+      "technologies": [
+        "GitHub Actions",
+        "Next.js",
+        "Playwright",
+        "Prisma",
+        "React",
+        "Tailwind CSS",
+        "Vitest"
+      ],
+      "practices": {
+        "tests": true,
+        "ci": true
+      }
+    },
+    {
+      "name": "ai-iot-dsl-compiler",
+      "url": "https://github.com/sanjay7978/ai-iot-dsl-compiler",
+      "description": "Kelvin: a hand-written C++17 compiler for IoT automation rules. DFA lexer, LL(1) parser, rule-conflict analysis, CFG dataflow optimizer, codegen for C/Arduino/Python/JS, and a local-AI English front end that the compiler double-checks.",
+      "topics": [
+        "arduino",
+        "code-generation",
+        "compiler",
+        "compiler-design",
+        "compiler-optimization",
+        "control-flow-graph",
+        "cpp17",
+        "dataflow-analysis",
+        "dsl",
+        "iot"
+      ],
+      "createdAt": "2026-10-11T09:53:58Z",
+      "pushedAt": "2026-11-03T06:19:15Z",
+      "classification": "original",
+      "commits": 31,
+      "authoredShare": 1,
+      "technologies": [
+        "GitHub Actions"
+      ],
+      "practices": {
+        "tests": true,
+        "ci": true
+      }
+    },
+    {
+      "name": "bakery-ai-agent",
+      "url": "https://github.com/sanjay7978/bakery-ai-agent",
+      "description": "AI-powered bakery ordering assistant built with Node.js, Express, Google Gemini AI, and Supabase. Customers can browse products, chat naturally, and place bakery orders through an intelligent chatbot.",
+      "topics": [],
+      "createdAt": "2026-06-10T08:38:06Z",
+      "pushedAt": "2026-07-09T18:15:48Z",
+      "classification": "original",
+      "commits": 9,
+      "authoredShare": 0.78,
+      "technologies": [
+        "Express.js",
+        "Gemini",
+        "OpenAI",
+        "PostgreSQL"
+      ],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "kernel-log-root-cause-analyzer",
+      "url": "https://github.com/sanjay7978/kernel-log-root-cause-analyzer",
+      "description": null,
+      "topics": [],
+      "createdAt": "2026-09-16T20:48:01Z",
+      "pushedAt": "2026-10-21T19:14:31Z",
+      "classification": "original",
+      "commits": 19,
+      "authoredShare": 1,
+      "technologies": [
+        "pytest"
+      ],
+      "practices": {
+        "tests": true,
+        "ci": false
+      }
+    },
+    {
+      "name": "DriveEase",
+      "url": "https://github.com/sanjay7978/DriveEase",
+      "description": "🚗 Vehicle rental management system on MySQL 8: stored functions, procedures, modules, triggers and cursors with a Flask web front-end. 28/28 automated tests. BCSE302P DBMS Lab project, VIT.",
+      "topics": [
+        "car-rental",
+        "college-project",
+        "cursors",
+        "database",
+        "database-design",
+        "dbms",
+        "er-diagram",
+        "flask",
+        "github-actions",
+        "mysql"
+      ],
+      "createdAt": "2026-10-20T18:12:33Z",
+      "pushedAt": "2026-10-21T08:44:38Z",
+      "classification": "original",
+      "commits": 8,
+      "authoredShare": 1,
+      "technologies": [
+        "GitHub Actions"
+      ],
+      "practices": {
+        "tests": false,
+        "ci": true
+      }
+    },
+    {
+      "name": "Family-Travel-Tracket",
+      "url": "https://github.com/sanjay7978/Family-Travel-Tracket",
+      "description": "rack and manage visited countries for multiple family members using Node.js, Express, PostgreSQL, and EJS.",
+      "topics": [],
+      "createdAt": "2026-06-05T17:30:52Z",
+      "pushedAt": "2026-06-19T16:45:58Z",
+      "classification": "original",
+      "commits": 4,
+      "authoredShare": 0.75,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "Notes-Keeper",
+      "url": "https://github.com/sanjay7978/Notes-Keeper",
+      "description": "A Google Keep-inspired notes application built with React and Vite that allows users to create and delete notes using React Hooks and component-based architecture.",
+      "topics": [],
+      "createdAt": "2026-06-20T17:25:01Z",
+      "pushedAt": "2026-07-06T17:52:27Z",
+      "classification": "original",
+      "commits": 6,
+      "authoredShare": 1,
+      "technologies": [
+        "React"
+      ],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "DevPulse",
+      "url": "https://github.com/sanjay7978/DevPulse",
+      "description": null,
+      "topics": [],
+      "createdAt": "2026-06-21T17:50:32Z",
+      "pushedAt": "2026-07-04T17:07:02Z",
+      "classification": "original",
+      "commits": 5,
+      "authoredShare": 1,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "FileGuard",
+      "url": "https://github.com/sanjay7978/FileGuard",
+      "description": "Privacy-first macOS file activity monitor — a black box recorder for your files. Native Swift/SwiftUI, FSEvents, local-only.",
+      "topics": [
+        "apfs",
+        "file-monitoring",
+        "fsevents",
+        "macos",
+        "privacy",
+        "security",
+        "swift",
+        "swiftui"
+      ],
+      "createdAt": "2026-12-05T10:56:22Z",
+      "pushedAt": "2026-12-07T16:09:15Z",
+      "classification": "original",
+      "commits": 12,
+      "authoredShare": 1,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "stripe_pricing_page",
+      "url": "https://github.com/sanjay7978/stripe_pricing_page",
+      "description": "A premium Stripe-inspired SaaS pricing page built with modern frontend technologies and pixel-perfect UI precision. Features responsive pricing cards, animated billing toggle, refined typography, smooth microinteractions, premium gradients, and clean spacing systems inspired by Stripe’s design language. ",
+      "topics": [],
+      "createdAt": "2026-05-21T17:43:29Z",
+      "pushedAt": "2026-06-18T17:25:51Z",
+      "classification": "original",
+      "commits": 5,
+      "authoredShare": 1,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "voice-assistant",
+      "url": "https://github.com/sanjay7978/voice-assistant",
+      "description": "A real-time AI voice assistant powered by Ollama, Qwen3, Faster-Whisper, and Piper TTS, delivering natural voice conversations with a privacy-first, offline-first architecture and a modular design for future AI automation capabilities.",
+      "topics": [],
+      "createdAt": "2026-07-17T18:07:37Z",
+      "pushedAt": "2026-07-19T12:51:32Z",
+      "classification": "original",
+      "commits": 9,
+      "authoredShare": 1,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "Fin-Track",
+      "url": "https://github.com/sanjay7978/Fin-Track",
+      "description": "A modern full-stack personal finance tracker built with React, Node.js, Express, MongoDB, and Chart.js featuring JWT authentication, interactive analytics, budget tracking, and real-time expense visualization.",
+      "topics": [],
+      "createdAt": "2026-05-25T15:29:15Z",
+      "pushedAt": "2026-05-27T17:40:13Z",
+      "classification": "original",
+      "commits": 3,
+      "authoredShare": 0.67,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "iris-logistic-regression",
+      "url": "https://github.com/sanjay7978/iris-logistic-regression",
+      "description": "Iris Flower Classification using Logistic Regression and Scikit-Learn.",
+      "topics": [],
+      "createdAt": "2026-06-08T06:02:04Z",
+      "pushedAt": "2026-07-03T12:30:19Z",
+      "classification": "original",
+      "commits": 5,
+      "authoredShare": 0.4,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "ai-study-planner",
+      "url": "https://github.com/sanjay7978/ai-study-planner",
+      "description": "AI Study Planner is a responsive React web application that helps students organize their study tasks, prioritize subjects, track progress, and generate a smart daily study schedule. The app allows users to add study goals with subject, duration, and priority, then automatically creates a timeline based on unfinished high-priority tasks.",
+      "topics": [],
+      "createdAt": "2026-05-24T17:14:00Z",
+      "pushedAt": "2026-05-24T17:18:59Z",
+      "classification": "original",
+      "commits": 2,
+      "authoredShare": 0,
+      "technologies": [
+        "Testing Library"
+      ],
+      "practices": {
+        "tests": true,
+        "ci": false
+      }
+    },
+    {
+      "name": "sanjay7978",
+      "url": "https://github.com/sanjay7978/sanjay7978",
+      "description": null,
+      "topics": [],
+      "createdAt": "2026-06-15T16:39:09Z",
+      "pushedAt": "2026-12-03T17:43:36Z",
+      "classification": "original",
+      "commits": 16,
+      "authoredShare": 1,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "portfolio",
+      "url": "https://github.com/sanjay7978/portfolio",
+      "description": null,
+      "topics": [],
+      "createdAt": "2026-08-02T10:12:27Z",
+      "pushedAt": "2026-08-02T10:13:24Z",
+      "classification": "original",
+      "commits": 1,
+      "authoredShare": 1,
+      "technologies": [
+        "Next.js",
+        "React",
+        "Tailwind CSS"
+      ],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "Game-Verse",
+      "url": "https://github.com/sanjay7978/Game-Verse",
+      "description": "Neon arcade gaming platform built with React & Vite featuring multiple mini-games, XP progression, achievements, user profiles, and leaderboards.",
+      "topics": [],
+      "createdAt": "2026-04-07T11:22:20Z",
+      "pushedAt": "2026-05-29T16:09:48Z",
+      "classification": "low-authorship",
+      "commits": 6,
+      "authoredShare": 0.17,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "Secrets-Project",
+      "url": "https://github.com/sanjay7978/Secrets-Project",
+      "description": "An anonymous secret sharing web app with local and Google OAuth authentication, built with Node.js, Express, and PostgreSQL.",
+      "topics": [],
+      "createdAt": "2026-06-14T18:48:28Z",
+      "pushedAt": "2026-06-14T18:50:06Z",
+      "classification": "original",
+      "commits": 2,
+      "authoredShare": 1,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "Snake-Water-and-Gun-game",
+      "url": "https://github.com/sanjay7978/Snake-Water-and-Gun-game",
+      "description": null,
+      "topics": [],
+      "createdAt": "2026-07-11T18:26:32Z",
+      "pushedAt": "2026-07-11T18:28:41Z",
+      "classification": "original",
+      "commits": 2,
+      "authoredShare": 1,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "Travel-Planner",
+      "url": "https://github.com/sanjay7978/Travel-Planner",
+      "description": "Plan trips effortlessly with personalized itineraries, destination recommendations, budget tracking, and travel organization.",
+      "topics": [],
+      "createdAt": "2026-06-26T17:15:34Z",
+      "pushedAt": "2026-06-26T17:17:18Z",
+      "classification": "original",
+      "commits": 1,
+      "authoredShare": 1,
+      "technologies": [
+        "Tailwind CSS"
+      ],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "Netflix-Clone",
+      "url": "https://github.com/sanjay7978/Netflix-Clone",
+      "description": "A responsive Netflix landing page clone built using HTML and CSS. Features a modern UI inspired by Netflix, including a hero section, content showcase, FAQ section, and mobile-friendly responsive design.",
+      "topics": [],
+      "createdAt": "2026-06-01T17:28:30Z",
+      "pushedAt": "2026-06-02T16:54:46Z",
+      "classification": "tutorial",
+      "commits": 3,
+      "authoredShare": 0.67,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "authentication-system",
+      "url": "https://github.com/sanjay7978/authentication-system",
+      "description": "A secure authentication system built with Node.js, Express.js, PostgreSQL, EJS, and bcrypt for user registration and login.",
+      "topics": [],
+      "createdAt": "2026-06-13T11:57:15Z",
+      "pushedAt": "2026-06-13T12:02:09Z",
+      "classification": "original",
+      "commits": 2,
+      "authoredShare": 0.5,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "Environment-Variables",
+      "url": "https://github.com/sanjay7978/Environment-Variables",
+      "description": null,
+      "topics": [],
+      "createdAt": "2026-06-13T17:41:09Z",
+      "pushedAt": "2026-06-13T17:46:34Z",
+      "classification": "original",
+      "commits": 2,
+      "authoredShare": 1,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    },
+    {
+      "name": "qr-code-generator",
+      "url": "https://github.com/sanjay7978/qr-code-generator",
+      "description": "A Node.js QR Code Generator that converts user-entered URLs into QR code images using Inquirer and qr-image packages.",
+      "topics": [],
+      "createdAt": "2026-05-28T10:06:04Z",
+      "pushedAt": "2026-05-28T10:09:45Z",
+      "classification": "tutorial",
+      "commits": 2,
+      "authoredShare": 0.5,
+      "technologies": [],
+      "practices": {
+        "tests": false,
+        "ci": false
+      }
+    }
+  ],
+  "activity": {
+    "from": "2025-12-07",
+    "to": "2026-12-08",
+    "days": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      0,
+      2,
+      1,
+      3,
+      1,
+      1,
+      2,
+      1,
+      0,
+      0,
+      2,
+      1,
+      0,
+      0,
+      2,
+      0,
+      1,
+      2,
+      0,
+      7,
+      1,
+      0,
+      6,
+      0,
+      8,
+      1,
+      1,
+      1,
+      1,
+      5,
+      4,
+      18,
+      8,
+      4,
+      1,
+      2,
+      1,
+      1,
+      13,
+      1,
+      4,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      2,
+      7,
+      0,
+      0,
+      1,
+      0,
+      0,
+      2,
+      7,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0,
+      0,
+      36,
+      4,
+      27,
+      14,
+      11,
+      9,
+      26,
+      22,
+      17,
+      6,
+      14,
+      8,
+      8,
+      19,
+      13,
+      37,
+      25,
+      0,
+      0,
+      15,
+      2,
+      56,
+      9,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0,
+      1,
+      4,
+      25,
+      14,
+      7,
+      0
+    ]
+  },
+  "fixPlan": {
+    "before": 55,
+    "after": 58,
+    "points": 1.4,
+    "steps": [
+      {
+        "repo": "DEV-PULSE",
+        "url": "https://github.com/sanjay7978/DEV-PULSE",
+        "branch": "main",
+        "kind": "demo",
+        "ecosystem": "node",
+        "effortMinutes": 15,
+        "gain": 0.8,
+        "scoreAfter": 56,
+        "signals": [
+          {
+            "id": "live-demo",
+            "label": "Deployed demos",
+            "delta": 0.8
+          }
+        ],
+        "file": null
+      },
+      {
+        "repo": "DEV-PULSE",
+        "url": "https://github.com/sanjay7978/DEV-PULSE",
+        "branch": "main",
+        "kind": "docker",
+        "ecosystem": "node",
+        "effortMinutes": 15,
+        "gain": 0.6,
+        "scoreAfter": 58,
+        "signals": [
+          {
+            "id": "containers",
+            "label": "Containerization",
+            "delta": 0.5
+          },
+          {
+            "id": "technologies",
+            "label": "Distinct technologies (code-backed)",
+            "delta": 0.1
+          }
+        ],
+        "file": {
+          "path": "Dockerfile",
+          "content": "FROM node:22-alpine\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build --if-present\nEXPOSE 3000\nCMD [\"npm\", \"start\"]\n",
+          "mode": "create"
+        }
+      }
+    ]
+  },
+  "summary": "R Sanjay is a developer with a diverse project portfolio spanning web applications, compilers, and system utilities. Their work prominently features TypeScript and JavaScript alongside Python, Swift, and C++, integrated with modern frameworks and AI models.",
+  "experienceLevel": "Intermediate",
+  "insightsSource": "gemini",
+  "aiInsightsAvailable": true,
+  "insights": {
+    "strengths": [
+      {
+        "text": "Builds full-stack web applications featuring databases and backend integration using Express.js and PostgreSQL.",
+        "repos": [
+          "DEV-PULSE",
+          "bakery-ai-agent",
+          "Family-Travel-Tracket"
+        ]
+      },
+      {
+        "text": "Implements modern frontend interfaces and component architectures using React, Next.js, and Tailwind CSS.",
+        "repos": [
+          "DEV-PULSE",
+          "DevPulse",
+          "Fin-Track"
+        ]
+      },
+      {
+        "text": "Integrates external AI models and APIs such as Google Gemini and OpenAI into application workflows.",
+        "repos": [
+          "DEV-PULSE",
+          "ai-iot-dsl-compiler",
+          "bakery-ai-agent"
+        ]
+      },
+      {
+        "text": "Configures automated testing and workflow pipelines using GitHub Actions, Playwright, Vitest, and pytest.",
+        "repos": [
+          "DEV-PULSE",
+          "ai-iot-dsl-compiler",
+          "kernel-log-root-cause-analyzer"
+        ]
+      }
+    ],
+    "limitedEvidence": [
+      "Collaboration and team-based pull request workflows due to zero public contribution metrics recorded",
+      "Long-term maintenance tracking, as repository star counts are currently zero",
+      "Open-source community engagement across public repositories",
+      "Complex deployment pipeline configurations beyond basic CI/CD setups"
+    ],
+    "projectInsights": "The developer demonstrates an interest in building functional tools across different domains, ranging from developer intelligence platforms to systems-level and application software. DEV-PULSE and DevPulse showcase Next.js and React implementations with integrated Tailwind CSS and AI tooling. In systems programming, ai-iot-dsl-compiler incorporates C++ and Python elements, while FileGuard highlights native Swift development for macOS. Backend implementations are consistently paired with databases and testing frameworks, as seen in bakery-ai-agent and kernel-log-root-cause-analyzer. Across the repository list, projects generally focus on individual implementation and feature delivery rather than distributed multi-contributor architectures.",
+    "recommendedRoles": [
+      "Full Stack Developer",
+      "Frontend Developer",
+      "Software Engineer",
+      "AI Application Developer"
+    ],
+    "profileAssessment": "The portfolio reflects a broad technical scope with active projects across web development, systems programming, and AI integration."
+  },
+  "meta": {
+    "analyzedAt": "2026-12-07T19:08:08.534Z",
+    "cached": false,
+    "scoringVersion": "2026.12.9"
+  }
+}

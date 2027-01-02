@@ -29,7 +29,7 @@ The sample report on the landing page is my own profile. It scored 75 under the 
 | Tests in `DEV-PULSE` | 85 test files for 253 source files, and all 3 sampled contain test cases | Counted |
 | Work in other people's projects | No merged pull requests outside my own repositories | 0 of 12 points |
 
-The [GitHub snapshot](src/demo/demo-profile.json) behind that report is checked in, and the current engine scores it on every build. The sample can't keep a number the rules no longer give.
+The [GitHub snapshot](src/demo/demo-profile.json) behind that report is checked in, and the tests score it again with the current engine on every change. The sample can't keep a number the rules no longer give.
 
 ## Try to cheat it
 

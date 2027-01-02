@@ -2,12 +2,11 @@
  * Regenerates the landing-page sample, so visitors can see a full report
  * without signing in and without spending API quota.
  *
- * It saves three files, never a finished score:
+ * It saves four files:
  *   src/demo/demo-profile.json   the public GitHub snapshot the engine reads
  *   src/demo/demo-insights.json  the AI-written text
  *   src/demo/demo-milestones.json  commit dates for the sample's Year in code
- * src/demo/demo-report.ts re-scores the snapshot with the current engine, so
- * the sample always follows the live scoring rules.
+ *   src/demo/demo-report.json  the report the engine gives for them (`npm run demo:score` redoes only this)
  *
  * Usage: npm run demo:generate [-- <username>]   (default: the project author)
  *        npm run demo:generate -- --milestones    (only the commit dates, for the saved snapshot)
@@ -23,6 +22,7 @@ const { analyzeProfile } = await import("@/engine");
 const { fetchGitHubProfile } = await import("@/services/github/profile");
 const { generateInsights } = await import("@/services/ai");
 const { demoSnapshotSchema, demoInsightsSchema } = await import("@/demo/demo-schema");
+const { scoreDemo } = await import("@/demo/score-demo");
 const { findSecrets } = await import("@/engine/evidence");
 
 /** The commit dates behind the saved snapshot's story. Exits without writing when GitHub didn't answer for all of them. */
@@ -85,6 +85,7 @@ const insights = demoInsightsSchema.parse({
 
 writeFileSync("src/demo/demo-profile.json", `${JSON.stringify(snapshot, null, 2)}\n`);
 writeFileSync("src/demo/demo-insights.json", `${JSON.stringify(insights, null, 2)}\n`);
+writeFileSync("src/demo/demo-report.json", `${JSON.stringify(scoreDemo(snapshot, insights), null, 2)}\n`);
 console.log(
   `Wrote the demo snapshot for @${username}: score ${engine.score} (scoring ${engine.version}), ${stats.requests} GitHub requests in ${(githubMs / 1_000).toFixed(1)} s, insights from ${outcome.source}`,
 );

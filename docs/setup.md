@@ -58,6 +58,7 @@ With no LLM key configured, the app still works and produces rule-based insights
 | `npm run eval:resume` | Resume-claim extraction eval over 10 synthetic resumes (needs a Gemini or OpenRouter key; no database or GitHub) |
 | `npm run eval:lines` | Suggested resume lines eval: 4 cases against the sample profile (needs a Gemini or OpenRouter key; no database or GitHub) |
 | `npm run eval:score` | Score calibration against `eval/score-labels/labels.csv`: Spearman, band match, confusion matrix, biggest disagreements (needs `GITHUB_TOKEN` for profiles not yet cached; no database or LLM) |
+| `npm run demo:score` | Score the saved sample again after a scoring change (no network) |
 | `npm run demo:generate` | Regenerate the landing-page sample report (`-- <username>` to pick another) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint, zero warnings allowed |
