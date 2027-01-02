@@ -10,6 +10,7 @@ import { XrayButton } from "../xray/xray-context";
 import { usePrintAll } from "../print-mode";
 import { ConstellationMap, starColor } from "./constellation-map";
 import type { SkyHighlight, SkyRenderer } from "./sky-renderer";
+import { moveButtons } from "./star-buttons";
 
 /**
  * One view of the sky: the canvas, the SVG fallback (no JavaScript, print,
@@ -65,6 +66,7 @@ export function SkyStage({
   const rendererRef = useRef<SkyRenderer | null>(null);
   const buttonRefs = useRef(new Map<string, HTMLButtonElement>());
   const azimuthRef = useRef<HTMLSpanElement>(null);
+  const activeRef = useRef(active);
   const dragRef = useRef<{ x: number; moved: number } | null>(null);
   const draggedRef = useRef(false);
   const [narrow, setNarrow] = useState(false);
@@ -92,7 +94,7 @@ export function SkyStage({
     return () => window.clearTimeout(timer);
   }, [ready, fallbackGone]);
 
-  // Create the renderer for the current layout; it moves the star buttons every frame.
+  // Create the renderer for the current layout; it keeps the star buttons on their stars.
   // The renderer's code loads only when the sky comes near the screen.
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -127,17 +129,7 @@ export function SkyStage({
       reducedMotion,
       labels: fullscreen ? "all" : "top",
       parallax: 1,
-      onFrame: (positions) => {
-        for (const [name, position] of positions) {
-          const button = buttonRefs.current.get(name);
-          if (!button) continue;
-          const size = Math.max(28, position.r * 2 + 10);
-          button.style.transform = `translate(${position.x - size / 2}px, ${position.y - size / 2}px)`;
-          button.style.width = `${size}px`;
-          button.style.height = `${size}px`;
-          if (button.hidden === position.visible) button.hidden = !position.visible;
-        }
-      },
+      onFrame: moveButtons(buttonRefs.current, activeRef),
     });
     rendererRef.current = renderer;
     renderer.resize(stage.clientWidth, stage.clientHeight);
@@ -186,6 +178,9 @@ export function SkyStage({
     };
   }
 
+  useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
   useEffect(() => rendererRef.current?.setActive(pinned ?? active), [active, pinned, layout]);
   useEffect(() => rendererRef.current?.setHighlight(highlight), [highlight, layout]);
   useEffect(() => rendererRef.current?.setTime(time), [time, layout]);
@@ -243,7 +238,7 @@ export function SkyStage({
 
       <Hud stats={stats} azimuthRef={azimuthRef} />
 
-      {/* One real button per star, moved onto it every frame. */}
+      {/* One real button per star, kept on it by moveButtons. */}
       <div className="absolute inset-0 print:hidden">
         {ready &&
           layout.stars.map((star) => (
