@@ -14,6 +14,9 @@ import { buildXray, XRAY_VERSION } from "../src/lib/xray";
 import { XRAY_TTL_MS } from "../src/lib/xray-cache";
 import { mixQuestions, pickSnippet, projectQuestions, templateOutline, templateQuestion, vivaAnswerContext, VIVA_VERSION, withPermalink } from "../src/lib/viva";
 import { VIVA_TTL_MS } from "../src/lib/viva-cache";
+import demoMilestones from "../src/demo/demo-milestones.json";
+import { MILESTONES_VERSION, type Milestones, wantedMilestones } from "../src/lib/milestones";
+import { MILESTONES_TTL_MS } from "../src/lib/milestones-cache";
 import { snapshotSignals } from "../src/lib/score-explain";
 import { analysisResultSchema } from "../src/lib/schemas";
 import { hashResumeText } from "../src/lib/resume-claims-cache";
@@ -44,7 +47,7 @@ export default async function globalSetup() {
   const prisma = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
   try {
     await prisma.$executeRawUnsafe(
-      'TRUNCATE "ProfileOptOut", "SkillRoadmap", "VivaSet", "ProofSet", "XraySet", "ResumeClaimSet", "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
+      'TRUNCATE "ProfileOptOut", "SkillRoadmap", "VivaSet", "ProofSet", "XraySet", "MilestoneSet", "ResumeClaimSet", "AnalysisHistory", "InterviewQuestionSet", "JobRequirementSet", "ScoreSnapshot", "ProfileChunk", "Analysis", "RateLimitBucket", "Session", "User" CASCADE',
     );
 
     const user = await prisma.user.create({
@@ -288,6 +291,17 @@ export default async function globalSetup() {
           expiresAt: new Date(Date.now() + PROOF_TTL_MS),
         },
       });
+    }
+
+    // Commit dates for Year in code: each milestone a few days into its project, except Gemini, which the history couldn't date.
+    const seededDates: Milestones = capturing
+      ? demoMilestones
+      : Object.fromEntries(wantedMilestones(analysisResultSchema.parse(base)).map(({ repo, keys }) => {
+          const started = Date.parse(base.projects.find((item) => item.name === repo)!.createdAt);
+          return [repo, Object.fromEntries(keys.map((key, index) => [key, key === "tech:Gemini" ? null : { date: new Date(started + (index + 1) * 86_400_000).toISOString().slice(0, 10), commit }]))];
+        }));
+    for (const [repo, events] of Object.entries(seededDates)) {
+      await prisma.milestoneSet.create({ data: { username: CACHED_USER, repo, version: MILESTONES_VERSION, payload: { events, failed: [] } as unknown as Prisma.InputJsonValue, expiresAt: new Date(Date.now() + MILESTONES_TTL_MS) } });
     }
 
     // Repo X-rays: two real trees (bakery-ai-agent draws four boxes; Notes-Keeper is too small to draw).

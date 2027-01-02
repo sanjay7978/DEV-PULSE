@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { CACHED_USER } from "./config";
+import { CACHED_USER, SECOND_USER } from "./config";
 
 /** Year in code: the last 12 months, then every year as a timeline, from the stored report (and the landing sample). */
 
@@ -18,6 +18,14 @@ test("the page opens on the last 12 months, then runs from the origin to today w
   await expect(chapters.last()).toHaveAttribute("data-kind", "today");
   // Reduced motion: every chapter is visible without scrolling into view.
   for (const chapter of await chapters.all()) await expect(chapter).toBeVisible();
+  // Dated from commits; the one the history couldn't date says when its project started instead.
+  const testing = page.locator('[data-kind="first-tests"]');
+  await expect(testing).toHaveAttribute("data-date-kind", "day");
+  const undated = page.locator('[data-date-kind="undated"]');
+  await expect(undated).toHaveCount(1);
+  await expect(undated).toContainText("In a project started Jun 10, 2026");
+  await expect(undated.getByRole("heading")).toHaveText("Gemini in bakery-ai-agent");
+  await expect(page.locator('[data-kind="peak-month"] time')).toHaveAttribute("datetime", /^\d{4}-\d{2}$/);
   const dates = await page.locator("[data-testid=story-chapter] time").evaluateAll((items) => items.map((item) => item.getAttribute("datetime")));
   expect(dates.slice(0, -1)).toEqual([...dates.slice(0, -1)].sort());
   const proof = page.getByTestId("story-proof").first();
@@ -68,4 +76,12 @@ test("the landing's Year in code opens the sample page, whose slides lead to the
   await slides.getByRole("button", { name: "See how it started" }).click();
   await expect(slides).toBeHidden();
   await expect(page.getByRole("heading", { name: "How it started" })).toBeInViewport();
+});
+
+test("without commit dates, the page still opens and says so instead of guessing", async ({ page }) => {
+  // No seeded dates, and the test server can't reach GitHub.
+  await page.goto(`/report/${SECOND_USER}/story`);
+  await expect(page.getByTestId("story-ending")).toBeVisible();
+  await expect(page.locator('[data-kind="first-tech"]').first()).toContainText("In a project started");
+  await expect(page.locator('[data-kind="first-tech"][data-date-kind="day"]')).toHaveCount(0);
 });

@@ -1,8 +1,7 @@
 import { Boxes, CalendarDays, FileCode2, Flag, Flame, FlaskConical, Hammer, Sprout, Workflow } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { Chapter, ChapterKind } from "@/lib/origin-story";
+import { type Chapter, chapterDate, type ChapterKind } from "@/lib/origin-story";
 import { cn } from "@/lib/utils";
-import { formatDay } from "@/lib/wrapped";
 
 export const KIND_STYLE: Record<ChapterKind, { icon: typeof Sprout; color: string; label: string }> = {
   origin: { icon: Sprout, color: "var(--contrib-4)", label: "Origin" },
@@ -24,8 +23,9 @@ export const KIND_STYLE: Record<ChapterKind, { icon: typeof Sprout; color: strin
 export function ChapterCard({ chapter, side, reportPath, repoUrl }: { chapter: Chapter; side: "left" | "right"; reportPath: string | null; repoUrl: (repo: string) => string | null }) {
   const style = KIND_STYLE[chapter.kind];
   const Icon = style.icon;
+  const when = chapterDate(chapter);
   return (
-    <div className={cn("relative pl-12 md:w-1/2 md:pl-0", side === "left" ? "md:pr-12" : "md:ml-auto md:pl-12")} data-testid="story-chapter" data-kind={chapter.kind}>
+    <div className={cn("relative pl-12 md:w-1/2 md:pl-0", side === "left" ? "md:pr-12" : "md:ml-auto md:pl-12")} data-testid="story-chapter" data-kind={chapter.kind} data-date-kind={chapter.dateKind}>
       <span
         aria-hidden="true"
         className={cn("story-node absolute top-5 grid size-8 place-items-center rounded-full border-2 bg-background", "left-0 md:left-auto", side === "left" ? "md:-right-4" : "md:-left-4")}
@@ -35,8 +35,11 @@ export function ChapterCard({ chapter, side, reportPath, repoUrl }: { chapter: C
       </span>
       <article className="gh-box relative overflow-hidden p-4 sm:p-5">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0.5" style={{ background: `linear-gradient(90deg, transparent, ${style.color}, transparent)` }} />
-        <p className="flex items-center gap-2 text-sm font-semibold">
-          <time dateTime={chapter.date}>{formatDay(chapter.date, true)}</time>
+        <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold">
+          <span>
+            {when.prefix}
+            <time dateTime={when.dateTime}>{when.label}</time>
+          </span>
           <span aria-hidden="true">·</span>
           {/* The star colour alone is too light to read on white, so it is mixed with the text colour. */}
           <span style={{ color: `color-mix(in oklab, ${style.color} 45%, var(--foreground))` }}>{style.label}</span>

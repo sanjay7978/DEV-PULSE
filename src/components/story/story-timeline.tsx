@@ -29,8 +29,7 @@ export function StoryTimeline({ story, reportPath, repoUrl }: { story: OriginSto
                   <span className="font-display text-lg font-semibold">{year}</span>
                   {era && (
                     <span className="ml-2 font-mono text-[11px] text-subtle-foreground">
-                      {pluralize(era.projects, "project")}
-                      {era.newTechnologies.length > 0 && ` · ${pluralize(era.newTechnologies.length, "new skill")}`}
+                      {[era.projects > 0 ? pluralize(era.projects, "project") : null, era.newTechnologies.length > 0 ? pluralize(era.newTechnologies.length, "new skill") : null].filter(Boolean).join(" · ")}
                     </span>
                   )}
                 </div>

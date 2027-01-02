@@ -83,8 +83,9 @@ export function StoryPage({
       </section>
 
       <p className="text-center text-xs text-subtle-foreground">
-        Dates are when each repository was created, among the repositories DevPulse inspects. Only original projects that are mostly this developer&apos;s own work count, and only technologies found in
-        code, never in a README.
+        Milestone dates come from commit history: the day, on the author&apos;s own clock, of the commit that added the package, config file, tests or workflow. &ldquo;Started&rdquo; is when the repository
+        was created, or its earliest dated commit here if that is older. Where no commit settles the date, the page says which project it is in instead. Only original projects that are mostly this
+        developer&apos;s own work count, and only technologies found in code, never in a README.
       </p>
     </div>
   );

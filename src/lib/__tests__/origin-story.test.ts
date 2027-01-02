@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
-import { article, originStory, spanLabel, storyWords } from "@/lib/origin-story";
+import { article, chapterDate, originStory, spanLabel, storyWords } from "@/lib/origin-story";
+import type { MilestoneEvent, Milestones } from "@/lib/milestones";
 import { analysisResultSchema, type AnalysisResult } from "@/lib/schemas";
 import { ownOriginals } from "@/lib/own-projects";
 
@@ -37,32 +38,36 @@ describe("originStory", () => {
     expect(story.span?.from).toBe(own[0].createdAt.slice(0, 10));
   });
 
-  it("gives each proven technology one first-tech chapter, at its earliest own repo", () => {
-    const firsts = story.chapters.filter((chapter) => chapter.kind === "first-tech");
-    const covered = firsts.flatMap((chapter) => chapter.technologies);
+  it("gives each proven technology one chapter, and never passes a creation date off as its date", () => {
+    const techs = story.chapters.filter((chapter) => chapter.kind === "first-tech");
+    const covered = techs.flatMap((chapter) => chapter.technologies);
     expect(new Set(covered).size).toBe(covered.length);
-    for (const chapter of firsts) {
-      for (const technology of chapter.technologies) {
-        expect(strong.has(technology)).toBe(true);
-        expect(chapter.repos[0]).toBe(own.find((project) => project.technologies.includes(technology))!.name);
-      }
+    expect(new Set(covered)).toEqual(new Set(own.flatMap((project) => project.technologies.filter((technology) => strong.has(technology) && technology !== "GitHub Actions"))));
+    // No milestones were passed in, so nothing is dated and nothing is called the first.
+    for (const chapter of techs) {
+      expect(chapter.dateKind).toBe("undated");
+      expect(chapter.title).not.toMatch(/first/i);
+      expect(chapterDate(chapter).prefix).toBe("In a project started ");
+      expect(chapter.technologies).toHaveLength(1);
     }
-    expect(new Set(covered)).toEqual(new Set(own.flatMap((project) => project.technologies.filter((technology) => strong.has(technology)))));
   });
 
-  it("finds the first tests, the first CI and the biggest build", () => {
-    const tests = story.chapters.find((chapter) => chapter.kind === "first-tests");
-    const ci = story.chapters.find((chapter) => chapter.kind === "first-ci");
-    expect(tests?.repos[0]).toBe(own.find((project) => project.practices.tests)?.name);
-    expect(ci?.repos[0]).toBe(own.find((project) => project.practices.ci)?.name);
-    expect(tests?.proof).toEqual({ repo: tests?.repos[0], claim: "tests" });
+  it("finds the biggest build", () => {
     const biggest = [...own].sort((a, b) => (b.commits ?? 0) - (a.commits ?? 0) || a.name.localeCompare(b.name))[0];
-    expect(story.chapters.find((chapter) => chapter.kind === "biggest")?.repos[0]).toBe(biggest.name);
+    const chapter = story.chapters.find((item) => item.kind === "biggest")!;
+    expect(chapter.repos[0]).toBe(biggest.name);
+    expect(chapterDate(chapter).prefix).toBe("Started ");
+  });
+
+  it("gives the busiest month a month, not its first day", () => {
+    const peak = story.chapters.find((chapter) => chapter.kind === "peak-month")!;
+    expect(chapterDate(peak).label).toMatch(/^[A-Z][a-z]+ \d{4}$/);
+    expect(chapterDate(peak).dateTime).toMatch(/^\d{4}-\d{2}$/);
   });
 
   it("counts projects and new technologies per year, and ends at analyzedAt", () => {
     expect(story.eras.reduce((sum, era) => sum + era.projects, 0)).toBe(own.length);
-    expect(story.eras.flatMap((era) => era.newTechnologies).length).toBe(story.chapters.filter((chapter) => chapter.kind === "first-tech").flatMap((chapter) => chapter.technologies).length);
+    expect(story.eras.flatMap((era) => era.newTechnologies).length).toBe(0);
     expect(story.today.date).toBe(demo.meta.analyzedAt.slice(0, 10));
     expect(story.chapters.at(-1)!.date >= story.today.date).toBe(true);
     expect(story.today.score).toBe(demo.score);
@@ -93,6 +98,71 @@ describe("originStory", () => {
     expect(text).not.toContain("Kubernetes");
     expect(result.chapters[0].repos).toEqual(story.chapters[0].repos);
     expect(result.chapters.find((chapter) => chapter.kind === "first-tests")).toEqual(story.chapters.find((chapter) => chapter.kind === "first-tests"));
+  });
+});
+
+describe("originStory with commit dates", () => {
+  const at = (date: string, commit = "a"): MilestoneEvent => ({ date, commit: commit.repeat(40) });
+  const project = (name: string, createdAt: string, technologies: string[], practices = { tests: false, ci: false }) => ({ ...demo.projects[0], name, createdAt: `${createdAt}T12:00:00Z`, classification: "original" as const, authoredShare: 1, commits: 10, technologies, practices });
+  const names = ["Next.js", "React", "Prisma", "Vitest", "GitHub Actions"];
+  const report: AnalysisResult = {
+    ...demo,
+    meta: { ...demo.meta, analyzedAt: "2026-12-01T10:00:00Z" },
+    activity: null,
+    technologies: names.map((name) => ({ name, category: "frontend" as const, strength: "strong" as const, repos: [] })),
+    projects: [
+      project("older-app", "2026-06-22", ["Next.js", "React", "Prisma", "Vitest", "GitHub Actions"], { tests: true, ci: true }),
+      project("newer-api", "2026-09-05", ["GitHub Actions"], { tests: true, ci: false }),
+    ],
+  };
+  const dated: Milestones = {
+    "older-app": { "tech:Next.js": at("2026-06-22"), "tech:React": at("2026-06-22"), "tech:Prisma": at("2026-06-29", "b"), "tech:Vitest": at("2026-10-15", "c"), tests: at("2026-10-15", "c"), ci: at("2026-10-17", "d") },
+    "newer-api": { tests: at("2026-09-05", "e"), ci: at("2026-09-18", "f") },
+  };
+  const find = (milestones: Milestones, kind: string, technology?: string) => originStory(report, milestones).chapters.find((chapter) => chapter.kind === kind && (!technology || chapter.technologies.includes(technology)))!;
+
+  it("uses the day it happened, and groups only what arrived together", () => {
+    const techs = originStory(report, dated).chapters.filter((chapter) => chapter.kind === "first-tech");
+    expect(techs.map((chapter) => [chapter.date, chapter.technologies])).toEqual([["2026-06-22", ["Next.js", "React"]], ["2026-06-29", ["Prisma"]], ["2026-10-15", ["Vitest"]]]);
+    expect(techs.every((chapter) => chapter.dateKind === "day" && chapter.title.startsWith("First "))).toBe(true);
+    expect(techs[1].commit).toBe("b".repeat(40));
+  });
+
+  it("picks the first project by real date, not by creation order", () => {
+    expect(find(dated, "first-tests")).toMatchObject({ date: "2026-09-05", repos: ["newer-api"], title: "The first automated tests" });
+    // Its checks don't count today, so there is no proof to open, but the workflow was first.
+    expect(find(dated, "first-ci")).toMatchObject({ date: "2026-09-18", repos: ["newer-api"], title: "First GitHub Actions workflow", proof: null });
+  });
+
+  it("doesn't say first while another project's date is unknown", () => {
+    for (const unknown of [{ tests: null }, {}] as Milestones[string][]) {
+      const tests = find({ ...dated, "newer-api": unknown }, "first-tests");
+      expect(tests).toMatchObject({ date: "2026-10-15", dateKind: "day", repos: ["older-app"], title: "Automated tests in older-app" });
+      expect(tests.body).not.toMatch(/first/i);
+    }
+  });
+
+  it("falls back to when the project started", () => {
+    const prisma = find({}, "first-tech", "Prisma");
+    expect(prisma).toMatchObject({ dateKind: "undated", commit: null, title: "Prisma in older-app" });
+    expect(Object.values(chapterDate(prisma)).slice(0, 2).join("")).toBe("In a project started Jun 22, 2026");
+  });
+
+  it("starts a project at its earliest commit when the code is older than the repository", () => {
+    const story = originStory(report, { ...dated, "newer-api": { tests: at("2026-05-02"), ci: at("2026-09-18") } });
+    expect(story.chapters[0]).toMatchObject({ kind: "origin", date: "2026-05-02", repos: ["newer-api"] });
+    expect(story.span?.from).toBe("2026-05-02");
+  });
+
+  it("ignores a commit from after the analysis", () => {
+    expect(find({ "older-app": { ...dated["older-app"], "tech:Prisma": at("2027-03-01") } }, "first-tech", "Prisma").dateKind).toBe("undated");
+  });
+
+  it("counts new skills in the year they arrived, without promising years from skills alone", () => {
+    const later = { ...report, meta: { ...report.meta, analyzedAt: "2027-02-01T10:00:00Z" } };
+    const story = originStory(later, { ...dated, "older-app": { ...dated["older-app"], "tech:Vitest": at("2027-01-05") } });
+    expect(story.eras.map((era) => [era.year, era.projects, era.newTechnologies])).toEqual([[2026, 2, ["Next.js", "React", "Prisma", "GitHub Actions"]], [2027, 0, ["Vitest"]]]);
+    expect(storyWords(story).timeline).toBe("How it started");
   });
 });
 

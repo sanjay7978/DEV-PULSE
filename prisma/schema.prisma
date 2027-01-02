@@ -228,6 +228,20 @@ model XraySet {
   @@index([expiresAt])
 }
 
+/// When milestones happened in a repo: the day and commit that added a technology, the first tests or the first workflow.
+/// Only dates and commit ids, never messages or code.
+model MilestoneSet {
+  username  String
+  repo      String
+  version   String
+  payload   Json
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@id([username, repo, version])
+  @@index([expiresAt])
+}
+
 /// A saved skill-gap roadmap: only the job's requirement names and flags, never the job description or resume.
 /// Milestones and progress are rebuilt from these and the latest stored report on every view.
 model SkillRoadmap {

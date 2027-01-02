@@ -3,6 +3,7 @@ import { getStoredReport } from "@/lib/analysis-cache";
 import { originStory, storyWords } from "@/lib/origin-story";
 import { githubUsernameSchema } from "@/lib/schemas";
 import { decodeParam } from "@/lib/route-param";
+import { storedMilestones } from "@/services/milestones";
 
 export const runtime = "nodejs";
 export const alt = "DevPulse Year in code: a developer's journey as a timeline, from public GitHub code";
@@ -38,7 +39,7 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ use
       size,
     );
   }
-  const story = originStory(report);
+  const story = originStory(report, await storedMilestones(report.profile.username));
   // Up to 7 chapters along the line: the origin, today, and the milestones between.
   const picked = story.chapters.length <= 7 ? story.chapters : [story.chapters[0], ...story.chapters.slice(1, -1).filter((_, index, all) => index % Math.ceil(all.length / 5) === 0).slice(0, 5), story.chapters.at(-1)!];
   return new ImageResponse(
@@ -55,7 +56,7 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ use
             {picked.map((chapter, index) => {
               const label = (
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-                  <div style={{ display: "flex", fontSize: 16, color: MUTED }}>{chapter.date.slice(0, 7)}</div>
+                  <div style={{ display: "flex", fontSize: 16, color: MUTED }}>{`${chapter.dateKind === "undated" ? "since " : ""}${chapter.date.slice(0, 7)}`}</div>
                   <div style={{ display: "flex", fontSize: 19, color: FG, textAlign: "center", justifyContent: "center", marginTop: 4 }}>{chapter.title.length > 40 ? `${chapter.title.slice(0, 39)}…` : chapter.title}</div>
                 </div>
               );

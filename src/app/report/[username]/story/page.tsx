@@ -1,13 +1,21 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { after } from "next/server";
 import { cache } from "react";
 import { AppShell } from "@/components/shell/app-shell";
 import { StoryPage } from "@/components/story/story-page";
 import { getStoredReport } from "@/lib/analysis-cache";
 import { getSessionUser } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 import { originStory, storyWords } from "@/lib/origin-story";
 import { githubUsernameSchema } from "@/lib/schemas";
 import { decodeParam } from "@/lib/route-param";
+import { startMilestones, storedMilestones, waitForMilestones } from "@/services/milestones";
+
+// The first visit to a profile may read its commit history, and finishes that after the page is sent.
+export const maxDuration = 60;
+/** How long the page itself waits for dates; later ones show on the next visit. */
+const MILESTONE_WAIT_MS = 8_000;
 
 type Params = Promise<{ username: string }>;
 
@@ -21,7 +29,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { report } = await loadReport((await params).username);
   const robots = { index: false, follow: false };
   if (!report) return { title: "Year in code not found", robots };
-  const story = originStory(report);
+  const story = originStory(report, await storedMilestones(report.profile.username));
   const { title } = storyWords(story);
   const description = story.span
     ? `${story.span.label} of building: ${story.today.projects} original projects and ${story.today.technologies} skills proven in code. DevPulse Year in code.`
@@ -34,13 +42,15 @@ export default async function YearInCodePage({ params }: { params: Params }) {
   const { username, report } = await loadReport((await params).username);
   if (!username) notFound();
   if (!report) redirect(`/report/${encodeURIComponent(username.toLowerCase())}`);
-  const user = await getSessionUser();
+  const [user, lookup] = await Promise.all([getSessionUser(), startMilestones(report, logger)]);
+  if (lookup.work) after(lookup.work);
+  const milestones = await waitForMilestones(lookup, MILESTONE_WAIT_MS);
   const slug = report.profile.username.toLowerCase();
   const urls = new Map(report.projects.map((project) => [project.name, project.url]));
   return (
     <AppShell user={user}>
       <StoryPage
-        story={originStory(report)}
+        story={originStory(report, milestones)}
         reportPath={`/report/${slug}`}
         repoUrl={(repo) => urls.get(repo) ?? null}
         year={

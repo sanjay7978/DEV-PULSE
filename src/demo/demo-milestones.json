@@ -1,0 +1,106 @@
+{
+  "ai-iot-dsl-compiler": {
+    "ci": {
+      "date": "2026-11-03",
+      "commit": "8702198932eb29aa1cfe1cc3a494278858ab9b03"
+    },
+    "tests": {
+      "date": "2026-10-23",
+      "commit": "de46de62bb2dcf177e7f2e1f4bf7e49ac7e476fe"
+    }
+  },
+  "bakery-ai-agent": {
+    "tech:Express.js": {
+      "date": "2026-06-10",
+      "commit": "d2e4f8e228c28e90c2ed8487528989cc177c3a1e"
+    },
+    "tech:Gemini": {
+      "date": "2026-06-10",
+      "commit": "d2e4f8e228c28e90c2ed8487528989cc177c3a1e"
+    },
+    "tech:OpenAI": {
+      "date": "2026-06-10",
+      "commit": "b6190bfcb31df24bb8f0df4422217cada80ae164"
+    },
+    "tech:PostgreSQL": {
+      "date": "2026-06-10",
+      "commit": "d2e4f8e228c28e90c2ed8487528989cc177c3a1e"
+    }
+  },
+  "DEV-PULSE": {
+    "ci": {
+      "date": "2026-10-17",
+      "commit": "ea6c76fe8233afe944c56e7eeaff5d9ee39d131d"
+    },
+    "tech:Next.js": {
+      "date": "2026-06-22",
+      "commit": "341f2b01a852f48f8cb3df5aaba579acf85ba4cd"
+    },
+    "tech:Playwright": {
+      "date": "2026-10-17",
+      "commit": "76f465e9a95a8de955b92aa50f2b2eb4c6563820"
+    },
+    "tech:Prisma": {
+      "date": "2026-06-29",
+      "commit": "5e29a20181cce46ec8929b99a5c2e2bbfd030a45"
+    },
+    "tech:React": {
+      "date": "2026-06-22",
+      "commit": "341f2b01a852f48f8cb3df5aaba579acf85ba4cd"
+    },
+    "tech:Tailwind CSS": {
+      "date": "2026-06-22",
+      "commit": "341f2b01a852f48f8cb3df5aaba579acf85ba4cd"
+    },
+    "tech:Vitest": {
+      "date": "2026-10-15",
+      "commit": "3e77c3719b56a3539ea0ec6c462fc6dde33e507f"
+    },
+    "tests": {
+      "date": "2026-10-15",
+      "commit": "3e77c3719b56a3539ea0ec6c462fc6dde33e507f"
+    }
+  },
+  "DriveEase": {
+    "ci": {
+      "date": "2026-10-21",
+      "commit": "9bca7fa46f0672942df0256a023551a605cc0d49"
+    }
+  },
+  "kernel-log-root-cause-analyzer": {
+    "tech:pytest": {
+      "date": "2026-09-17",
+      "commit": "3d43bb3a72d83c0bcc21a9ecc1fe80826908e325"
+    },
+    "tests": {
+      "date": "2026-09-17",
+      "commit": "3d43bb3a72d83c0bcc21a9ecc1fe80826908e325"
+    }
+  },
+  "Notes-Keeper": {
+    "tech:React": {
+      "date": "2026-06-20",
+      "commit": "4e732c7d7389b379700ecba9a209aad47a50e066"
+    }
+  },
+  "portfolio": {
+    "tech:Next.js": {
+      "date": "2026-08-02",
+      "commit": "a39c62a83edd1f5f4543c52895126b353dce2d86"
+    },
+    "tech:React": {
+      "date": "2026-08-02",
+      "commit": "a39c62a83edd1f5f4543c52895126b353dce2d86"
+    },
+    "tech:Tailwind CSS": {
+      "date": "2026-08-02",
+      "commit": "a39c62a83edd1f5f4543c52895126b353dce2d86"
+    }
+  },
+  "Travel-Planner": {
+    "tech:Tailwind CSS": {
+      "date": "2026-06-26",
+      "commit": "e475862aed32c09fa8c7f2f16d0487291b8ed9bf"
+    }
+  }
+}

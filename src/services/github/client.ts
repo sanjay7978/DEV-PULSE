@@ -219,3 +219,52 @@ export async function getAccountType(login: string, options: GitHubRequestOption
   if (!body.success) throw new AppError("GitHub account lookup returned an unexpected response", 502, "GITHUB_API_ERROR");
   return body.data.type === "Organization" ? "Organization" : "User";
 }
+
+const commitFilesSchema = z.object({ files: z.array(z.object({ filename: z.string(), status: z.string(), previous_filename: z.string().optional() })).default([]) });
+export type CommitFile = z.infer<typeof commitFilesSchema>["files"][number];
+const treeSchema = z.object({ tree: z.array(z.object({ path: z.string(), type: z.string() })), truncated: z.boolean() });
+
+/** A REST read of one repo, for what GraphQL can't answer. */
+async function repoRest<T>(path: string, schema: z.ZodType<T>, options: GitHubRequestOptions): Promise<T> {
+  if (options.signal?.aborted) throw timeoutError();
+  if (options.backOff?.error) throw options.backOff.error;
+  const token = getGitHubEnv().GITHUB_TOKEN;
+  const attemptTimeout = AbortSignal.timeout(10_000);
+  const signal = options.signal ? AbortSignal.any([options.signal, attemptTimeout]) : attemptTimeout;
+  let response: Response;
+  let body: unknown;
+  try {
+    options.onRequest?.();
+    response = await fetch(`https://api.github.com/repos/${path}`, {
+      headers: { Accept: "application/vnd.github+json", "User-Agent": "dev-pulse", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      signal,
+      cache: "no-store",
+    });
+    body = await response.json().catch(() => null);
+  } catch {
+    if (signal.aborted) throw timeoutError();
+    throw new AppError("GitHub could not be reached", 502, "GITHUB_API_ERROR");
+  }
+  const retryAfter = response.headers.get("retry-after");
+  if (response.status === 429 || (response.status === 403 && (retryAfter !== null || response.headers.get("x-ratelimit-remaining") === "0"))) {
+    const error = rateLimited(Number(retryAfter) || secondsUntil(response.headers.get("x-ratelimit-reset")));
+    if (options.backOff) options.backOff.error = error;
+    throw error;
+  }
+  const parsed = schema.safeParse(body);
+  if (!response.ok || !parsed.success) throw new AppError("GitHub API request failed", 502, "GITHUB_API_ERROR");
+  return parsed.data;
+}
+
+const repoPath = (owner: string, repo: string) => `${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+
+/** The files a commit changed (the first 300): GraphQL doesn't say when a file was only renamed. */
+export async function getCommitFiles(owner: string, repo: string, commit: string, options: GitHubRequestOptions = {}): Promise<CommitFile[]> {
+  return (await repoRest(`${repoPath(owner, repo)}/commits/${commit}?per_page=300`, commitFilesSchema, options)).files;
+}
+
+/** Every file path on the default branch, or null when GitHub cut the listing short. */
+export async function getFilePaths(owner: string, repo: string, options: GitHubRequestOptions = {}): Promise<string[] | null> {
+  const { tree, truncated } = await repoRest(`${repoPath(owner, repo)}/git/trees/HEAD?recursive=1`, treeSchema, options);
+  return truncated ? null : tree.filter((entry) => entry.type === "blob").map((entry) => entry.path);
+}

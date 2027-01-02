@@ -41,6 +41,7 @@ export async function removeProfile(githubUsername: string): Promise<void> {
     prisma.proofSet.deleteMany({ where }),
     prisma.vivaSet.deleteMany({ where }),
     prisma.xraySet.deleteMany({ where }),
+    prisma.milestoneSet.deleteMany({ where }),
     prisma.skillRoadmap.deleteMany({ where: { username: { equals: username, mode: "insensitive" } } }),
     prisma.recruiterLink.deleteMany({ where: { username: { equals: username, mode: "insensitive" } } }),
   ]);

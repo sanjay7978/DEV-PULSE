@@ -2,13 +2,15 @@
  * Regenerates the landing-page sample, so visitors can see a full report
  * without signing in and without spending API quota.
  *
- * It saves two files, never a finished score:
+ * It saves three files, never a finished score:
  *   src/demo/demo-profile.json   the public GitHub snapshot the engine reads
  *   src/demo/demo-insights.json  the AI-written text
+ *   src/demo/demo-milestones.json  commit dates for the sample's Year in code
  * src/demo/demo-report.ts re-scores the snapshot with the current engine, so
  * the sample always follows the live scoring rules.
  *
  * Usage: npm run demo:generate [-- <username>]   (default: the project author)
+ *        npm run demo:generate -- --milestones    (only the commit dates, for the saved snapshot)
  * Needs GITHUB_TOKEN and an LLM key (falls back to rule-based insights).
  */
 import { writeFileSync } from "node:fs";
@@ -22,6 +24,29 @@ const { fetchGitHubProfile } = await import("@/services/github/profile");
 const { generateInsights } = await import("@/services/ai");
 const { demoSnapshotSchema, demoInsightsSchema } = await import("@/demo/demo-schema");
 const { findSecrets } = await import("@/engine/evidence");
+
+/** The commit dates behind the saved snapshot's story. Exits without writing when GitHub didn't answer for all of them. */
+async function writeMilestones() {
+  const { default: demoModule } = await import("@/demo/demo-report");
+  const { analysisResultSchema } = await import("@/lib/schemas");
+  const { wantedMilestones, milestonesSchema } = await import("@/lib/milestones");
+  const { fetchMilestones } = await import("@/services/github/milestones");
+  const report = analysisResultSchema.parse((demoModule as unknown as { default?: unknown }).default ?? demoModule);
+  const lookups = await fetchMilestones(report.profile.username, wantedMilestones(report));
+  const failed = lookups.flatMap((lookup) => lookup.failed.map((key) => `${lookup.repo} ${key}`));
+  if (failed.length > 0) {
+    console.error(`Not writing the milestones: GitHub didn't answer for ${failed.join(", ")}. Run again with --milestones.`);
+    process.exit(1);
+  }
+  const sorted = Object.fromEntries(lookups.sort((a, b) => a.repo.localeCompare(b.repo)).map((lookup) => [lookup.repo, Object.fromEntries(Object.entries(lookup.events).sort(([a], [b]) => a.localeCompare(b)))]));
+  writeFileSync("src/demo/demo-milestones.json", `${JSON.stringify(milestonesSchema.parse(sorted), null, 2)}\n`);
+  console.log(`Wrote commit dates for ${lookups.length} sample repositories`);
+}
+
+if (process.argv[2] === "--milestones") {
+  await writeMilestones();
+  process.exit(0);
+}
 
 const username = process.argv[2] ?? "sanjay7978";
 const now = new Date();
@@ -51,3 +76,4 @@ writeFileSync("src/demo/demo-insights.json", `${JSON.stringify(insights, null, 2
 console.log(
   `Wrote the demo snapshot for @${username}: score ${engine.score} (scoring ${engine.version}), ${stats.requests} GitHub requests in ${(githubMs / 1_000).toFixed(1)} s, insights from ${outcome.source}`,
 );
+await writeMilestones();
