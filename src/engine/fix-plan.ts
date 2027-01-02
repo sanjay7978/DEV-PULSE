@@ -2,7 +2,7 @@ import { looksLikeTutorialName } from "./classify";
 import { pickSampleFiles } from "./evidence";
 import { extractRepoFacts, type RepoFacts } from "./facts";
 import { type Ecosystem, FIX_KINDS, type FixKind } from "./fix-kinds";
-import { analyzeProfile } from "./index";
+import { analyzeProfile, rememberingReader } from "./index";
 import type { EngineResult, ProfileInput, RepoAssessment, RepoInput, RootEntry } from "./types";
 
 /**
@@ -419,11 +419,16 @@ export function fixCandidates(profile: ProfileInput, engine: EngineResult, now: 
  * again. Changes interact (saturation), so each gain is measured after the
  * steps before it, and before category rounding: a 1.4-point change can move
  * the displayed score by 3, and calling that "+3" would oversell it.
+ *
+ * Every trial is a full engine run, but only the patched repo is read again:
+ * the others keep the facts of the run before.
  */
 export function fixPlan(profile: ProfileInput, now: Date, baseline: EngineResult = analyzeProfile(profile, now)): FixPlan {
   const candidates = fixCandidates(profile, baseline, now);
   let current = profile;
   let currentResult = baseline;
+  const reader = rememberingReader();
+  const patches = new Map<string, { repo: RepoInput; patch: ReturnType<typeof applyFix> }>();
   const steps: FixStep[] = [];
   const used = new Set<string>();
 
@@ -432,14 +437,17 @@ export function fixPlan(profile: ProfileInput, now: Date, baseline: EngineResult
     for (const name of candidates) {
       const repo = current.repos.find((item) => item.name === name);
       if (!repo) continue;
-      const facts = extractRepoFacts(repo);
+      const facts = reader.facts(repo);
       for (const kind of FIX_KINDS) {
         const key = `${name}:${kind}`;
         if (used.has(key)) continue;
-        const patch = applyFix(kind, repo, facts, now);
+        // A repo no step has touched since the last round gets the same patch again.
+        let known = patches.get(key);
+        if (known?.repo !== repo) patches.set(key, (known = { repo, patch: applyFix(kind, repo, facts, now) }));
+        const { patch } = known;
         if (!patch) continue;
         const nextProfile = { ...current, repos: current.repos.map((item) => (item.name === name ? patch.repo : item)) };
-        const result = analyzeProfile(nextProfile, now);
+        const result = analyzeProfile(nextProfile, now, reader);
         const gain = round1(unroundedScore(result) - unroundedScore(currentResult));
         if (gain < MIN_FIX_GAIN) continue;
         const effort = FIX_EFFORT[kind];

@@ -1,11 +1,11 @@
 import { normalizeActivity } from "./activity";
 import { classifyRepo, isAuthorshipReliable } from "./classify";
-import { applyDuplicateWeights } from "./duplicates";
+import { applyDuplicateWeights, sourceFingerprint } from "./duplicates";
 import { ciProof, isSourcePath } from "./evidence";
 import { extractRepoFacts, type RepoFacts } from "./facts";
 import { scoreProfile } from "./scoring";
 import { computeLanguageShare, computeSkillCoverage, detectTechnologies, groupByCategory } from "./technology";
-import type { EngineResult, ProfileInput, ProjectFacts, RepoAssessment, RepoStats } from "./types";
+import type { EngineResult, ProfileInput, ProjectFacts, RepoAssessment, RepoInput, RepoStats } from "./types";
 
 export * from "./types";
 export { CATEGORY_MAX } from "./scoring";
@@ -84,16 +84,42 @@ function repoStats(assessments: RepoAssessment[]): RepoStats {
   };
 }
 
+/** What `analyzeProfile` reads from one repo on its own, whatever the other repos are. */
+export interface RepoReader {
+  facts: typeof extractRepoFacts;
+  fingerprint: typeof sourceFingerprint;
+}
+
+const READ_EVERY_TIME: RepoReader = { facts: extractRepoFacts, fingerprint: sourceFingerprint };
+
+function remember<T>(read: (repo: RepoInput) => T): (repo: RepoInput) => T {
+  const known = new WeakMap<RepoInput, { value: T }>();
+  return (repo) => {
+    let entry = known.get(repo);
+    if (!entry) known.set(repo, (entry = { value: read(repo) }));
+    return entry.value;
+  };
+}
+
+/**
+ * For scoring many variants of one profile: a repo object seen before keeps
+ * its facts, so only the repos that changed are read again. Repos must be
+ * replaced, never mutated, between runs.
+ */
+export function rememberingReader(): RepoReader {
+  return { facts: remember(extractRepoFacts), fingerprint: remember(sourceFingerprint) };
+}
+
 /**
  * Pure and deterministic: the same profile snapshot and `now` always
  * produce the same result. Repos are processed in name order so input
  * ordering can't change anything.
  */
-export function analyzeProfile(profile: ProfileInput, now: Date): EngineResult {
-  const facts = [...profile.repos].sort((a, b) => a.name.localeCompare(b.name)).map(extractRepoFacts);
+export function analyzeProfile(profile: ProfileInput, now: Date, reader: RepoReader = READ_EVERY_TIME): EngineResult {
+  const facts = [...profile.repos].sort((a, b) => a.name.localeCompare(b.name)).map((repo) => reader.facts(repo));
   const authorshipReliable = isAuthorshipReliable(facts);
   const assessmentList = facts.map((item) => classifyRepo(item, profile.login, authorshipReliable));
-  applyDuplicateWeights(facts.map(({ repo }, index) => ({ repo, assessment: assessmentList[index] })));
+  applyDuplicateWeights(facts.map(({ repo }, index) => ({ repo, assessment: assessmentList[index] })), reader.fingerprint);
 
   const assessments = new Map(assessmentList.map((assessment) => [assessment.name, assessment]));
 

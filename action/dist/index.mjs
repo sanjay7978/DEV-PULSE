@@ -474,13 +474,13 @@ function nearlyIdentical(a, b) {
   }
   return matched >= MIN_SHARED_FILES && bytes >= MIN_SHARED_BYTES && matched >= MIN_MATCH_SHARE * Math.max(a.files.size, b.files.size) && bytes >= MIN_MATCH_SHARE * Math.max(a.bytes, b.bytes);
 }
-function applyDuplicateWeights(projects) {
+function applyDuplicateWeights(projects, fingerprintOf = sourceFingerprint) {
   const ranked = projects.filter(({ assessment }) => assessment.weight > 0).sort((a, b) => b.assessment.weight - a.assessment.weight || a.repo.name.localeCompare(b.repo.name));
   const byRoot = /* @__PURE__ */ new Map();
   const fingerprintsByRoot = /* @__PURE__ */ new Map();
   const fingerprintsByProject = /* @__PURE__ */ new Map();
   for (const { repo } of ranked) {
-    const fingerprint = sourceFingerprint(repo);
+    const fingerprint = fingerprintOf(repo);
     if (!fingerprint) continue;
     fingerprintsByProject.set(repo.name, fingerprint);
     const oid = repo.rootTreeOid;
@@ -1575,11 +1575,23 @@ function repoStats(assessments) {
     empty: count("empty")
   };
 }
-function analyzeProfile(profile, now) {
-  const facts = [...profile.repos].sort((a, b) => a.name.localeCompare(b.name)).map(extractRepoFacts);
+var READ_EVERY_TIME = { facts: extractRepoFacts, fingerprint: sourceFingerprint };
+function remember(read) {
+  const known = /* @__PURE__ */ new WeakMap();
+  return (repo) => {
+    let entry = known.get(repo);
+    if (!entry) known.set(repo, entry = { value: read(repo) });
+    return entry.value;
+  };
+}
+function rememberingReader() {
+  return { facts: remember(extractRepoFacts), fingerprint: remember(sourceFingerprint) };
+}
+function analyzeProfile(profile, now, reader = READ_EVERY_TIME) {
+  const facts = [...profile.repos].sort((a, b) => a.name.localeCompare(b.name)).map((repo) => reader.facts(repo));
   const authorshipReliable = isAuthorshipReliable(facts);
   const assessmentList = facts.map((item) => classifyRepo(item, profile.login, authorshipReliable));
-  applyDuplicateWeights(facts.map(({ repo }, index) => ({ repo, assessment: assessmentList[index] })));
+  applyDuplicateWeights(facts.map(({ repo }, index) => ({ repo, assessment: assessmentList[index] })), reader.fingerprint);
   const assessments = new Map(assessmentList.map((assessment) => [assessment.name, assessment]));
   const languageShare = computeLanguageShare(facts, assessments);
   const technologies = detectTechnologies(facts, assessments, languageShare);
@@ -2068,6 +2080,8 @@ function fixPlan(profile, now, baseline = analyzeProfile(profile, now)) {
   const candidates = fixCandidates(profile, baseline, now);
   let current = profile;
   let currentResult = baseline;
+  const reader = rememberingReader();
+  const patches = /* @__PURE__ */ new Map();
   const steps = [];
   const used = /* @__PURE__ */ new Set();
   while (steps.length < MAX_FIX_STEPS) {
@@ -2075,14 +2089,16 @@ function fixPlan(profile, now, baseline = analyzeProfile(profile, now)) {
     for (const name of candidates) {
       const repo = current.repos.find((item) => item.name === name);
       if (!repo) continue;
-      const facts = extractRepoFacts(repo);
+      const facts = reader.facts(repo);
       for (const kind of FIX_KINDS) {
         const key = `${name}:${kind}`;
         if (used.has(key)) continue;
-        const patch = applyFix(kind, repo, facts, now);
+        let known = patches.get(key);
+        if (known?.repo !== repo) patches.set(key, known = { repo, patch: applyFix(kind, repo, facts, now) });
+        const { patch } = known;
         if (!patch) continue;
         const nextProfile = { ...current, repos: current.repos.map((item) => item.name === name ? patch.repo : item) };
-        const result = analyzeProfile(nextProfile, now);
+        const result = analyzeProfile(nextProfile, now, reader);
         const gain = round12(unroundedScore(result) - unroundedScore(currentResult));
         if (gain < MIN_FIX_GAIN) continue;
         const effort = FIX_EFFORT[kind];
