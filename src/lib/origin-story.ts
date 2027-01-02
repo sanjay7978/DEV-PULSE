@@ -59,6 +59,8 @@ export interface Chapter {
   /** A "show me the code" target on the report, when one applies. */
   proof: { repo: string; claim: string } | null;
   commit: ChapterCommit | null;
+  /** The days it is about; null when its date isn't known. */
+  covers: { from: string; to: string } | null;
   /** The biggest build's numbers, for its scene. */
   build: { commits: number; image: string | null } | null;
 }
@@ -204,7 +206,9 @@ export function originStory(report: StoryReport, milestones: Milestones = {}): O
   });
   const UNDATED = "The day it arrived couldn't be read from the commit history.";
 
-  const chapters: Chapter[] = [];
+  const chapters: Array<Omit<Chapter, "covers">> = [];
+  /** Chapters about more than their own day. */
+  const stretches = new Map<string, string>();
   const plain = { repos: [] as string[], technologies: [] as string[], proof: null, commit: null, build: null };
   const card = devCard(report);
   const proven = new Set(projects.flatMap((project) => project.technologies.filter((technology) => strong.has(technology))));
@@ -320,6 +324,7 @@ export function originStory(report: StoryReport, milestones: Milestones = {}): O
 
   const year = wrappedStats(report);
   if (year.longestStreak && year.longestStreak.length >= 3) {
+    stretches.set("streak", year.longestStreak.end);
     chapters.push({
       id: "streak",
       date: year.longestStreak.start,
@@ -333,6 +338,7 @@ export function originStory(report: StoryReport, milestones: Milestones = {}): O
   if (year.busiestMonth !== null) {
     const month = year.months[year.busiestMonth];
     if (month && month.total > 0) {
+      stretches.set("peak-month", new Date(Date.UTC(Number(month.key.slice(0, 4)), Number(month.key.slice(5, 7)), 0)).toISOString().slice(0, 10));
       chapters.push({
         id: "peak-month",
         date: `${month.key}-01`,
@@ -347,6 +353,8 @@ export function originStory(report: StoryReport, milestones: Milestones = {}): O
 
   const quiet = projects.length > 0 ? quietStretch(year.days, year.from, startOf(projects[0])) : null;
   if (quiet) {
+    stretches.set("quiet", quiet.end);
+    if (quiet.after !== null) stretches.set("comeback", new Date(Date.parse(`${quiet.back}T00:00:00Z`) + (COMEBACK_DAYS - 1) * 86_400_000).toISOString().slice(0, 10));
     chapters.push({
       ...plain,
       id: "quiet",
@@ -404,7 +412,8 @@ export function originStory(report: StoryReport, milestones: Milestones = {}): O
   const others = projects
     .filter((project) => !told.has(project.name))
     .map((project) => ({ name: project.name, date: startOf(project), commits: project.commits, technologies: project.technologies.filter((technology) => strong.has(technology)).sort() }));
-  return { username, name, span, eras, chapters, others, count: projectCount(report), today, ends: projects.length > 1 ? { first: projects[0].name, latest: projects.at(-1)!.name } : null };
+  const dated = chapters.map((chapter) => ({ ...chapter, covers: chapter.dateKind === "undated" || chapter.kind === "empty" ? null : { from: chapter.date, to: stretches.get(chapter.id) ?? chapter.date } }));
+  return { username, name, span, eras, chapters: dated, others, count: projectCount(report), today, ends: projects.length > 1 ? { first: projects[0].name, latest: projects.at(-1)!.name } : null };
 }
 
 function projectCount(report: StoryReport): ProjectCount {

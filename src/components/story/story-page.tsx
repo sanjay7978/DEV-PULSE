@@ -1,7 +1,7 @@
 import type { DevCard } from "@/lib/dev-card";
 import { countNote, type OriginStory, storyWords } from "@/lib/origin-story";
 import type { thenNow } from "@/lib/then-now";
-import { formatDay } from "@/lib/wrapped";
+import { formatDay, wrappedStats } from "@/lib/wrapped";
 import { LastYear, type YearInCode } from "./last-year";
 import { StoryEnding } from "./story-ending";
 import { StoryTimeline } from "./story-timeline";
@@ -31,9 +31,11 @@ export function StoryPage({
 }) {
   const words = storyWords(story);
   const note = countNote(story.count);
+  const stats = year ? wrappedStats(year.report) : null;
   return (
     <div className="space-y-14">
-      <section className="relative overflow-hidden rounded-3xl bg-night px-6 py-10 text-night-foreground shadow-2xl sm:px-10 sm:py-14" data-testid="story-hero">
+      {/* Clip, not hidden: hidden makes this its own scroller, and the calendar's scroll timeline would follow it instead of the page. */}
+      <section className="relative overflow-clip rounded-3xl bg-night px-6 py-10 text-night-foreground shadow-2xl sm:px-10 sm:py-14" data-testid="story-hero">
         <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-32 size-[28rem] rounded-full opacity-30 blur-3xl" style={{ background: "radial-gradient(circle, var(--contrib-3), transparent 65%)" }} />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 right-0 size-[26rem] rounded-full opacity-25 blur-3xl" style={{ background: "radial-gradient(circle, var(--star-2), transparent 65%)" }} />
         <div className="relative">
@@ -73,7 +75,7 @@ export function StoryPage({
             </p>
           )}
         </div>
-        <StoryTimeline story={story} reportPath={reportPath} repoUrl={repoUrl} />
+        <StoryTimeline story={story} calendar={stats?.from ? { days: stats.days, from: stats.from } : null} reportPath={reportPath} repoUrl={repoUrl} />
       </section>
 
       {pair && <ThenNow pair={pair} repoUrl={repoUrl} />}

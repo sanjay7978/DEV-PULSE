@@ -242,3 +242,50 @@ test("without commit dates, the page still opens and says so instead of guessing
   await expect(page.locator('[data-kind="first-tech"]').first()).toContainText("In a project started");
   await expect(page.locator('[data-kind="first-tech"][data-date-kind="day"]')).toHaveCount(0);
 });
+
+test.describe("the calendar settles into the timeline", () => {
+  test.describe("with motion", () => {
+    test.use({ reducedMotion: "no-preference" });
+    test("the hero is whole at the top, lifts off on scroll, and each strip settles and lights up", async ({ page }) => {
+      await page.goto("/story/sample");
+      const flocks = page.locator(".day-flock");
+      const opacities = () => flocks.evaluateAll((all) => all.map((item) => Number(getComputedStyle(item).opacity)));
+      expect((await opacities()).every((value) => value === 1)).toBe(true);
+      await page.getByTestId("year-heatmap").evaluate((element) => window.scrollTo({ top: element.getBoundingClientRect().top + window.scrollY + 40, behavior: "instant" }));
+      await expect.poll(async () => Math.max(...(await opacities()))).toBeLessThan(0.1);
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await expect.poll(async () => Math.min(...(await opacities()))).toBe(1);
+
+      const strip = page.getByTestId("day-strip").last();
+      await expect(strip).toHaveAttribute("data-state", "waiting");
+      await strip.scrollIntoViewIfNeeded();
+      await page.mouse.wheel(0, 300);
+      await expect(strip).toHaveAttribute("data-state", "settling");
+      await expect.poll(() => strip.evaluate((element) => element.getAnimations({ subtree: true }).every((animation) => animation.playState === "finished"))).toBe(true);
+      await expect(strip.locator("[data-covered]").first()).toHaveCSS("opacity", "1");
+    });
+  });
+
+  test("under reduced motion nothing moves and everything shows", async ({ page }) => {
+    await page.goto("/story/sample");
+    await page.getByTestId("day-strip").last().scrollIntoViewIfNeeded();
+    expect(await page.locator(".day-flock, .day-square, .day-lit").evaluateAll((all) => all.every((item) => getComputedStyle(item).opacity === "1" && getComputedStyle(item).animationName === "none"))).toBe(true);
+    await expect(page.locator(".day-strip[data-state]")).toHaveCount(0);
+  });
+
+  test("a strip stays beside its own chapter", async ({ page }) => {
+    for (const width of [1280, 768, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/story/sample");
+      expect(await page.getByTestId("day-strip").evaluateAll((all) => all.every((item) => item.getBoundingClientRect().bottom <= item.closest("li")!.getBoundingClientRect().bottom + 1))).toBe(true);
+    }
+  });
+
+  test.describe("without JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
+    test("the strips are in the page", async ({ page }) => {
+      await page.goto("/story/sample");
+      await expect(page.locator("[data-covered]").first()).toBeVisible();
+    });
+  });
+});

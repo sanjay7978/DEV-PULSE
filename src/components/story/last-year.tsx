@@ -1,9 +1,9 @@
 import { Download } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { Heatmap } from "@/components/wrapped/heatmap";
 import { CardSummary } from "@/components/wrapped/slides";
 import { WrappedButton } from "@/components/wrapped/wrapped-button";
 import { WrappedPlayer } from "@/components/wrapped/wrapped-player";
+import { LiftingHeatmap } from "./lifting-heatmap";
 import { formatRange, type WrappedReport, wrappedStats } from "@/lib/wrapped";
 
 export interface YearInCode {
@@ -36,8 +36,9 @@ export function LastYear({ year, timeline }: { year: YearInCode; timeline: strin
           </a>
         </div>
       </div>
-      {stats.from && <Heatmap days={stats.days} from={stats.from} className="mt-6 h-auto w-full" />}
-      <div className="mt-6">
+      {stats.from && <LiftingHeatmap days={stats.days} from={stats.from} className="mt-6" />}
+      {/* In front of the squares that fall past it. */}
+      <div className="relative mt-6">
         <CardSummary stats={stats} className="sm:grid-cols-4" />
       </div>
       <WrappedPlayer report={year.report} cardUrl={year.cardUrl} shareUrl={year.shareUrl} timeline={timeline} />

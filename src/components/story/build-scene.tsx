@@ -10,7 +10,7 @@ import { STORY_LINK } from "./story-link";
  * both themes like the hero. It sits above the year marker (z-20), which
  * passes behind it.
  */
-export function BuildScene({ chapter, repoUrl }: { chapter: Chapter; repoUrl: (repo: string) => string | null }) {
+export function BuildScene({ chapter, days, repoUrl }: { chapter: Chapter; days?: React.ReactNode; repoUrl: (repo: string) => string | null }) {
   const style = KIND_STYLE[chapter.kind];
   const Icon = style.icon;
   const when = chapterDate(chapter);
@@ -49,6 +49,7 @@ export function BuildScene({ chapter, repoUrl }: { chapter: Chapter; repoUrl: (r
             ))}
           </div>
         )}
+        {days}
         {url && (
           <a href={url} target="_blank" rel="noreferrer" className={`${STORY_LINK} mt-4 font-mono text-sm text-accent hover:underline`}>
             <span className="[overflow-wrap:anywhere]">{repo}</span>

@@ -302,6 +302,62 @@ body {
   animation: field-fill 1.6s var(--ease-out-expo) both;
 }
 
+/*
+ * Year in code's one big effect: the calendar's squares lift off as the hero
+ * scrolls away, and settle beside each chapter as it enters, where the days
+ * it covers light up. Only transform and opacity move.
+ */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .day-field {
+      /* Starts once the calendar is this close to the top: never at page load, where it must be whole. */
+      view-timeline: --days block;
+      view-timeline-inset: 260px 0px;
+    }
+    .day-flock {
+      animation: day-lift linear both;
+      animation-timeline: --days;
+      animation-range: exit calc(var(--flock) * 9px) exit calc(150px + var(--flock) * 9px);
+    }
+  }
+  .day-strip[data-state="waiting"] :is(.day-square, .day-lit) {
+    opacity: 0;
+  }
+  .day-strip[data-state="settling"] .day-square {
+    animation: day-settle 0.9s var(--ease-out-expo) both;
+    animation-delay: calc(var(--order) * 12ms);
+  }
+  .day-strip[data-state="settling"] .day-lit {
+    animation: day-light var(--dur-enter) var(--ease-pop) both;
+    animation-delay: calc(0.65s + var(--order) * 12ms);
+  }
+}
+@keyframes day-lift {
+  30% {
+    opacity: 1;
+    transform: translate3d(0, -14px, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(calc(var(--drift) * 7px), calc(110px + var(--flock) * 6px), 0);
+  }
+}
+@keyframes day-settle {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--from-x), var(--from-y), 0);
+  }
+  25% {
+    opacity: 1;
+  }
+}
+@keyframes day-light {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
 /* Skeleton shimmer while a report streams in. */
 @keyframes shimmer {
   to {
