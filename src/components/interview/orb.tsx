@@ -17,7 +17,8 @@ const COLORS: Record<OrbMode, [string, string]> = {
  * The interviewer: a glowing orb that breathes when idle, ripples with the
  * interviewer's words and with your voice. `level` (0–1) is read every frame
  * from a ref, so the orb moves without re-rendering anything. Under reduced
- * motion it stays still.
+ * motion it stays still, and off screen (the closed dialog it lives in is
+ * always mounted) it asks for no frames at all.
  */
 export function Orb({ mode, level, size = 220, className }: { mode: OrbMode; level: React.RefObject<number>; size?: number; className?: string }) {
   const root = useRef<HTMLDivElement>(null);
@@ -40,8 +41,15 @@ export function Orb({ mode, level, size = 220, className }: { mode: OrbMode; lev
       if (mode === "speaking") level.current *= 0.92;
       frame = requestAnimationFrame(tick);
     };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    const visibility = new IntersectionObserver((entries) => {
+      cancelAnimationFrame(frame);
+      if (entries.at(-1)?.isIntersecting) frame = requestAnimationFrame(tick);
+    });
+    visibility.observe(element);
+    return () => {
+      visibility.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [mode, level]);
 
   const [a, b] = COLORS[mode];
