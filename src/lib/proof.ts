@@ -160,7 +160,7 @@ function headLines(text: string, isHit: (line: string, index: number) => boolean
   return lines.map((line, index) => ({ n: index + 1, text: line, hit: isHit(line, index) }));
 }
 
-function npmNameMatches(rule: TechRule, name: string): boolean {
+export function npmNameMatches(rule: TechRule, name: string): boolean {
   return (rule.npm ?? []).some((pattern) => (pattern.endsWith("/*") ? name.startsWith(pattern.slice(0, -1)) : name === pattern));
 }
 

@@ -21,6 +21,8 @@ const DRAG_PX = 8;
 export function HoloCard({
   card,
   sky,
+  front,
+  label,
   id,
   className,
   flip = 1,
@@ -28,15 +30,16 @@ export function HoloCard({
   back = "stats",
 }: {
   card: DevCard;
-  sky: Constellation;
   id: string;
+  /** What a screen reader calls a flippable card. */
+  label?: string;
   className?: string;
   /** Turn for the reveal: 1 = front, 0 = back, below 0 keeps spinning (each unit is half a turn). */
   flip?: number;
   flippable?: boolean;
   /** What's on the back: the stats, or the plain DevPulse back (while it spins out of the pack). */
   back?: "stats" | "logo";
-}) {
+} & ({ /** The constellation on the developer card's front. */ sky: Constellation; front?: undefined } | { /** A front of its own instead. */ front: React.ReactNode; sky?: undefined })) {
   const ref = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
   const press = useRef<{ x: number; y: number } | null>(null);
@@ -94,7 +97,7 @@ export function HoloCard({
       role={flippable ? "button" : undefined}
       tabIndex={flippable ? 0 : undefined}
       aria-pressed={flippable ? flipped : undefined}
-      aria-label={flippable ? `${card.name}'s developer card: ${card.score} out of 100, ${card.rarity.label}. Press to flip it over.` : undefined}
+      aria-label={flippable ? label ?? `${card.name}'s developer card: ${card.score} out of 100, ${card.rarity.label}. Press to flip it over.` : undefined}
       onKeyDown={
         flippable
           ? (event) => {
@@ -109,7 +112,7 @@ export function HoloCard({
       <div className="dev-card-sway">
         <div className="dev-card-tilt">
           <div className="dev-card-frame dev-card-side">
-            <DevCardFace card={card} sky={sky} id={id} />
+            {sky ? <DevCardFace card={card} sky={sky} id={id} /> : front}
             <span className="holo-sweep" aria-hidden="true" />
             <span className="holo-foil" aria-hidden="true" />
             <span className="holo-sparkle" aria-hidden="true" />

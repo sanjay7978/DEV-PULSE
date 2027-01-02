@@ -74,7 +74,7 @@ export default async function CardPage({ params }: { params: Params }) {
           </div>
         </section>
       </AppShell>
-      <CardReveal card={card} sky={sky} id="card-share" imageUrl={`/api/card/${slug}`} shareUrl={`/report/${slug}/card`} autoOpen />
+      <CardReveal card={card} sky={sky} id="card-share" imageUrl={`/api/card/${slug}`} shareUrl={`/report/${slug}/card`} yearUrl={`/report/${slug}/story`} autoOpen />
     </>
   );
 }

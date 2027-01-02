@@ -1,0 +1,498 @@
+{
+  "ai-iot-dsl-compiler": {
+    "ci": {
+      "date": "2026-11-03",
+      "commit": "8702198932eb29aa1cfe1cc3a494278858ab9b03"
+    },
+    "tests": {
+      "date": "2026-10-23",
+      "commit": "de46de62bb2dcf177e7f2e1f4bf7e49ac7e476fe"
+    }
+  },
+  "bakery-ai-agent": {
+    "tech:Express.js": {
+      "date": "2026-06-10",
+      "commit": "d2e4f8e228c28e90c2ed8487528989cc177c3a1e",
+      "moment": {
+        "message": "Initial commit",
+        "snippet": {
+          "path": "package.json",
+          "lines": [
+            {
+              "n": 11,
+              "text": "  \"dependencies\": {",
+              "hit": false
+            },
+            {
+              "n": 12,
+              "text": "    \"@google/generative-ai\": \"^0.24.1\",",
+              "hit": true
+            },
+            {
+              "n": 13,
+              "text": "    \"dotenv\": \"^16.4.7\",",
+              "hit": false
+            },
+            {
+              "n": 14,
+              "text": "    \"express\": \"^4.21.2\",",
+              "hit": true
+            },
+            {
+              "n": 15,
+              "text": "    \"pg\": \"^8.13.1\"",
+              "hit": true
+            }
+          ]
+        }
+      }
+    },
+    "tech:Gemini": {
+      "date": "2026-06-10",
+      "commit": "d2e4f8e228c28e90c2ed8487528989cc177c3a1e",
+      "moment": {
+        "message": "Initial commit",
+        "snippet": {
+          "path": "package.json",
+          "lines": [
+            {
+              "n": 11,
+              "text": "  \"dependencies\": {",
+              "hit": false
+            },
+            {
+              "n": 12,
+              "text": "    \"@google/generative-ai\": \"^0.24.1\",",
+              "hit": true
+            },
+            {
+              "n": 13,
+              "text": "    \"dotenv\": \"^16.4.7\",",
+              "hit": false
+            },
+            {
+              "n": 14,
+              "text": "    \"express\": \"^4.21.2\",",
+              "hit": true
+            },
+            {
+              "n": 15,
+              "text": "    \"pg\": \"^8.13.1\"",
+              "hit": true
+            }
+          ]
+        }
+      }
+    },
+    "tech:OpenAI": {
+      "date": "2026-06-10",
+      "commit": "b6190bfcb31df24bb8f0df4422217cada80ae164"
+    },
+    "tech:PostgreSQL": {
+      "date": "2026-06-10",
+      "commit": "d2e4f8e228c28e90c2ed8487528989cc177c3a1e",
+      "moment": {
+        "message": "Initial commit",
+        "snippet": {
+          "path": "package.json",
+          "lines": [
+            {
+              "n": 11,
+              "text": "  \"dependencies\": {",
+              "hit": false
+            },
+            {
+              "n": 12,
+              "text": "    \"@google/generative-ai\": \"^0.24.1\",",
+              "hit": true
+            },
+            {
+              "n": 13,
+              "text": "    \"dotenv\": \"^16.4.7\",",
+              "hit": false
+            },
+            {
+              "n": 14,
+              "text": "    \"express\": \"^4.21.2\",",
+              "hit": true
+            },
+            {
+              "n": 15,
+              "text": "    \"pg\": \"^8.13.1\"",
+              "hit": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  "DEV-PULSE": {
+    "ci": {
+      "date": "2026-10-17",
+      "commit": "ea6c76fe8233afe944c56e7eeaff5d9ee39d131d",
+      "moment": {
+        "message": "ci: GitHub Actions for typecheck, lint, unit tests, build, and e2e",
+        "snippet": {
+          "path": ".github/workflows/ci.yml",
+          "lines": [
+            {
+              "n": 29,
+              "text": "          node-version-file: .nvmrc",
+              "hit": false
+            },
+            {
+              "n": 30,
+              "text": "          cache: npm",
+              "hit": false
+            },
+            {
+              "n": 31,
+              "text": "      - run: npm ci",
+              "hit": true
+            },
+            {
+              "n": 32,
+              "text": "      - run: npm run typecheck",
+              "hit": true
+            },
+            {
+              "n": 33,
+              "text": "      - run: npm run lint",
+              "hit": true
+            },
+            {
+              "n": 34,
+              "text": "      - run: npm test",
+              "hit": true
+            },
+            {
+              "n": 35,
+              "text": "      - run: npm run build",
+              "hit": true
+            }
+          ]
+        }
+      }
+    },
+    "tech:Next.js": {
+      "date": "2026-06-22",
+      "commit": "341f2b01a852f48f8cb3df5aaba579acf85ba4cd",
+      "moment": {
+        "message": "feat: implement DevPulse Phase 1 backend foundation",
+        "snippet": {
+          "path": "package.json",
+          "lines": [
+            {
+              "n": 16,
+              "text": "    \"lucide-react\": \"^0.468.0\",",
+              "hit": false
+            },
+            {
+              "n": 17,
+              "text": "    \"next\": \"^15.5.0\",",
+              "hit": true
+            },
+            {
+              "n": 18,
+              "text": "    \"react\": \"^19.0.0\",",
+              "hit": false
+            },
+            {
+              "n": 28,
+              "text": "    \"postcss\": \"^8.4.49\",",
+              "hit": false
+            },
+            {
+              "n": 29,
+              "text": "    \"tailwindcss\": \"^4.0.0\",",
+              "hit": true
+            }
+          ]
+        }
+      }
+    },
+    "tech:Playwright": {
+      "date": "2026-10-17",
+      "commit": "76f465e9a95a8de955b92aa50f2b2eb4c6563820",
+      "moment": {
+        "message": "test: Playwright e2e suite against a seeded local database",
+        "snippet": {
+          "path": "package.json",
+          "lines": [
+            {
+              "n": 34,
+              "text": "  },",
+              "hit": false
+            },
+            {
+              "n": 35,
+              "text": "  \"devDependencies\": {",
+              "hit": false
+            },
+            {
+              "n": 36,
+              "text": "    \"@playwright/test\": \"^1.64.1\",",
+              "hit": true
+            },
+            {
+              "n": 37,
+              "text": "    \"@tailwindcss/postcss\": \"^4.0.0\",",
+              "hit": false
+            },
+            {
+              "n": 38,
+              "text": "    \"@types/node\": \"^22.10.2\",",
+              "hit": false
+            }
+          ]
+        }
+      }
+    },
+    "tech:Prisma": {
+      "date": "2026-06-29",
+      "commit": "5e29a20181cce46ec8929b99a5c2e2bbfd030a45",
+      "moment": {
+        "message": "implemented google oauth authentication system",
+        "snippet": {
+          "path": "package.json",
+          "lines": [
+            {
+              "n": 12,
+              "text": "  \"dependencies\": {",
+              "hit": false
+            },
+            {
+              "n": 13,
+              "text": "    \"@prisma/client\": \"^6.19.3\",",
+              "hit": true
+            },
+            {
+              "n": 14,
+              "text": "    \"@radix-ui/react-slot\": \"^1.2.3\",",
+              "hit": false
+            },
+            {
+              "n": 21,
+              "text": "    \"next\": \"^15.5.0\",",
+              "hit": false
+            },
+            {
+              "n": 22,
+              "text": "    \"prisma\": \"^6.19.3\",",
+              "hit": true
+            }
+          ]
+        }
+      }
+    },
+    "tech:React": {
+      "date": "2026-06-22",
+      "commit": "341f2b01a852f48f8cb3df5aaba579acf85ba4cd"
+    },
+    "tech:Tailwind CSS": {
+      "date": "2026-06-22",
+      "commit": "341f2b01a852f48f8cb3df5aaba579acf85ba4cd",
+      "moment": {
+        "message": "feat: implement DevPulse Phase 1 backend foundation",
+        "snippet": {
+          "path": "package.json",
+          "lines": [
+            {
+              "n": 16,
+              "text": "    \"lucide-react\": \"^0.468.0\",",
+              "hit": false
+            },
+            {
+              "n": 17,
+              "text": "    \"next\": \"^15.5.0\",",
+              "hit": true
+            },
+            {
+              "n": 18,
+              "text": "    \"react\": \"^19.0.0\",",
+              "hit": false
+            },
+            {
+              "n": 28,
+              "text": "    \"postcss\": \"^8.4.49\",",
+              "hit": false
+            },
+            {
+              "n": 29,
+              "text": "    \"tailwindcss\": \"^4.0.0\",",
+              "hit": true
+            }
+          ]
+        }
+      }
+    },
+    "tech:Vitest": {
+      "date": "2026-10-15",
+      "commit": "3e77c3719b56a3539ea0ec6c462fc6dde33e507f",
+      "moment": {
+        "message": "feat(engine): pure, explainable scoring engine with unit tests",
+        "snippet": {
+          "path": "package.json",
+          "lines": [
+            {
+              "n": 43,
+              "text": "    \"tw-animate-css\": \"^1.3.0\",",
+              "hit": false
+            },
+            {
+              "n": 44,
+              "text": "    \"typescript\": \"^5.7.2\",",
+              "hit": false
+            },
+            {
+              "n": 45,
+              "text": "    \"vitest\": \"^3.2.7\"",
+              "hit": true
+            },
+            {
+              "n": 46,
+              "text": "  },",
+              "hit": false
+            },
+            {
+              "n": 47,
+              "text": "  \"engines\": {",
+              "hit": false
+            }
+          ]
+        }
+      }
+    },
+    "tests": {
+      "date": "2026-10-15",
+      "commit": "3e77c3719b56a3539ea0ec6c462fc6dde33e507f"
+    }
+  },
+  "DriveEase": {
+    "ci": {
+      "date": "2026-10-21",
+      "commit": "9bca7fa46f0672942df0256a023551a605cc0d49"
+    }
+  },
+  "kernel-log-root-cause-analyzer": {
+    "tech:pytest": {
+      "date": "2026-09-17",
+      "commit": "3d43bb3a72d83c0bcc21a9ecc1fe80826908e325",
+      "moment": {
+        "message": "initial commit",
+        "snippet": {
+          "path": "requirements.txt",
+          "lines": [
+            {
+              "n": 3,
+              "text": "# Phase 2: Lightweight local Ollama REST API integration",
+              "hit": false
+            },
+            {
+              "n": 4,
+              "text": "# Phase 3A: Gradio UI & Pytest automated test suite",
+              "hit": false
+            },
+            {
+              "n": 5,
+              "text": "",
+              "hit": false
+            },
+            {
+              "n": 6,
+              "text": "pytest>=8.0.0",
+              "hit": true
+            },
+            {
+              "n": 7,
+              "text": "gradio>=4.0.0",
+              "hit": false
+            }
+          ]
+        }
+      }
+    },
+    "tests": {
+      "date": "2026-09-17",
+      "commit": "3d43bb3a72d83c0bcc21a9ecc1fe80826908e325",
+      "moment": {
+        "message": "initial commit",
+        "snippet": {
+          "path": "tests/test_analyzer.py",
+          "lines": [
+            {
+              "n": 14,
+              "text": "def test_analyze_log_with_mock_client():",
+              "hit": true
+            },
+            {
+              "n": 15,
+              "text": "    oom_log_path = SAMPLE_LOGS_DIR / \"memory\" / \"real_oom_incident.log\"",
+              "hit": false
+            },
+            {
+              "n": 16,
+              "text": "    assert oom_log_path.exists()",
+              "hit": false
+            },
+            {
+              "n": 17,
+              "text": "",
+              "hit": false
+            },
+            {
+              "n": 18,
+              "text": "    # Create mock OllamaClient",
+              "hit": false
+            },
+            {
+              "n": 19,
+              "text": "    mock_client = MagicMock(spec=OllamaClient)",
+              "hit": false
+            },
+            {
+              "n": 20,
+              "text": "    mock_response = LLMResponse(",
+              "hit": false
+            },
+            {
+              "n": 21,
+              "text": "        content=\"\"\"{",
+              "hit": false
+            }
+          ]
+        }
+      }
+    }
+  },
+  "Notes-Keeper": {
+    "tech:React": {
+      "date": "2026-06-20",
+      "commit": "4e732c7d7389b379700ecba9a209aad47a50e066",
+      "moment": {
+        "message": "initial commit",
+        "snippet": null
+      }
+    }
+  },
+  "portfolio": {
+    "tech:Next.js": {
+      "date": "2026-08-02",
+      "commit": "a39c62a83edd1f5f4543c52895126b353dce2d86"
+    },
+    "tech:React": {
+      "date": "2026-08-02",
+      "commit": "a39c62a83edd1f5f4543c52895126b353dce2d86"
+    },
+    "tech:Tailwind CSS": {
+      "date": "2026-08-02",
+      "commit": "a39c62a83edd1f5f4543c52895126b353dce2d86"
+    }
+  },
+  "Travel-Planner": {
+    "tech:Tailwind CSS": {
+      "date": "2026-06-26",
+      "commit": "e475862aed32c09fa8c7f2f16d0487291b8ed9bf"
+    }
+  }
+}

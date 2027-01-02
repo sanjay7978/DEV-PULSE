@@ -3,20 +3,20 @@ import { expect, test } from "@playwright/test";
 import { CACHED_USER, SECOND_USER, UNCACHED_USER } from "./config";
 
 /**
- * DevPulse Wrapped. The seeded report carries the demo's contribution
- * calendar; the second profile has none, so it gets the quiet-year story.
+ * The slides of Year in code. The seeded report carries the demo's
+ * contribution calendar; the second profile has none, so it has no slides.
  * Reduced motion makes every slide render finished and stops auto-advance,
  * so the checks don't race the clock.
  */
 
 test.use({ reducedMotion: "reduce" });
 
-test("the hero button opens the story; arrow keys move through it and Esc closes it", async ({ page }) => {
-  await page.goto(`/report/${CACHED_USER}#showcase`);
+test("the Play button opens the slides; arrow keys move through it and Esc closes it", async ({ page }) => {
+  await page.goto(`/report/${CACHED_USER}/story`);
   const button = page.getByTestId("wrapped-button");
   await button.press("Enter");
 
-  const story = page.getByRole("dialog", { name: `DevPulse Wrapped for @${CACHED_USER}` });
+  const story = page.getByRole("dialog", { name: `Year in code for @${CACHED_USER}` });
   await expect(story).toBeVisible();
   const slide = story.getByTestId("wrapped-slide");
   await expect(slide).toHaveAttribute("data-slide", "intro");
@@ -38,11 +38,13 @@ test("the hero button opens the story; arrow keys move through it and Esc closes
   await expect(button).toBeFocused();
 });
 
-test("a /wrapped link opens the story and saves a card on mobile", async ({ page }) => {
+test("an old /wrapped link plays the slides and saves a card on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto(`/report/${CACHED_USER}/wrapped`);
   const story = page.getByTestId("wrapped");
   await expect(story).toBeVisible();
+  // The #play is used up, so a reload doesn't play again.
+  await expect(page).toHaveURL(new RegExp(`/report/${CACHED_USER}/story$`));
   const slide = story.getByTestId("wrapped-slide");
   for (let step = 0; step < 12; step += 1) {
     const current = await slide.getAttribute("data-slide");
@@ -56,66 +58,32 @@ test("a /wrapped link opens the story and saves a card on mobile", async ({ page
   await expect(download).toHaveAttribute("href", `/api/wrapped/${CACHED_USER}/card`);
 
   const [card] = await Promise.all([page.waitForEvent("download"), download.press("Enter")]);
-  expect(card.suggestedFilename()).toBe(`devpulse-wrapped-${CACHED_USER}.png`);
+  expect(card.suggestedFilename()).toBe(`devpulse-year-${CACHED_USER}.png`);
   const png = await readFile(await card.path());
   expect(png.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
   expect(png.readUInt32BE(16)).toBe(1080);
   expect(png.readUInt32BE(20)).toBe(1920);
 
-  // The poster behind the story links back to the report.
+  // The page behind the slides links back to the report.
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("link", { name: "See the full report" })).toHaveAttribute("href", `/report/${CACHED_USER}`);
+  await expect(page.getByRole("link", { name: "Full report" })).toHaveAttribute("href", `/report/${CACHED_USER}`);
 });
 
-test("a profile without a calendar gets the quiet-year story", async ({ page }) => {
+test("a profile without a calendar shows its timeline and no made-up year", async ({ page }) => {
   await page.goto(`/report/${SECOND_USER}/wrapped`);
-  const story = page.getByTestId("wrapped");
-  const slide = story.getByTestId("wrapped-slide");
-  await expect(slide).toHaveAttribute("data-slide", "intro");
-  const seen: string[] = [];
-  for (let step = 0; step < 12; step += 1) {
-    const id = (await slide.getAttribute("data-slide")) as string;
-    seen.push(id);
-    if (id === "card") break;
-    await page.keyboard.press("ArrowRight");
-    await expect(slide).not.toHaveAttribute("data-slide", id);
-  }
-  expect(seen).not.toContain("total");
-  expect(seen).not.toContain("streak");
-  expect(seen).toContain("archetype");
-  await expect(story.getByTestId("wrapped-card")).toContainText("The Quiet Year");
+  await expect(page.getByRole("heading", { name: /^(Every year|How it started)$/ })).toBeVisible();
+  await expect(page.getByTestId("last-year")).toHaveCount(0);
+  await expect(page.getByTestId("wrapped")).toHaveCount(0);
 });
 
-test("the landing page plays the sample Wrapped, and ⌘K plays it on a report", async ({ page, request }) => {
-  await page.goto("/");
-  const showcase = page.getByTestId("feature-bento");
-  await showcase.getByRole("tab", { name: /Share/ }).click();
-  await showcase.getByRole("button", { name: /Year in code/ }).click();
-  const story = page.getByTestId("wrapped");
-  await expect(story).toBeVisible();
-  for (let step = 0; step < 12; step += 1) {
-    if ((await story.getByTestId("wrapped-slide").getAttribute("data-slide")) === "card") break;
-    await page.keyboard.press("ArrowRight");
-  }
-  await expect(story.getByRole("link", { name: "Download image" })).toHaveAttribute("href", "/api/wrapped/sample-card");
+test("the sample's share image renders", async ({ request }) => {
   const sample = await request.get("/api/wrapped/sample-card");
   expect(sample.headers()["content-type"]).toBe("image/png");
-
-  await page.goto(`/report/${CACHED_USER}`);
-  const palette = page.getByRole("dialog", { name: "Command palette" });
-  // The shortcut only works once the page has hydrated.
-  await expect(async () => {
-    await page.keyboard.press("ControlOrMeta+k");
-    await expect(palette).toBeVisible({ timeout: 1_000 });
-  }).toPass();
-  await palette.getByLabel("Search commands").fill("wrapped");
-  await palette.getByLabel("Search commands").press("Enter");
-  await expect(page.getByTestId("wrapped")).toBeVisible();
 });
 
-test("Wrapped needs a stored report", async ({ page, request }) => {
+test("Year in code needs a stored report", async ({ page, request }) => {
   await page.goto(`/report/${UNCACHED_USER}/wrapped`);
-  await expect(page).toHaveURL(new RegExp(`/report/${UNCACHED_USER}$`));
+  await expect(page).toHaveURL(new RegExp(`/report/${UNCACHED_USER}(#play)?$`));
   expect((await request.get(`/api/wrapped/${UNCACHED_USER}/card`)).status()).toBe(404);
   expect((await request.get("/api/wrapped/not%20a%20user/card")).status()).toBe(400);
 });

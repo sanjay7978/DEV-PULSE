@@ -8,8 +8,8 @@
  * forms can go; it does not by itself stop an injected inline script.
  */
 
-/** The only outside hosts the browser loads anything from: GitHub and Google avatars. */
-export const IMAGE_HOSTS = ["avatars.githubusercontent.com", "lh3.googleusercontent.com"] as const;
+/** The only outside hosts the browser loads anything from: GitHub and Google avatars, and images owners uploaded to their repositories. */
+export const IMAGE_HOSTS = ["avatars.githubusercontent.com", "lh3.googleusercontent.com", "repository-images.githubusercontent.com"] as const;
 
 interface Options {
   /** `next dev`: React Refresh evaluates code and hot reload uses a websocket. */

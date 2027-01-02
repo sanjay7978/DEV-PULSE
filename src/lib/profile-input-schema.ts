@@ -40,6 +40,7 @@ const repoInputSchema = z.object({
     })
     .nullable(),
   defaultBranch: z.string().nullable().optional(),
+  image: z.string().optional(),
   tree: z.array(z.object({ path: z.string(), size: z.number().nullable(), oid: z.string().optional() })).nullable().optional(),
   samples: z.record(z.string(), z.string()).nullable().optional(),
   recentCommits: z

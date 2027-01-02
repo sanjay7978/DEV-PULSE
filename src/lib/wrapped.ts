@@ -1,8 +1,9 @@
 import { topProgrammingLanguages } from "@/lib/languages";
+import { ownOriginals } from "@/lib/own-projects";
 import type { AnalysisResult } from "@/lib/schemas";
 
 /**
- * DevPulse Wrapped: a developer's last year on GitHub as a short story.
+ * The last 12 months of Year in code: a developer's last year on GitHub as a short story.
  * Pure and deterministic. Everything comes from the stored report (the
  * contribution calendar, inspected projects and language share), and dates
  * are anchored to the calendar's last day, never the clock.
@@ -252,7 +253,8 @@ export function wrappedStats(report: WrappedReport): WrappedStats {
   const counted = report.projects.filter(
     (project) => project.classification !== "fork" && project.classification !== "empty" && project.name.toLowerCase() !== profileRepo,
   );
-  const newProjects = counted
+  // The same rule as the timeline below it: original, and mostly their own work.
+  const newProjects = ownOriginals({ projects: counted })
     .filter((project) => inWindow(project.createdAt))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.name.localeCompare(b.name))
     .map(toProject);
@@ -340,7 +342,7 @@ export function slideSummary(id: SlideId, stats: WrappedStats): string {
   }
 }
 
-/** Window event that opens the Wrapped story on the current page. */
+/** Window event that plays the slides on the Year in code page. */
 export const OPEN_WRAPPED_EVENT = "devpulse:open-wrapped";
 
 export function openWrapped(): void {

@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { after } from "next/server";
 import { getCachedAnalysis, storeAnalysis } from "@/lib/analysis-cache";
 import { ANON_COOKIE_NAME, anonymousCookieHeader, anonymousId, anonymousLimitKeys, ipLimitKey } from "@/lib/anonymous";
 import { errorResponse, jsonError, toApiError } from "@/lib/api";
@@ -11,19 +12,24 @@ import { getRateLimitEnv } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { consumeRateLimits, rateLimitHeaders } from "@/lib/rate-limit";
 import { getClientIp, isSameOrigin } from "@/lib/request";
-import { type AnalysisEvent, analysisResultSchema, analyzeRequestSchema } from "@/lib/schemas";
+import { type AnalysisEvent, type AnalysisResult, analysisResultSchema, analyzeRequestSchema } from "@/lib/schemas";
 import { runAnalysis } from "@/services/analysis";
+import { startMilestones } from "@/services/milestones";
 
 export const runtime = "nodejs";
 
 const REFRESH_MIN_AGE_MS = 5 * 60 * 1_000;
 // GitHub (~2–15 s) plus a 25 s AI budget. Vercel Hobby allows up to 60 s.
 export const maxDuration = 60;
+/** Year in code's dates are read after the report is sent, if this much of the function's time is left. */
+const FUNCTION_MS = 56_000;
+const MIN_MILESTONE_MS = 10_000;
 
 const HOUR_MS = 60 * 60 * 1_000;
 const DAY_MS = 24 * HOUR_MS;
 
 export const POST = withRequestLogging("analyze", async (request, log) => {
+  const startedAt = Date.now();
   try {
     if (!isSameOrigin(request)) return jsonError("FORBIDDEN", "Cross-origin request rejected", 403);
 
@@ -92,6 +98,7 @@ export const POST = withRequestLogging("analyze", async (request, log) => {
     // Stream progress as NDJSON so the UI can show real stages. Errors after this
     // point arrive as an "error" event, since the 200 status is already sent.
     const encoder = new TextEncoder();
+    let finished: AnalysisResult | null = null;
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
         const send = (event: AnalysisEvent) => controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
@@ -134,6 +141,7 @@ export const POST = withRequestLogging("analyze", async (request, log) => {
             result.partial ? null : recordSnapshot(result).catch((error) => log.error("snapshot_record_failed", { username, error })),
           ]);
           send({ type: "result", result });
+          finished = result;
         } catch (error) {
           const { status, error: body } = toApiError(error, log);
           log.warn("analysis_failed", { username, userId, anonymous: !user, status, code: body.code });
@@ -143,6 +151,14 @@ export const POST = withRequestLogging("analyze", async (request, log) => {
         }
       },
     });
+
+    // Shortlists (rules-only) analyze many profiles at once and nobody opens their stories, so they skip this.
+    if (insights === "ai") {
+      after(async () => {
+        const left = FUNCTION_MS - (Date.now() - startedAt);
+        if (finished && left >= MIN_MILESTONE_MS) await (await startMilestones(finished, log, left)).work;
+      });
+    }
 
     return new Response(stream, {
       headers: {

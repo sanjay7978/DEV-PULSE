@@ -106,8 +106,8 @@ const DEFINITION = [
   /\bexport\s+const\s+([A-Za-z_$][\w$]*)\s*=/,
 ];
 const CALL = /(?<![\w$])([A-Za-z_$][\w$]*)\s*\(/g;
-const CONTROL_FLOW = /\b(?:try|catch|except|rescue|finally|retry|retries|transaction|\$transaction|throw|raise|defer|recover|rollback)\b/i;
-const COMMENT_LINE = /^\s*(?:\/\/|#|\*|\/\*|--)/;
+export const CONTROL_FLOW = /\b(?:try|catch|except|rescue|finally|retry|retries|transaction|\$transaction|throw|raise|defer|recover|rollback)\b/i;
+export const COMMENT_LINE = /^\s*(?:\/\/|#|\*|\/\*|--)/;
 
 const unique = (items: string[]) => [...new Set(items)];
 
@@ -130,7 +130,7 @@ function usagePattern(rule: TechRule): RegExp | null {
   return new RegExp(`(?<![\\w$])(?:${names.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/-/g, "[_-]")).join("|")})(?![\\w$])`, "i");
 }
 
-function definitionOf(line: string): string | null {
+export function definitionOf(line: string): string | null {
   for (const pattern of DEFINITION) {
     const name = line.match(pattern)?.[1];
     if (name) return name;

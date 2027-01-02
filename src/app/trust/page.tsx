@@ -14,6 +14,7 @@ import { PARTIAL_TTL_MS, RULES_TTL_MS } from "@/lib/analysis-cache";
 import { getSessionUser } from "@/lib/auth";
 import { getCacheEnv } from "@/lib/env";
 import { latestEvals } from "@/lib/eval-summary";
+import { MILESTONES_TTL_MS } from "@/lib/milestones-cache";
 import { PROOF_TTL_MS } from "@/lib/proof-cache";
 import { RESUME_CLAIMS_TTL_MS } from "@/lib/resume-claims-cache";
 import { RESUME_LINES_TTL_MS } from "@/lib/resume-lines-cache";
@@ -92,6 +93,7 @@ export default async function TrustPage() {
     proofMs: PROOF_TTL_MS,
     xrayMs: XRAY_TTL_MS,
     vivaMs: VIVA_TTL_MS,
+    milestonesMs: MILESTONES_TTL_MS,
     resumeClaimsMs: RESUME_CLAIMS_TTL_MS,
     resumeLinesMs: RESUME_LINES_TTL_MS,
     roadmapsPerUser: ROADMAPS_PER_USER,

@@ -1559,7 +1559,8 @@ function projectFacts(facts, assessments, topRepos, languages, authorshipReliabl
       commits: repo.commitCount,
       authoredShare: authorshipReliable && repo.commitCount && repo.authoredCommitCount !== null ? Math.round(Math.min(1, repo.authoredCommitCount / repo.commitCount) * 100) / 100 : null,
       technologies: [...item.strongTech.keys()].filter((name) => !languages.has(name)).sort(),
-      practices: { tests: item.testProof.value > 0, ci: ciProof(repo, item.ci, now).state === "passing" }
+      practices: { tests: item.testProof.value > 0, ci: ciProof(repo, item.ci, now).state === "passing" },
+      ...repo.image ? { image: repo.image } : {}
     };
   });
 }
@@ -22146,7 +22147,9 @@ var analysisResultSchema = external_exports.object({
       commits: external_exports.number().int().min(0).nullable(),
       authoredShare: external_exports.number().min(0).max(1).nullable(),
       technologies: external_exports.array(external_exports.string()),
-      practices: external_exports.object({ tests: external_exports.boolean(), ci: external_exports.boolean() })
+      practices: external_exports.object({ tests: external_exports.boolean(), ci: external_exports.boolean() }),
+      /** The social image the owner uploaded to GitHub; absent when there is none or the report is older. */
+      image: external_exports.string().regex(/^https:\/\/repository-images\.githubusercontent\.com\/[\w/.-]+$/).optional().catch(void 0)
     })
   ),
   /** The daily contribution calendar (one count per day, oldest first, no gaps); null when GitHub didn't return it. */
@@ -23142,6 +23145,8 @@ async function getAccountType(login, options = {}) {
   if (!body.success) throw new AppError("GitHub account lookup returned an unexpected response", 502, "GITHUB_API_ERROR");
   return body.data.type === "Organization" ? "Organization" : "User";
 }
+var commitSchema = external_exports.object({ commit: external_exports.object({ message: external_exports.string() }).optional(), files: external_exports.array(external_exports.object({ filename: external_exports.string(), status: external_exports.string(), previous_filename: external_exports.string().optional(), patch: external_exports.string().optional() })).default([]) });
+var treeSchema = external_exports.object({ tree: external_exports.array(external_exports.object({ path: external_exports.string(), type: external_exports.string() })), truncated: external_exports.boolean() });
 
 // src/services/github/proof-sample.ts
 var MAX_PROOF_REPOS = 12;
@@ -23427,6 +23432,8 @@ var REPO_PAGE_FIELDS = `
           primaryLanguage { name }
           licenseInfo { spdxId name }
           defaultBranchRef { name }
+          usesCustomOpenGraphImage
+          openGraphImageUrl
           repositoryTopics(first: 10) { nodes { topic { name } } }
           languages(first: 10, orderBy: { field: SIZE, direction: DESC }) { edges { size node { name } } }
         }`;
@@ -23539,6 +23546,8 @@ function toRepoInput(node2) {
     authoredCommitCount: null,
     files: null,
     defaultBranch: node2.defaultBranchRef?.name ?? null,
+    // Without an uploaded image GitHub generates one, which says nothing the page doesn't.
+    ...node2.usesCustomOpenGraphImage && node2.openGraphImageUrl?.startsWith("https://repository-images.githubusercontent.com/") ? { image: node2.openGraphImageUrl } : {},
     releases: null,
     tags: null,
     closedIssues: null

@@ -2,11 +2,14 @@
 
 import { ArrowRight, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { startNavigation } from "@/components/shell/navigation-progress";
 import { EXAMPLE_PROFILES } from "@/lib/example-profiles";
 import { githubUsernameSchema } from "@/lib/schemas";
 import { prefersReducedMotion } from "@/lib/use-in-view";
+
+/** The username input's id, for links that lead to it. */
+const TRY_ID = "try-username";
 
 /** Types example usernames into the empty prompt, one character at a time. */
 function useTypedPlaceholder(active: boolean): string {
@@ -50,6 +53,11 @@ export function LandingSearch({ signedIn }: { signedIn: boolean }) {
   const [error, setError] = useState<string | null>(null);
   // Pending until the next page has rendered (its loading skeleton shows meanwhile).
   const [pending, startTransition] = useTransition();
+  const input = useRef<HTMLInputElement>(null);
+  // "Make yours" on a Year in code page links here: ready to type.
+  useEffect(() => {
+    if (window.location.hash === `#${TRY_ID}`) input.current?.focus();
+  }, []);
   const placeholder = useTypedPlaceholder(value === "" && !focused);
 
   function submit(event: React.FormEvent) {
@@ -79,6 +87,8 @@ export function LandingSearch({ signedIn }: { signedIn: boolean }) {
           </span>
           <span className="relative flex min-w-0 flex-1 items-center">
             <input
+              ref={input}
+              id={TRY_ID}
               value={value}
               onChange={(event) => {
                 setValue(event.target.value);
@@ -88,7 +98,7 @@ export function LandingSearch({ signedIn }: { signedIn: boolean }) {
               onBlur={() => setFocused(false)}
               aria-label="GitHub username"
               placeholder={placeholder}
-              className="peer h-10 w-full min-w-0 bg-transparent font-mono text-sm text-[var(--star-2)] caret-[var(--star-1)] outline-none placeholder:text-[var(--night-muted)]"
+              className="peer scroll-mt-40 h-10 w-full min-w-0 bg-transparent font-mono text-sm text-[var(--star-2)] caret-[var(--star-1)] outline-none placeholder:text-[var(--night-muted)]"
               style={{ outline: "none" }}
               autoComplete="off"
               spellCheck={false}

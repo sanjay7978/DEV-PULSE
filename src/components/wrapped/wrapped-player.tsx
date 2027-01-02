@@ -16,8 +16,9 @@ export const SLIDE_MS = 6_000;
 const HOLD_MS = 220;
 
 /**
- * DevPulse Wrapped: the report's last year as a full-screen story. Opened by
- * the OPEN_WRAPPED_EVENT window event (hero button, ⌘K) or `autoOpen`.
+ * The slides of Year in code: the report's last year as a full-screen story.
+ * Opened by the OPEN_WRAPPED_EVENT window event (the page's Play button) or
+ * by arriving with `#play`, where old /wrapped links are redirected.
  * Every slide is a pure function of its progress, so pausing, reduced motion
  * (which shows each slide finished and never auto-advances) and screenshots
  * all see the same thing.
@@ -26,17 +27,15 @@ export function WrappedPlayer({
   report,
   cardUrl,
   shareUrl,
-  storyUrl,
-  autoOpen = false,
+  timeline,
 }: {
   report: WrappedReport;
   /** The PNG behind "Download image". */
   cardUrl: string;
   /** The link "Share" sends; relative to this site. */
   shareUrl: string;
-  /** The timeline of every year; the last slide links to it. */
-  storyUrl?: string;
-  autoOpen?: boolean;
+  /** The heading of the timeline below, which the last slide links to. */
+  timeline: string;
 }) {
   const stats = useMemo(() => wrappedStats(report), [report]);
   const slides = useMemo(() => pickSlides(stats), [stats]);
@@ -75,8 +74,11 @@ export function WrappedPlayer({
   }, [show]);
 
   useEffect(() => {
-    if (autoOpen) show();
-  }, [autoOpen, show]);
+    if (window.location.hash !== "#play") return;
+    // Drop the hash, so a reload shows the page instead of playing again.
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    show();
+  }, [show]);
 
   // The clock: advances the current slide while open, playing, and visible.
   useEffect(() => {
@@ -131,10 +133,10 @@ export function WrappedPlayer({
 
   async function share() {
     const url = new URL(shareUrl, window.location.origin).toString();
-    const text = `${stats.name}'s year in code: ${stats.archetype.title}. #DevPulseWrapped`;
+    const text = `${stats.name}'s year in code: ${stats.archetype.title}. #DevPulse`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: "DevPulse Wrapped", text, url });
+        await navigator.share({ title: `${stats.name}'s year in code`, text, url });
       } catch {
         // Cancelled.
       }
@@ -148,6 +150,12 @@ export function WrappedPlayer({
     }
   }
 
+  /** The timeline is further down this same page. */
+  function showTimeline() {
+    dialog.current?.close();
+    document.getElementById("story-timeline")?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+  }
+
   const accent = SLIDE_ACCENTS[id];
   const p = reduced ? 1 : progress;
   const stars = useMemo(() => {
@@ -159,7 +167,7 @@ export function WrappedPlayer({
     <div className="flex flex-wrap gap-2">
       <a
         href={cardUrl}
-        download={`devpulse-wrapped-${stats.username}.png`}
+        download={`devpulse-year-${stats.username}.png`}
         className="inline-flex items-center gap-2 rounded-full bg-night-foreground px-4 py-2 text-sm font-semibold text-night transition-transform hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--star-1)]"
       >
         <Download aria-hidden="true" className="size-4" />
@@ -181,14 +189,13 @@ export function WrappedPlayer({
         <RotateCcw aria-hidden="true" className="size-4" />
         Replay
       </button>
-      {storyUrl && (
-        <a
-          href={storyUrl}
-          className="inline-flex items-center gap-2 rounded-full border border-night-border px-4 py-2 text-sm font-medium text-night-foreground hover:border-night-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--star-1)]"
-        >
-          See every year
-        </a>
-      )}
+      <button
+        type="button"
+        onClick={showTimeline}
+        className="inline-flex items-center gap-2 rounded-full border border-night-border px-4 py-2 text-sm font-medium text-night-foreground hover:border-night-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--star-1)]"
+      >
+        See {timeline.toLowerCase()}
+      </button>
     </div>
   );
 
@@ -198,7 +205,7 @@ export function WrappedPlayer({
   return (
     <dialog
       ref={dialog}
-      aria-label={`DevPulse Wrapped for @${stats.username}`}
+      aria-label={`Year in code for @${stats.username}`}
       onClose={() => setOpen(false)}
       onKeyDown={onKeyDown}
       className="wrapped m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-night p-0 text-night-foreground backdrop:bg-night"
@@ -246,7 +253,7 @@ export function WrappedPlayer({
                     {paused ? <Play aria-hidden="true" className="size-4" /> : <Pause aria-hidden="true" className="size-4" />}
                   </button>
                 )}
-                <button type="button" onClick={() => dialog.current?.close()} className={control} aria-label="Close Wrapped">
+                <button type="button" onClick={() => dialog.current?.close()} className={control} aria-label="Close">
                   <X aria-hidden="true" className="size-5" />
                 </button>
               </div>

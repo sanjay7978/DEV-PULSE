@@ -1,8 +1,10 @@
 import { ImageResponse } from "next/og";
 import { getStoredReport } from "@/lib/analysis-cache";
 import { errorResponse, jsonError } from "@/lib/api";
+import { avatarDataUrl } from "@/lib/dev-card-image";
 import { withRequestLogging } from "@/lib/logger";
 import { githubUsernameSchema } from "@/lib/schemas";
+import { shareFonts } from "@/lib/share-fonts";
 import { wrappedStats } from "@/lib/wrapped";
 import { STORY_SIZE, WrappedStoryCard } from "@/lib/wrapped-card";
 import { decodeParam } from "@/lib/route-param";
@@ -21,11 +23,13 @@ export const GET = withRequestLogging<{ params: Promise<{ username: string }> }>
     const report = await getStoredReport(parsed.data);
     if (!report) return jsonError("REPORT_NOT_FOUND", "There's no report for this user yet.", 404);
 
-    return new ImageResponse(<WrappedStoryCard stats={wrappedStats(report)} />, {
+    const [fonts, avatar] = await Promise.all([shareFonts(), avatarDataUrl(report.profile.avatarUrl)]);
+    return new ImageResponse(<WrappedStoryCard stats={wrappedStats(report)} avatar={avatar} />, {
       ...STORY_SIZE,
+      fonts,
       headers: {
         "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
-        "Content-Disposition": `inline; filename="devpulse-wrapped-${report.profile.username.toLowerCase()}.png"`,
+        "Content-Disposition": `inline; filename="devpulse-year-${report.profile.username.toLowerCase()}.png"`,
       },
     });
   } catch (error) {

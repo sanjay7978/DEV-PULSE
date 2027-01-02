@@ -98,6 +98,8 @@ export interface RepoInput {
   files: RepoFiles | null;
   /** Name of the default branch, for links; not used in scoring. */
   defaultBranch?: string | null;
+  /** The social image the owner uploaded, if any; not used in scoring. */
+  image?: string;
   /**
    * Proof fields. Absent or null means "not read" (an older snapshot, a repo
    * outside the inspected set, or a failed request): the engine then gives
@@ -315,4 +317,6 @@ export interface ProjectFacts {
   /** Technologies with strong (code) evidence in this repo, languages excluded. */
   technologies: string[];
   practices: { tests: boolean; ci: boolean };
+  /** The social image the owner uploaded to GitHub, if any. */
+  image?: string;
 }

@@ -192,6 +192,8 @@ export const analysisResultSchema = z.object({
       authoredShare: z.number().min(0).max(1).nullable(),
       technologies: z.array(z.string()),
       practices: z.object({ tests: z.boolean(), ci: z.boolean() }),
+      /** The social image the owner uploaded to GitHub; absent when there is none or the report is older. */
+      image: z.string().regex(/^https:\/\/repository-images\.githubusercontent\.com\/[\w/.-]+$/).optional().catch(undefined),
     }),
   ),
   /** The daily contribution calendar (one count per day, oldest first, no gaps); null when GitHub didn't return it. */

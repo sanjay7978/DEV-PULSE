@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: process.cwd(),
   // /trust reads the committed eval results and counts the tests at runtime.
   outputFileTracingIncludes: {
+    // Share images read their fonts from disk (src/lib/share-fonts.ts).
+    "/api/wrapped/**": ["./src/assets/fonts/*.ttf"],
+    "/report/[[]username[]]/story/opengraph-image": ["./src/assets/fonts/*.ttf"],
     "/trust": ["./eval/results/*.json", "./src/**/__tests__/**/*.test.ts", "./src/**/__tests__/**/*.test.tsx", "./e2e/*.spec.ts"],
   },
   poweredByHeader: false,
@@ -20,6 +23,8 @@ const nextConfig: NextConfig = {
     { source: "/versus/:a/:b", destination: "/compare?a=:a&b=:b", permanent: false },
     { source: "/versus", destination: "/compare", permanent: false },
     { source: "/report/:username/symphony", destination: "/report/:username", permanent: false },
+    // The slides moved onto the one Year in code page, which plays them on arrival.
+    { source: "/report/:username/wrapped", destination: "/report/:username/story#play", permanent: false },
     { source: "/report/:username/roast", destination: "/report/:username", permanent: false },
   ],
   images: {

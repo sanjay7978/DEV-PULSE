@@ -9,7 +9,6 @@ import { clamp01, easeBack, easeInOut, easeOut, span } from "@/components/wrappe
 import type { Constellation } from "@/lib/constellation";
 import { type DevCard, OPEN_CARD_EVENT } from "@/lib/dev-card";
 import { prefersReducedMotion } from "@/lib/use-in-view";
-import { openWrapped } from "@/lib/wrapped";
 import { cardStyle } from "./dev-card";
 import { HoloCard } from "./holo-card";
 
@@ -145,7 +144,7 @@ function Opening({ card, sky, id, onDone }: { card: DevCard; sky: Constellation;
  * A native <dialog>, opened by OPEN_CARD_EVENT (card button, dock, ⌘K) or
  * straight away on the card's share page. Reduced motion skips the pack.
  */
-export function CardReveal({ card, sky, id, imageUrl, shareUrl, autoOpen = false }: { card: DevCard; sky: Constellation; id: string; imageUrl: string; shareUrl: string; autoOpen?: boolean }) {
+export function CardReveal({ card, sky, id, imageUrl, shareUrl, yearUrl, autoOpen = false }: { card: DevCard; sky: Constellation; id: string; imageUrl: string; shareUrl: string; yearUrl: string; autoOpen?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState<"sealed" | "opening" | "open">("sealed");
@@ -241,16 +240,9 @@ export function CardReveal({ card, sky, id, imageUrl, shareUrl, autoOpen = false
                   <button type="button" onClick={share} className={action}>
                     <Share2 aria-hidden="true" className="size-4" /> Share
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      dialog.current?.close();
-                      openWrapped();
-                    }}
-                    className={action}
-                  >
-                    <Play aria-hidden="true" className="size-4" /> Play Wrapped
-                  </button>
+                  <a href={yearUrl} className={action}>
+                    <Play aria-hidden="true" className="size-4" /> Year in code
+                  </a>
                 </div>
                 <p className="mt-3 text-xs text-night-muted">Tilt it with your pointer (or drag on a phone). Click or tap it to flip it over.</p>
               </>

@@ -150,7 +150,7 @@ test.describe("public", () => {
     }
   });
 
-  test("origin story", async ({ page }) => {
+  test("year in code", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await page.goto(`/report/${CACHED_USER}/story`);
     await page.evaluate(() => window.scrollTo(0, 420));
