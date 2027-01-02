@@ -66,6 +66,11 @@ async function glideScroll(page: Page, dy: number, ms = 1_200) {
   await pause(page, 400);
 }
 
+/** Scrolls until the element's top is `top` pixels below the top of the window. */
+async function glideTo(page: Page, target: Locator, top: number, ms: number) {
+  await glideScroll(page, (await target.boundingBox())!.y - top, ms);
+}
+
 test("demo", async ({ page }) => {
   await addCursor(page);
   await page.mouse.move(SIZE.width / 2, SIZE.height / 2);
@@ -73,7 +78,7 @@ test("demo", async ({ page }) => {
   // 1. The landing hero and its live sky.
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
-  await pause(page, 2_500);
+  await pause(page, 1_600);
 
   // 2. Type a username and open the report.
   const search = page.getByRole("search", { name: "Analyze a GitHub profile" });
@@ -85,68 +90,70 @@ test("demo", async ({ page }) => {
   await page.getByTestId("report-tabs").waitFor();
 
   // 3. The score gauge counts up; then the evidence and the code constellation.
-  await pause(page, 3_000);
-  await glideScroll(page, 620, 1_600);
-  await pause(page, 1_500);
+  await pause(page, 2_000);
+  await glideScroll(page, 620, 1_200);
+  await pause(page, 900);
   const sky = page.getByTestId("constellation");
   // Stop with its title just below the sticky tab bar.
-  await glideScroll(page, (await sky.boundingBox())!.y - 140, 1_800);
+  await glideScroll(page, (await sky.boundingBox())!.y - 140, 1_300);
   const star = sky.getByTestId("constellation-star-button").first();
   await star.focus();
-  await pause(page, 2_000);
+  await pause(page, 1_700);
   await page.keyboard.press("Escape");
 
   // 4. Skills, and the code behind a claim (this proof is seeded, so it shows real code offline).
   await page.getByTestId("report-tabs").evaluate((element) => window.scrollTo({ top: element.getBoundingClientRect().top + window.scrollY - 90, behavior: "smooth" }));
   await pause(page, 900);
   await glideClick(page, page.getByRole("tab", { name: /^Skills/ }));
-  await pause(page, 1_800);
+  await pause(page, 900);
   const proof = page.getByRole("button", { name: "Show the code that proves React" });
   await glideClick(page, proof);
   await page.getByTestId("proof-snippet").first().waitFor();
-  await pause(page, 3_500);
+  await pause(page, 2_600);
   await page.keyboard.press("Escape");
   await pause(page, 600);
 
   // 5. Share mode: Year in code.
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" }));
-  await pause(page, 1_200);
+  await pause(page, 900);
   await glideClick(page, page.getByTestId("report-modes").getByRole("radio", { name: "Share" }));
-  await pause(page, 1_200);
+  await pause(page, 700);
   await glideClick(page, page.getByTestId("year-button"));
   await page.getByTestId("last-year").waitFor();
-  await pause(page, 1_800);
-  await glideClick(page, page.getByTestId("wrapped-button"));
-  await pause(page, 2_400);
-  for (let slide = 0; slide < 3; slide++) {
-    await page.keyboard.press("ArrowRight");
-    await pause(page, 2_000);
-  }
-  await page.keyboard.press("Escape");
-  await pause(page, 600);
+  await pause(page, 1_200);
+  // The calendar lifts off and settles beside the chapters; then the biggest build, and the card at the end.
+  const timeline = page.getByTestId("story-timeline");
+  await glideTo(page, timeline, 110, 2_800);
+  await pause(page, 500);
+  await glideTo(page, timeline.getByTestId("commit-moment").first(), 260, 1_200);
+  await pause(page, 1_500);
+  await glideTo(page, timeline.locator('[data-size="scene"]'), 110, 1_600);
+  await pause(page, 1_700);
+  await glideTo(page, page.getByTestId("story-ending"), 130, 1_600);
+  await pause(page, 1_700);
 
   // 6. Back to the report, for the developer card.
   await page.goto(`/report/${CACHED_USER}#showcase`);
-  await pause(page, 1_000);
+  await pause(page, 600);
   await glideClick(page, page.getByTestId("card-button"));
   await page.getByRole("dialog", { name: /^Developer card/ }).waitFor();
-  await pause(page, 1_500);
+  await pause(page, 900);
   // "Open pack" has focus and floats (never "stable" enough to click), so press it with the keyboard.
   await page.keyboard.press("Enter");
-  await pause(page, 4_500);
+  await pause(page, 3_600);
   await page.keyboard.press("Escape");
   await pause(page, 600);
 
   // 7. Back on the landing page: match the sample against a job, no sign-in needed.
   await page.goto("/#sample");
-  await pause(page, 1_200);
+  await pause(page, 700);
   await glideClick(page, page.getByTestId("report-modes").getByRole("radio", { name: "Hire" }));
-  await pause(page, 1_500);
+  await pause(page, 800);
   await glideClick(page, page.getByRole("button", { name: "Match against this job" }));
   await page.getByTestId("required-summary").waitFor();
+  await pause(page, 1_000);
+  await glideScroll(page, 420, 1_200);
   await pause(page, 1_500);
-  await glideScroll(page, 420, 1_600);
-  await pause(page, 1_800);
 
   mkdirSync("test-results/demo", { recursive: true });
   const video = page.video();

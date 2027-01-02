@@ -17,10 +17,10 @@ const OUT = "public/demo";
 const START = "0.8";
 const LENGTH = "80";
 /** The poster: the constellation with a star's details open. */
-const POSTER_AT = "19";
+const POSTER_AT = "15.9";
 /** The README GIF: from the open report to the code behind a skill. The README hero already shows the landing headline. */
-const GIF_START = "8.5";
-const GIF_LENGTH = "18.5";
+const GIF_START = "7.2";
+const GIF_LENGTH = "16.2";
 
 if (!existsSync(RAW)) {
   console.error(`No recording at ${RAW}. Run: DEMO=1 npx playwright test e2e/demo.spec.ts`);
