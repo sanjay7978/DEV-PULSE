@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PARTIAL_TTL_MS, storeAnalysis } from "@/lib/analysis-cache";
+import { getStoredReport, PARTIAL_TTL_MS, storeAnalysis } from "@/lib/analysis-cache";
 import { partialCaption, partialNote } from "@/lib/partial-score";
 import { type AnalysisResult, analysisResultSchema } from "@/lib/schemas";
 import demoReport from "@/demo/demo-report";
 
-const table = vi.hoisted(() => ({ findUnique: vi.fn(), upsert: vi.fn() }));
+const table = vi.hoisted(() => ({ findUnique: vi.fn(), findFirst: vi.fn(), upsert: vi.fn() }));
+const optOut = vi.hoisted(() => ({ isOptedOut: vi.fn() }));
+vi.mock("@/lib/opt-out", () => optOut);
 vi.mock("@/lib/prisma", () => ({ prisma: { analysis: table } }));
 vi.mock("@/lib/env", () => ({ getCacheEnv: () => ({ ANALYSIS_CACHE_TTL_HOURS: 24 }) }));
 
@@ -41,6 +43,38 @@ describe("storeAnalysis", () => {
   it("keeps a complete report for the full time", async () => {
     await storeAnalysis(complete, NOW);
     expect(ttl()).toBe(24 * 60 * 60 * 1_000);
+  });
+});
+
+describe("getStoredReport", () => {
+  const older = (summary: string) => ({ result: { ...complete, summary } });
+
+  it("reads only the current version's report when there is one", async () => {
+    table.findUnique.mockResolvedValue({ result: complete });
+    const report = await getStoredReport("Sanjay7978");
+    expect(report?.meta.cached).toBe(true);
+    expect(table.findUnique.mock.calls[0][0].where.username_scoringVersion.username).toBe("sanjay7978");
+    expect(table.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the newest older report that is still valid", async () => {
+    table.findUnique.mockResolvedValue({ result: { broken: true } });
+    table.findFirst.mockImplementation(async ({ skip }: { skip: number }) => [{ result: null }, older("second"), older("third")][skip] ?? null);
+    expect((await getStoredReport("someone"))?.summary).toBe("second");
+    expect(table.findFirst.mock.calls.map(([query]) => query.skip)).toEqual([0, 1]);
+  });
+
+  it("is null when nothing valid is stored", async () => {
+    table.findUnique.mockResolvedValue(null);
+    table.findFirst.mockImplementation(async ({ skip }: { skip: number }) => (skip === 0 ? { result: {} } : null));
+    expect(await getStoredReport("someone")).toBeNull();
+  });
+
+  it("is null for a removed profile, whatever is stored", async () => {
+    optOut.isOptedOut.mockResolvedValue(true);
+    table.findUnique.mockResolvedValue({ result: complete });
+    expect(await getStoredReport("someone")).toBeNull();
+    expect(table.findFirst).not.toHaveBeenCalled();
   });
 });
 

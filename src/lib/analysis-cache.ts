@@ -35,18 +35,29 @@ export async function getCachedAnalysis(username: string, now = new Date()): Pro
  * removed, even if an analysis was still running at that moment.
  */
 export async function getStoredReport(username: string): Promise<AnalysisResult | null> {
-  const [optedOut, rows] = await Promise.all([isOptedOut(username), prisma.analysis.findMany({
-    where: { username: username.toLowerCase() },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    select: { result: true, scoringVersion: true },
-  })]);
+  const name = username.toLowerCase();
+  // A report is tens of kilobytes and there is one per scoring version, so the older ones are read only when needed.
+  const [optedOut, current] = await Promise.all([
+    isOptedOut(username),
+    prisma.analysis.findUnique({
+      where: { username_scoringVersion: { username: name, scoringVersion: SCORING_VERSION } },
+      select: { result: true },
+    }),
+  ]);
   if (optedOut) return null;
-  const current = rows.find((row) => row.scoringVersion === SCORING_VERSION);
-  for (const row of current ? [current, ...rows.filter((row) => row !== current)] : rows) {
-    const parsed = analysisResultSchema.safeParse(row.result);
-    if (parsed.success) return { ...parsed.data, meta: { ...parsed.data.meta, cached: true } };
+
+  let row = current;
+  for (let older = 0; ; older++) {
+    const parsed = row ? analysisResultSchema.safeParse(row.result) : null;
+    if (parsed?.success) return { ...parsed.data, meta: { ...parsed.data.meta, cached: true } };
+    row = await prisma.analysis.findFirst({
+      where: { username: name, scoringVersion: { not: SCORING_VERSION } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip: older,
+      select: { result: true },
+    });
+    if (!row) return null;
   }
-  return null;
 }
 
 export async function storeAnalysis(result: AnalysisResult, now = new Date()): Promise<void> {
