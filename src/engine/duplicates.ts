@@ -11,12 +11,12 @@ interface Project {
   assessment: RepoAssessment;
 }
 
-interface SourceFingerprint {
+export interface SourceFingerprint {
   files: Map<string, { oid: string; size: number }>;
   bytes: number;
 }
 
-function sourceFingerprint(repo: RepoInput): SourceFingerprint | null {
+export function sourceFingerprint(repo: RepoInput): SourceFingerprint | null {
   const files: SourceFingerprint["files"] = new Map();
   for (const { path, size, oid } of repo.tree ?? []) {
     if (oid && size !== null && size >= MIN_FILE_BYTES && isSourcePath(path)) {
@@ -46,14 +46,14 @@ function nearlyIdentical(a: SourceFingerprint, b: SourceFingerprint): boolean {
  * blobs and high overlap in both directions. Only compare against retained
  * projects so a chain of progressively different copies cannot merge them.
  */
-export function applyDuplicateWeights(projects: Project[]): void {
+export function applyDuplicateWeights(projects: Project[], fingerprintOf: typeof sourceFingerprint = sourceFingerprint): void {
   const ranked = projects.filter(({ assessment }) => assessment.weight > 0)
     .sort((a, b) => b.assessment.weight - a.assessment.weight || a.repo.name.localeCompare(b.repo.name));
   const byRoot = new Map<string, string>();
   const fingerprintsByRoot = new Map<string, SourceFingerprint>();
   const fingerprintsByProject = new Map<string, SourceFingerprint>();
   for (const { repo } of ranked) {
-    const fingerprint = sourceFingerprint(repo);
+    const fingerprint = fingerprintOf(repo);
     if (!fingerprint) continue;
     fingerprintsByProject.set(repo.name, fingerprint);
     const oid = repo.rootTreeOid;

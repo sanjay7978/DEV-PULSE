@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { ciProof } from "../evidence";
 import { extractRepoFacts } from "../facts";
 import { applyFix, ecosystemOf, FIX_KINDS, fixCandidates, fixPlan, MAX_FIX_STEPS, MIN_FIX_GAIN, unroundedScore } from "../fix-plan";
-import { analyzeProfile } from "../index";
+import { analyzeProfile, rememberingReader } from "../index";
 import type { ProfileInput } from "../types";
-import { NOW, packageJson, profile, repo, strongRepo, weeklyContributions } from "./fixtures";
+import { ATTACK_PROFILES, NOW, packageJson, profile, repo, strongProfile, strongRepo, thinProfile, weeklyContributions } from "./fixtures";
 
 /** A plain repo: code, a package.json, nothing else. */
 function bareRepo(name: string, overrides = {}) {
@@ -70,6 +70,48 @@ describe("fixPlan", () => {
 
   it("is deterministic", () => {
     expect(fixPlan(input, NOW)).toEqual(fixPlan(input, NOW));
+  });
+
+  it("doesn't read an untouched repo again for every change it tries", () => {
+    let reads = 0;
+    const untouched = bareRepo("finished-2021", { pushedAt: "2021-05-01T00:00:00Z" });
+    const { files } = untouched;
+    Object.defineProperty(untouched, "files", { enumerable: true, get: () => (reads++, files) });
+    const input = profile([untouched, bareRepo("orders-api"), bareRepo("chat-server")]);
+
+    extractRepoFacts(untouched);
+    const perExtraction = reads;
+    reads = 0;
+    analyzeProfile(input, NOW);
+    const perRun = reads;
+    const perRemembered = perRun - perExtraction;
+    expect(perExtraction).toBeGreaterThan(perRemembered);
+
+    const baseline = analyzeProfile(input, NOW);
+    reads = 0;
+    const plan = fixPlan(input, NOW, baseline);
+    expect(plan.steps.length).toBeGreaterThan(1);
+    const trials = (reads - perExtraction) / Math.max(1, perRemembered);
+    expect(trials).toBeGreaterThan(10);
+    // Reading it every time would cost `perRun` for each of those trials.
+    expect(reads).toBeLessThan((trials * perRun) / 2);
+  });
+
+  it("scores a changed profile the same with a remembering reader as from scratch", () => {
+    for (const input of [strongProfile(), thinProfile(), ...Object.values(ATTACK_PROFILES).map((build) => build())]) {
+      const reader = rememberingReader();
+      expect(analyzeProfile(input, NOW, reader)).toEqual(analyzeProfile(input, NOW));
+      for (const target of input.repos.slice(0, 3)) {
+        for (const kind of FIX_KINDS) {
+          const patch = applyFix(kind, target, undefined, NOW);
+          if (!patch) continue;
+          const changed = { ...input, repos: input.repos.map((item) => (item === target ? patch.repo : item)) };
+          expect(analyzeProfile(changed, NOW, reader)).toEqual(analyzeProfile(changed, NOW));
+        }
+      }
+      // Nothing a run does may leak into the remembered facts.
+      expect(analyzeProfile(input, NOW, reader)).toEqual(analyzeProfile(input, NOW));
+    }
   });
 
   it("explains each step with the signals that moved", () => {
