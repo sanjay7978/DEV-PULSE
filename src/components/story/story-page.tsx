@@ -1,7 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { ScoreGauge } from "@/components/report/score-gauge";
-import { type OriginStory, storyWords } from "@/lib/origin-story";
+import { countNote, type OriginStory, storyWords } from "@/lib/origin-story";
 import { formatDay, pluralize } from "@/lib/wrapped";
 import { LastYear, type YearInCode } from "./last-year";
 import { StoryTimeline } from "./story-timeline";
@@ -23,6 +23,7 @@ export function StoryPage({
   year?: YearInCode;
 }) {
   const words = storyWords(story);
+  const note = countNote(story.count);
   return (
     <div className="space-y-14">
       <section className="relative overflow-hidden rounded-3xl bg-night px-6 py-10 text-night-foreground shadow-2xl sm:px-10 sm:py-14" data-testid="story-hero">
@@ -59,6 +60,11 @@ export function StoryPage({
             {words.timeline}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">From the first project to today, with the code behind each milestone.</p>
+          {note && (
+            <p className="mt-1 max-w-3xl text-sm text-muted-foreground" data-testid="story-count">
+              {note}
+            </p>
+          )}
         </div>
         <StoryTimeline story={story} reportPath={reportPath} repoUrl={repoUrl} />
       </section>
@@ -86,6 +92,7 @@ export function StoryPage({
         Milestone dates come from commit history: the day, on the author&apos;s own clock, of the commit that added the package, config file, tests or workflow. &ldquo;Started&rdquo; is when the repository
         was created, or its earliest dated commit here if that is older. Where no commit settles the date, the page says which project it is in instead. Only original projects that are mostly this
         developer&apos;s own work count, and only technologies found in code, never in a README.
+        Commit messages and code are shown as they were written; lines that could hold a secret are left out.
       </p>
     </div>
   );

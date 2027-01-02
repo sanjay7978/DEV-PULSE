@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { isTestPath } from "@/engine/evidence";
 import { parsePackageJson, parsePyproject, parseRequirements } from "@/engine/facts";
 import { TECH_RULES, type TechRule } from "@/engine/rules";
 import { ownOriginals } from "@/lib/own-projects";
-import { npmNameMatches } from "@/lib/proof";
+import { npmNameMatches, TEST_FILE } from "@/lib/proof";
 import type { AnalysisResult } from "@/lib/schemas";
 
 /**
@@ -12,15 +13,26 @@ import type { AnalysisResult } from "@/lib/schemas";
  */
 
 /** Bump when the lookup rules or the stored shape change; it keys the cache. */
-export const MILESTONES_VERSION = "2027.1.1";
+export const MILESTONES_VERSION = "2027.1.2";
 
 /** "tests", "ci" or "tech:<Name>". */
 export type MilestoneKey = string;
+
+/** What a milestone's commit looked like (src/lib/commit-moment.ts picks it). Written by a GitHub user: plain text only. */
+export const commitMomentSchema = z.object({
+  /** The message's first line; null when it is empty or may hold a secret. */
+  message: z.string().max(200).nullable(),
+  /** Real lines of the commit that show the milestone; null when none are safe and readable. */
+  snippet: z.object({ path: z.string(), lines: z.array(z.object({ n: z.number().int().positive(), text: z.string().max(200), hit: z.boolean() })).min(3).max(8) }).nullable(),
+});
+export type CommitMoment = z.infer<typeof commitMomentSchema>;
 
 export const milestoneEventSchema = z.object({
   /** The commit author's own calendar day, as their clock had it. */
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   commit: z.string().regex(/^[0-9a-f]{40}$/),
+  /** Only for commits a chapter shows; absent until it was read. */
+  moment: commitMomentSchema.optional(),
 });
 export type MilestoneEvent = z.infer<typeof milestoneEventSchema>;
 
@@ -58,6 +70,9 @@ export function wantedMilestones(report: StoryProjects): RepoWant[] {
     .map((project) => ({ repo: project.name, keys: milestoneKeys(project, report.technologies) }))
     .filter((want) => want.keys.length > 0);
 }
+
+/** A file that is a test by its name, not a helper in a test folder. */
+export const isTestFile = (path: string) => TEST_FILE.test(path.split("/").pop() ?? "") && isTestPath(path);
 
 export const techRule = (key: MilestoneKey): TechRule | null => (key.startsWith("tech:") ? (TECH_RULES.find((rule) => rule.name === key.slice(5)) ?? null) : null);
 

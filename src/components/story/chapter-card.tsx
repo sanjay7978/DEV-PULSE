@@ -2,6 +2,7 @@ import { Boxes, CalendarDays, FileCode2, Flag, Flame, FlaskConical, Hammer, Spro
 import { Badge } from "@/components/ui/badge";
 import { type Chapter, chapterDate, type ChapterKind } from "@/lib/origin-story";
 import { cn } from "@/lib/utils";
+import { CommitMomentView } from "./commit-moment";
 
 export const KIND_STYLE: Record<ChapterKind, { icon: typeof Sprout; color: string; label: string }> = {
   origin: { icon: Sprout, color: "var(--contrib-4)", label: "Origin" },
@@ -24,6 +25,7 @@ export function ChapterCard({ chapter, side, reportPath, repoUrl }: { chapter: C
   const style = KIND_STYLE[chapter.kind];
   const Icon = style.icon;
   const when = chapterDate(chapter);
+  const added = chapter.commit?.keys.flatMap((key) => (key.startsWith("tech:") ? [key.slice(5)] : [])) ?? [];
   return (
     <div className={cn("relative pl-12 md:w-1/2 md:pl-0", side === "left" ? "md:pr-12" : "md:ml-auto md:pl-12")} data-testid="story-chapter" data-kind={chapter.kind} data-date-kind={chapter.dateKind}>
       <span
@@ -77,6 +79,7 @@ export function ChapterCard({ chapter, side, reportPath, repoUrl }: { chapter: C
             )}
           </div>
         )}
+        {chapter.commit && <CommitMomentView commit={chapter.commit} date={chapter.date} added={added.length < chapter.technologies.length ? added : []} repoUrl={repoUrl(chapter.repos[0])} />}
       </article>
     </div>
   );

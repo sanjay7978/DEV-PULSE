@@ -33,6 +33,49 @@ test("the page opens on the last 12 months, then runs from the origin to today w
   await expect(page.getByTestId("story-ending")).toBeVisible();
 });
 
+test("milestones show their commit as plain text, and every project has a place", async ({ page }) => {
+  await page.goto(`/report/${CACHED_USER}/story`);
+  const testing = page.locator('[data-kind="first-tests"]').getByTestId("commit-moment");
+  await expect(testing.getByTestId("commit-message")).toContainText('<img src=x onerror="document.title=1"> first tests');
+  await expect(testing.locator("img")).toHaveCount(0);
+  await expect(testing.getByTestId("proof-snippet")).toHaveCount(0);
+  await expect(testing.getByRole("link")).toHaveAttribute("href", /^https:\/\/github\.com\/[^/]+\/[^/]+\/commit\/[0-9a-f]{40}$/);
+  const code = page.locator('[data-kind="first-tech"]').getByTestId("proof-snippet").first();
+  await expect(code.locator("tr")).toHaveCount(3);
+  await expect(code.getByRole("link")).toHaveAttribute("href", /\/blob\/[0-9a-f]{40}\/package\.json#L5-L6$/);
+  // The milestone the history couldn't date names no commit.
+  await expect(page.locator('[data-date-kind="undated"]').getByTestId("commit-moment")).toHaveCount(0);
+
+  const counted = Number(await page.getByTestId("story-hero").locator("dd span").first().textContent());
+  const named = await page.locator('[data-testid="story-chapter"] a[href^="https://github.com/"], [data-testid="story-projects"] a').evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).pathname.split("/")[2]));
+  expect(new Set(named).size).toBe(counted);
+  await expect(page.getByTestId("story-count")).toContainText(`${counted} of `);
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+  test("the code and the projects are in the page", async ({ page }) => {
+    await page.goto("/story/sample");
+    await expect(page.getByTestId("proof-snippet").first()).toBeVisible();
+    await expect(page.getByTestId("proof-snippet").filter({ hasText: '"@playwright/test": "^1.64.1"' })).toBeVisible();
+    await expect(page.getByTestId("story-projects").first()).toBeVisible();
+  });
+});
+
+test.describe("with motion", () => {
+  test.use({ reducedMotion: "no-preference" });
+  test("code types in once it scrolls into view, and ends complete", async ({ page }) => {
+    await page.goto("/story/sample");
+    const block = page.locator(".commit-code").last();
+    await expect(block).toHaveAttribute("data-reveal", "hidden");
+    await block.scrollIntoViewIfNeeded();
+    await page.mouse.wheel(0, 300);
+    await expect(block).toHaveAttribute("data-reveal", "shown");
+    await expect.poll(() => block.evaluate((element) => element.getAnimations({ subtree: true }).every((animation) => animation.playState === "finished"))).toBe(true);
+    await expect(block.locator(".code-line").last()).toHaveCSS("clip-path", "none");
+  });
+});
+
 test("an unknown user goes to the report page, and the poster renders", async ({ page, request }) => {
   await page.goto("/report/not-in-cache/story");
   await expect(page).toHaveURL(/\/report\/not-in-cache$/);

@@ -15,7 +15,7 @@ import { XRAY_TTL_MS } from "../src/lib/xray-cache";
 import { mixQuestions, pickSnippet, projectQuestions, templateOutline, templateQuestion, vivaAnswerContext, VIVA_VERSION, withPermalink } from "../src/lib/viva";
 import { VIVA_TTL_MS } from "../src/lib/viva-cache";
 import demoMilestones from "../src/demo/demo-milestones.json";
-import { MILESTONES_VERSION, type Milestones, wantedMilestones } from "../src/lib/milestones";
+import { type CommitMoment, MILESTONES_VERSION, type Milestones, wantedMilestones } from "../src/lib/milestones";
 import { MILESTONES_TTL_MS } from "../src/lib/milestones-cache";
 import { snapshotSignals } from "../src/lib/score-explain";
 import { analysisResultSchema } from "../src/lib/schemas";
@@ -294,11 +294,16 @@ export default async function globalSetup() {
     }
 
     // Commit dates for Year in code: each milestone a few days into its project, except Gemini, which the history couldn't date.
+    // The tests' commit has a hostile message and no readable lines; every other one shows three.
+    const seededMoment = (key: string): CommitMoment =>
+      key === "tests"
+        ? { message: '<img src=x onerror="document.title=1"> first tests', snippet: null }
+        : { message: `add ${key}`, snippet: { path: "package.json", lines: [{ n: 4, text: '  "dependencies": {', hit: false }, { n: 5, text: '    "express": "^4.21.2",', hit: true }, { n: 6, text: '    "pg": "^8.13.1"', hit: true }] } };
     const seededDates: Milestones = capturing
       ? demoMilestones
       : Object.fromEntries(wantedMilestones(analysisResultSchema.parse(base)).map(({ repo, keys }) => {
           const started = Date.parse(base.projects.find((item) => item.name === repo)!.createdAt);
-          return [repo, Object.fromEntries(keys.map((key, index) => [key, key === "tech:Gemini" ? null : { date: new Date(started + (index + 1) * 86_400_000).toISOString().slice(0, 10), commit }]))];
+          return [repo, Object.fromEntries(keys.map((key, index) => [key, key === "tech:Gemini" ? null : { date: new Date(started + (index + 1) * 86_400_000).toISOString().slice(0, 10), commit, moment: seededMoment(key) }]))];
         }));
     for (const [repo, events] of Object.entries(seededDates)) {
       await prisma.milestoneSet.create({ data: { username: CACHED_USER, repo, version: MILESTONES_VERSION, payload: { events, failed: [] } as unknown as Prisma.InputJsonValue, expiresAt: new Date(Date.now() + MILESTONES_TTL_MS) } });

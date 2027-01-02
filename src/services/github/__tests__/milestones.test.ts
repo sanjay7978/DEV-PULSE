@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchMilestones, testPlaces } from "../milestones";
+import { fetchMilestones, fetchMoments, testPlaces } from "../milestones";
 
 vi.mock("@/lib/env", () => ({ getGitHubEnv: () => ({ GITHUB_TOKEN: "test-token" }) }));
 vi.mock("@/lib/logger", () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
@@ -135,6 +135,21 @@ describe("fetchMilestones", () => {
     expect(calls).toHaveLength(6);
     expect(results).toHaveLength(24);
     expect(results.some((result) => result.failed.length > 0)).toBe(true);
+  });
+});
+
+describe("fetchMoments", () => {
+  const want = (commit: string, keys = ["tests"]) => ({ repo: "app", commit: sha(commit), keys });
+
+  it("reads each commit once, and gives null for one GitHub didn't return", async () => {
+    const fetch = vi.fn(async (url: string) => url.includes(sha("b2")) ? new Response("{}", { status: 404 }) : Response.json({ commit: { message: "add tests\n\nbody" }, files: [{ filename: "a.test.ts", status: "added", patch: '@@ -0,0 +1,4 @@\n+it("a", () => {\n+  run();\n+  check();\n+});' }] }));
+    vi.stubGlobal("fetch", fetch);
+    const results = await fetchMoments("dev", [want("a1"), want("a1", ["tech:Vitest"]), want("b2")]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    const of = (commit: string, key: string) => results.find((item) => item.want.commit === sha(commit) && item.want.keys[0] === key)!.moment;
+    expect(of("a1", "tests")).toMatchObject({ message: "add tests", snippet: { path: "a.test.ts" } });
+    expect(of("a1", "tech:Vitest")).toEqual({ message: "add tests", snippet: null });
+    expect(of("b2", "tests")).toBeNull();
   });
 });
 

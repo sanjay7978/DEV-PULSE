@@ -220,8 +220,8 @@ export async function getAccountType(login: string, options: GitHubRequestOption
   return body.data.type === "Organization" ? "Organization" : "User";
 }
 
-const commitFilesSchema = z.object({ files: z.array(z.object({ filename: z.string(), status: z.string(), previous_filename: z.string().optional() })).default([]) });
-export type CommitFile = z.infer<typeof commitFilesSchema>["files"][number];
+const commitSchema = z.object({ commit: z.object({ message: z.string() }).optional(), files: z.array(z.object({ filename: z.string(), status: z.string(), previous_filename: z.string().optional(), patch: z.string().optional() })).default([]) });
+export type CommitFile = z.infer<typeof commitSchema>["files"][number];
 const treeSchema = z.object({ tree: z.array(z.object({ path: z.string(), type: z.string() })), truncated: z.boolean() });
 
 /** A REST read of one repo, for what GraphQL can't answer. */
@@ -258,9 +258,10 @@ async function repoRest<T>(path: string, schema: z.ZodType<T>, options: GitHubRe
 
 const repoPath = (owner: string, repo: string) => `${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
 
-/** The files a commit changed (the first 300): GraphQL doesn't say when a file was only renamed. */
-export async function getCommitFiles(owner: string, repo: string, commit: string, options: GitHubRequestOptions = {}): Promise<CommitFile[]> {
-  return (await repoRest(`${repoPath(owner, repo)}/commits/${commit}?per_page=300`, commitFilesSchema, options)).files;
+/** A commit's message and the files it changed (the first 300), with their diffs: GraphQL has neither diffs nor renames. */
+export async function getCommit(owner: string, repo: string, commit: string, options: GitHubRequestOptions = {}): Promise<{ message: string; files: CommitFile[] }> {
+  const { commit: details, files } = await repoRest(`${repoPath(owner, repo)}/commits/${commit}?per_page=300`, commitSchema, options);
+  return { message: details?.message ?? "", files };
 }
 
 /** Every file path on the default branch, or null when GitHub cut the listing short. */

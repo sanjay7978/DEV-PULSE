@@ -1,8 +1,8 @@
-import { isTestPath } from "@/engine/evidence";
+import { pickMoment } from "@/lib/commit-moment";
 import { AppError } from "@/lib/errors";
-import { declares, type Manifest, MANIFESTS, manifestsFor, type MilestoneEvent, type RepoMilestones, type RepoWant, techRule } from "@/lib/milestones";
-import { TEST_FILE } from "@/lib/proof";
-import { type CommitFile, getCommitFiles, getFilePaths, githubGraphQL, type GitHubRequestOptions } from "./client";
+import { type CommitMoment, declares, isTestFile, type Manifest, MANIFESTS, manifestsFor, type MilestoneEvent, type RepoMilestones, type RepoWant, techRule } from "@/lib/milestones";
+import type { MomentWant } from "@/lib/origin-story";
+import { type CommitFile, getCommit, getFilePaths, githubGraphQL, type GitHubRequestOptions } from "./client";
 
 /**
  * Finds when milestones happened, from each file's commit history:
@@ -165,7 +165,7 @@ class Lookup {
   private async movedFrom(repo: string, commit: CommitNode, path: string, folder: boolean): Promise<string | null | "unclear"> {
     if (commit.parents.totalCount === 0) return null;
     const key = `${repo}:${commit.oid}`;
-    const read = this.commitFiles.get(key) ?? this.request((options) => getCommitFiles(this.owner, repo, commit.oid, options));
+    const read = this.commitFiles.get(key) ?? this.request((options) => getCommit(this.owner, repo, commit.oid, options)).then(({ files }) => files);
     this.commitFiles.set(key, read);
     const files = (await read).filter((file) =>
       folder ? file.filename.startsWith(`${path}/`) && !file.filename.slice(path.length + 1).includes("/") && isTestFile(file.filename) : file.filename === path,
@@ -304,8 +304,6 @@ class Lookup {
   }
 }
 
-const isTestFile = (path: string) => TEST_FILE.test(path.split("/").pop() ?? "") && isTestPath(path);
-
 /** Where a repo's test files are now: their folders, plus single test files at the root. */
 export function testPlaces(paths: string[]): string[] {
   return [...new Set(paths.filter(isTestFile).map((path) => path.split("/").slice(0, -1).join("/") || path))].sort();
@@ -326,5 +324,28 @@ export async function fetchMilestones(owner: string, wants: RepoWant[], { signal
     }
   };
   await Promise.all(Array.from({ length: PARALLEL_BATCHES }, worker));
+  return results;
+}
+
+/** Commits whose message and lines are read for one profile, one request each. */
+export const MAX_MOMENT_REQUESTS = 24;
+const PARALLEL_MOMENTS = 4;
+
+/** Reads the commits the story shows. Never throws: a commit GitHub didn't return gives null. */
+export async function fetchMoments(owner: string, wants: MomentWant[], { signal }: { signal?: AbortSignal } = {}): Promise<Array<{ want: MomentWant; moment: CommitMoment | null }>> {
+  const options: GitHubRequestOptions = { signal, retry: false, backOff: { error: null } };
+  const reads = new Map<string, ReturnType<typeof getCommit>>();
+  const queue = wants.slice(0, MAX_MOMENT_REQUESTS);
+  const results: Array<{ want: MomentWant; moment: CommitMoment | null }> = [];
+  const worker = async () => {
+    for (let want = queue.shift(); want; want = queue.shift()) {
+      const id = `${want.repo}:${want.commit}`;
+      const read = reads.get(id) ?? getCommit(owner, want.repo, want.commit, options);
+      reads.set(id, read);
+      const commit = await read.catch(() => null);
+      results.push({ want, moment: commit && pickMoment(want.keys, commit.message, commit.files) });
+    }
+  };
+  await Promise.all(Array.from({ length: PARALLEL_MOMENTS }, worker));
   return results;
 }

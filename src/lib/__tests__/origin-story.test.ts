@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
-import { article, chapterDate, originStory, spanLabel, storyWords } from "@/lib/origin-story";
+import { article, chapterDate, countNote, originStory, spanLabel, storyWords, timeline, wantedMoments } from "@/lib/origin-story";
 import type { MilestoneEvent, Milestones } from "@/lib/milestones";
 import { analysisResultSchema, type AnalysisResult } from "@/lib/schemas";
 import { ownOriginals } from "@/lib/own-projects";
@@ -125,13 +125,48 @@ describe("originStory with commit dates", () => {
     const techs = originStory(report, dated).chapters.filter((chapter) => chapter.kind === "first-tech");
     expect(techs.map((chapter) => [chapter.date, chapter.technologies])).toEqual([["2026-06-22", ["Next.js", "React"]], ["2026-06-29", ["Prisma"]], ["2026-10-15", ["Vitest"]]]);
     expect(techs.every((chapter) => chapter.dateKind === "day" && chapter.title.startsWith("First "))).toBe(true);
-    expect(techs[1].commit).toBe("b".repeat(40));
+    expect(techs[1].commit?.oid).toBe("b".repeat(40));
   });
 
   it("picks the first project by real date, not by creation order", () => {
     expect(find(dated, "first-tests")).toMatchObject({ date: "2026-09-05", repos: ["newer-api"], title: "The first automated tests" });
     // Its checks don't count today, so there is no proof to open, but the workflow was first.
     expect(find(dated, "first-ci")).toMatchObject({ date: "2026-09-18", repos: ["newer-api"], title: "First GitHub Actions workflow", proof: null });
+  });
+
+  it("shows the commit that added the most, and asks only for commits not read yet", () => {
+    const moment = { message: "add prisma", snippet: null };
+    const split = { ...dated, "older-app": { ...dated["older-app"], "tech:Prisma": { ...at("2026-06-22", "b"), moment } } };
+    const chapter = find(split, "first-tech", "Prisma");
+    expect(chapter.technologies).toEqual(["Next.js", "Prisma", "React"]);
+    expect(chapter.commit).toEqual({ oid: "a".repeat(40), keys: ["tech:Next.js", "tech:React"], moment: null });
+    const wanted = (milestones: Milestones) => wantedMoments(originStory(report, milestones)).map((want) => `${want.repo} ${want.commit[0]} ${want.keys}`);
+    expect(wanted(dated)).toEqual(["older-app a tech:Next.js,tech:React", "older-app b tech:Prisma", "newer-api e tests", "newer-api f ci", "older-app c tech:Vitest"]);
+    expect(wanted({ ...dated, "older-app": { ...dated["older-app"], "tech:Prisma": { ...at("2026-06-29", "b"), moment } } })).not.toContain("older-app b tech:Prisma");
+    expect(wanted({})).toEqual([]);
+  });
+
+  it("gives every counted project a place: a chapter or one line, in date order", () => {
+    const more = { ...report, projects: [...report.projects, project("side-b", "2026-07-02", []), project("side-a", "2026-07-01", []), project("zz-late", "2026-11-30", [])] };
+    const story = originStory(more, dated);
+    const items = timeline(story).flatMap((year) => year.items);
+    const named = items.flatMap((item) => (item.type === "projects" ? item.projects.map((entry) => entry.name) : item.chapter.repos));
+    expect(new Set(named)).toEqual(new Set(more.projects.map((entry) => entry.name)));
+    expect(items.filter((item) => item.type === "projects").map((item) => item.type === "projects" && item.projects.map((entry) => entry.name))).toEqual([["side-a", "side-b"], ["zz-late"]]);
+    expect(items.at(-1)).toMatchObject({ type: "chapter", chapter: { kind: "today" } });
+    const dates = items.flatMap((item) => (item.type === "projects" ? item.projects.map((entry) => entry.date) : [item.chapter.date]));
+    expect([...dates].sort()).toEqual(dates);
+  });
+
+  it("explains a smaller count than the report's, with parts that add up", () => {
+    const shared = { ...project("team", "2026-03-01", []), authoredShare: 0.5 };
+    const readme = project(demo.profile.username, "2026-03-01", []);
+    const counted = { ...report, projects: [...report.projects, shared, readme], repoStats: { ...report.repoStats, original: 7 } };
+    const { count } = originStory(counted);
+    expect(count).toEqual({ counted: 2, original: 7, notRead: 3, shared: 1, profileReadme: 1 });
+    expect(count.counted + count.notRead + count.shared + count.profileReadme).toBe(count.original);
+    expect(countNote(count)).toBe("2 of 7 original repositories are in this story. Left out: 3 the analysis didn't read in detail, 1 where under 75% of the commits are this developer's and the profile README.");
+    expect(countNote({ counted: 2, original: 2, notRead: 0, shared: 0, profileReadme: 0 })).toBeNull();
   });
 
   it("doesn't say first while another project's date is unknown", () => {

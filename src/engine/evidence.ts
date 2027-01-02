@@ -331,7 +331,7 @@ export function importCheck(rule: TechRule, declared: { npm: string[]; python: s
 // ---------------------------------------------------------------- secrets
 
 /** Key formats that are secret by design. The match itself is never kept: only the file and the kind. */
-const SECRET_PATTERNS: Array<{ kind: string; pattern: RegExp }> = [
+export const SECRET_PATTERNS: Array<{ kind: string; pattern: RegExp }> = [
   { kind: "AWS access key", pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/ },
   { kind: "GitHub token", pattern: /\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,})\b/ },
   { kind: "OpenAI or Anthropic API key", pattern: /\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{32,}\b/ },

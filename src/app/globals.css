@@ -280,6 +280,18 @@ body {
   animation: reveal-in var(--dur-enter) var(--ease-out-expo) both;
 }
 
+/* Year in code: a commit's lines type themselves in, one after another, when they first scroll into view. */
+@keyframes type-line {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+.commit-code[data-reveal="shown"] .code-line {
+  display: inline-block;
+  animation: type-line 0.45s steps(28) both;
+  animation-delay: calc(var(--dur-base) + var(--line) * 0.16s);
+}
+
 /* Skeleton shimmer while a report streams in. */
 @keyframes shimmer {
   to {
@@ -998,6 +1010,9 @@ body {
     animation: none !important;
   }
 
+  .commit-code .code-line {
+    animation: none !important;
+  }
   [data-reveal] {
     opacity: 1 !important;
     transform: none !important;

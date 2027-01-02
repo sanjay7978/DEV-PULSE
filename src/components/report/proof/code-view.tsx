@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 const TOKEN_CLASSES: Record<TokenKind, string> = {
   plain: "",
   comment: "italic text-subtle-foreground",
-  string: "text-warning",
+  // Plain --warning falls just short of AA on a highlighted row in the light theme.
+  string: "text-[color-mix(in_oklab,var(--warning)_85%,var(--foreground))]",
   key: "text-primary",
   number: "text-danger",
   keyword: "font-semibold",
@@ -17,8 +18,11 @@ const TOKEN_CLASSES: Record<TokenKind, string> = {
 };
 
 /** One proof snippet: the file, its line numbers, and the proving lines highlighted. */
-/** `bodyRef`/`bodyClassName` let a caller cap the height and scroll to a line (the viva does). */
-export function CodeView({ snippet, bodyRef, bodyClassName }: { snippet: ProofSnippetDto; bodyRef?: React.Ref<HTMLDivElement>; bodyClassName?: string }) {
+/**
+ * `bodyRef`/`bodyClassName` let a caller cap the height and scroll to a line (the viva does).
+ * `scrollLabel` makes the code a named, focusable area, so a keyboard can scroll long lines.
+ */
+export function CodeView({ snippet, bodyRef, bodyClassName, scrollLabel }: { snippet: ProofSnippetDto; bodyRef?: React.Ref<HTMLDivElement>; bodyClassName?: string; scrollLabel?: string }) {
   const [copied, setCopied] = useState(false);
   const language = languageForPath(snippet.path);
   const Icon = snippet.kind === "listing" ? FolderOpen : FileCode2;
@@ -49,7 +53,7 @@ export function CodeView({ snippet, bodyRef, bodyClassName }: { snippet: ProofSn
         </a>
       </figcaption>
 
-      <div ref={bodyRef} className={cn("overflow-x-auto", bodyClassName)}>
+      <div ref={bodyRef} className={cn("overflow-x-auto", bodyClassName)} {...(scrollLabel ? { role: "group", "aria-label": scrollLabel, tabIndex: 0 } : {})}>
         <table className="w-full border-collapse font-mono text-[12.5px] leading-6">
           <tbody>
             {snippet.lines.map((line, index) => {
@@ -70,11 +74,13 @@ export function CodeView({ snippet, bodyRef, bodyClassName }: { snippet: ProofSn
                       {snippet.kind === "listing" ? (
                         <span className={cn(line.hit && "font-semibold text-primary")}>{line.text}</span>
                       ) : (
-                        tokenizeLine(line.text, language).map((token, tokenIndex) => (
-                          <span key={tokenIndex} className={TOKEN_CLASSES[token.kind]}>
-                            {token.text}
-                          </span>
-                        ))
+                        <span className="code-line" style={{ "--line": index } as React.CSSProperties}>
+                          {tokenizeLine(line.text, language).map((token, tokenIndex) => (
+                            <span key={tokenIndex} className={TOKEN_CLASSES[token.kind]}>
+                              {token.text}
+                            </span>
+                          ))}
+                        </span>
                       )}
                       {line.hit && <span className="sr-only"> (proof)</span>}
                     </td>

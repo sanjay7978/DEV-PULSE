@@ -23142,7 +23142,7 @@ async function getAccountType(login, options = {}) {
   if (!body.success) throw new AppError("GitHub account lookup returned an unexpected response", 502, "GITHUB_API_ERROR");
   return body.data.type === "Organization" ? "Organization" : "User";
 }
-var commitFilesSchema = external_exports.object({ files: external_exports.array(external_exports.object({ filename: external_exports.string(), status: external_exports.string(), previous_filename: external_exports.string().optional() })).default([]) });
+var commitSchema = external_exports.object({ commit: external_exports.object({ message: external_exports.string() }).optional(), files: external_exports.array(external_exports.object({ filename: external_exports.string(), status: external_exports.string(), previous_filename: external_exports.string().optional(), patch: external_exports.string().optional() })).default([]) });
 var treeSchema = external_exports.object({ tree: external_exports.array(external_exports.object({ path: external_exports.string(), type: external_exports.string() })), truncated: external_exports.boolean() });
 
 // src/services/github/proof-sample.ts

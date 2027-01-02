@@ -1,5 +1,6 @@
 import { devCard } from "@/lib/dev-card";
-import { milestoneKeys, type MilestoneEvent, type MilestoneKey, type Milestones, storyProjects } from "@/lib/milestones";
+import { type CommitMoment, milestoneKeys, type MilestoneEvent, type MilestoneKey, type Milestones, storyProjects } from "@/lib/milestones";
+import { OWN_SHARE, ownOriginals } from "@/lib/own-projects";
 import { allowedClaim, parseClaim } from "@/lib/proof";
 import type { AnalysisResult } from "@/lib/schemas";
 import { formatDay, pluralize, wrappedStats } from "@/lib/wrapped";
@@ -23,6 +24,15 @@ export type ChapterKind = (typeof CHAPTER_KINDS)[number];
 /** Technologies that arrived in the same project on the same day share one chapter, up to this many. */
 export const MAX_TECH_PER_CHAPTER = 4;
 
+/** The commit a chapter happened in. */
+export interface ChapterCommit {
+  oid: string;
+  /** What it added, out of this chapter's milestones. */
+  keys: MilestoneKey[];
+  /** Its message and a few of its lines; null until they were read. */
+  moment: CommitMoment | null;
+}
+
 export interface Chapter {
   id: string;
   /** ISO date (YYYY-MM-DD) the chapter is placed at; `dateKind` says what it means. */
@@ -36,8 +46,26 @@ export interface Chapter {
   technologies: string[];
   /** A "show me the code" target on the report, when one applies. */
   proof: { repo: string; claim: string } | null;
-  /** The commit it happened in, when known. */
-  commit: string | null;
+  commit: ChapterCommit | null;
+}
+
+/** A project no chapter is about: one line on the timeline, on the day it started. */
+export interface ProjectLine {
+  name: string;
+  date: string;
+  commits: number | null;
+  technologies: string[];
+}
+
+/** Why the story has fewer projects than the report has original repositories. The parts add up to `original`. */
+export interface ProjectCount {
+  counted: number;
+  original: number;
+  /** Not read in detail, so nothing about them could be checked. */
+  notRead: number;
+  /** Mostly someone else's commits. */
+  shared: number;
+  profileReadme: number;
 }
 
 export interface Era {
@@ -54,6 +82,8 @@ export interface OriginStory {
   span: { from: string; to: string; label: string } | null;
   eras: Era[];
   chapters: Chapter[];
+  others: ProjectLine[];
+  count: ProjectCount;
   today: { date: string; score: number; rarity: string; projects: number; technologies: number };
 }
 
@@ -124,12 +154,13 @@ export function originStory(report: StoryReport, milestones: Milestones = {}): O
     const parsed = parseClaim(claim);
     return parsed && allowedClaim(report, project.name, parsed) ? { repo: project.name, claim } : null;
   };
+  const commitOf = (event: MilestoneEvent, shown: MilestoneKey[]): ChapterCommit => ({ oid: event.commit, keys: shown, moment: event.moment ?? null });
   /** Where a milestone goes on the timeline, and what its date may claim. */
-  const placed = ({ project, event }: FirstTime) => ({
+  const placed = ({ project, event }: FirstTime, key: MilestoneKey) => ({
     date: event?.date ?? startOf(project),
     dateKind: event ? ("day" as const) : ("undated" as const),
     repos: [project.name],
-    commit: event?.commit ?? null,
+    commit: event ? commitOf(event, [key]) : null,
   });
   const UNDATED = "The day it arrived couldn't be read from the commit history.";
 
@@ -183,10 +214,11 @@ export function originStory(report: StoryReport, milestones: Milestones = {}): O
         const names = listNames(group);
         const verb = group.length === 1 ? "shows" : "show";
         const repo = at.project.name;
-        // A commit date belongs to one commit, so the group only names it when there is just one.
-        const commits = new Set(group.map((technology) => eventOf(at.project, `tech:${technology}`)?.commit));
+        // They arrived on one day but maybe not in one commit: show the commit that added the most of them, and say which.
+        const arrivals = group.flatMap((technology) => { const event = eventOf(at.project, `tech:${technology}`); return event ? [{ key: `tech:${technology}`, event }] : []; });
+        const together = arrivals.map(({ event }) => arrivals.filter((other) => other.event.commit === event.commit)).sort((a, b) => b.length - a.length)[0];
         chapters.push({
-          ...placed(at),
+          ...placed(at, `tech:${group[0]}`),
           id: `${id}-${index}`,
           kind: "first-tech",
           title: at.first ? `First ${names}` : `${names} in ${repo}`,
@@ -197,7 +229,7 @@ export function originStory(report: StoryReport, milestones: Milestones = {}): O
               : `${names} is in ${repo}'s code. ${UNDATED}`,
           technologies: group,
           proof: proofFor(at.project, `tech:${group[0]}`),
-          commit: commits.size === 1 ? ([...commits][0] ?? null) : null,
+          commit: together ? commitOf(together[0].event, together.map(({ key }) => key)) : null,
         });
       }
     }
@@ -206,7 +238,7 @@ export function originStory(report: StoryReport, milestones: Milestones = {}): O
     if (tests) {
       const repo = tests.project.name;
       chapters.push({
-        ...placed(tests),
+        ...placed(tests, "tests"),
         id: `tests-${repo}`,
         kind: "first-tests",
         title: tests.first ? "The first automated tests" : `Automated tests in ${repo}`,
@@ -219,7 +251,7 @@ export function originStory(report: StoryReport, milestones: Milestones = {}): O
     if (ci) {
       const repo = ci.project.name;
       chapters.push({
-        ...placed(ci),
+        ...placed(ci, "ci"),
         id: `ci-${repo}`,
         kind: "first-ci",
         title: ci.first ? "First GitHub Actions workflow" : `GitHub Actions in ${repo}`,
@@ -315,7 +347,67 @@ export function originStory(report: StoryReport, milestones: Milestones = {}): O
   const eras = [...eraMap.values()].sort((a, b) => a.year - b.year);
 
   const span = projects.length > 0 ? { from: startOf(projects[0]), to: analyzed, label: spanLabel(startOf(projects[0]), analyzed) } : null;
-  return { username, name, span, eras, chapters, today };
+  const told = new Set(chapters.flatMap((chapter) => chapter.repos));
+  const others = projects
+    .filter((project) => !told.has(project.name))
+    .map((project) => ({ name: project.name, date: startOf(project), commits: project.commits, technologies: project.technologies.filter((technology) => strong.has(technology)).sort() }));
+  return { username, name, span, eras, chapters, others, count: projectCount(report), today };
+}
+
+function projectCount(report: StoryReport): ProjectCount {
+  const original = report.repoStats.original;
+  const read = report.projects.filter((project) => project.classification === "original").length;
+  const own = ownOriginals(report).length;
+  const counted = storyProjects(report).length;
+  return { counted, original, notRead: Math.max(0, original - read), shared: read - own, profileReadme: own - counted };
+}
+
+/** The count in words; null when every original repository is in the story. */
+export function countNote(count: ProjectCount): string | null {
+  if (count.counted >= count.original) return null;
+  const reasons = [
+    count.notRead > 0 ? `${count.notRead} the analysis didn't read in detail` : null,
+    count.shared > 0 ? `${count.shared} where under ${Math.round(OWN_SHARE * 100)}% of the commits are this developer's` : null,
+    count.profileReadme > 0 ? "the profile README" : null,
+  ].filter((reason) => reason !== null);
+  if (reasons.length === 0) return null;
+  return `${count.counted} of ${pluralize(count.original, "original repository", "original repositories")} ${count.counted === 1 ? "is" : "are"} in this story. Left out: ${listNames(reasons)}.`;
+}
+
+export type TimelineItem = { type: "chapter"; chapter: Chapter } | { type: "projects"; projects: ProjectLine[] };
+
+/** Chapters and the remaining projects in date order, by year. Projects between two chapters share one item. */
+export function timeline(story: Pick<OriginStory, "chapters" | "others">): Array<{ year: number; items: TimelineItem[] }> {
+  const years = new Map<number, TimelineItem[]>();
+  const itemsOf = (date: string) => {
+    const year = Number(date.slice(0, 4));
+    if (!years.has(year)) years.set(year, []);
+    return years.get(year)!;
+  };
+  const waiting = [...story.others];
+  for (const chapter of story.chapters) {
+    while (waiting.length > 0 && (chapter.kind === "today" || waiting[0].date < chapter.date)) {
+      const project = waiting.shift()!;
+      const items = itemsOf(project.date);
+      const last = items.at(-1);
+      if (last?.type === "projects") last.projects.push(project);
+      else items.push({ type: "projects", projects: [project] });
+    }
+    itemsOf(chapter.date).push({ type: "chapter", chapter });
+  }
+  return [...years].sort(([a], [b]) => a - b).map(([year, items]) => ({ year, items }));
+}
+
+export interface MomentWant {
+  repo: string;
+  commit: string;
+  /** What the commit added. */
+  keys: MilestoneKey[];
+}
+
+/** The commits the story shows whose message and lines haven't been read. */
+export function wantedMoments(story: Pick<OriginStory, "chapters">): MomentWant[] {
+  return story.chapters.flatMap(({ commit, repos }) => (commit && !commit.moment ? [{ repo: repos[0], commit: commit.oid, keys: commit.keys }] : []));
 }
 
 /** The page's words. Projects from a single year shouldn't promise "years" that look missing. */

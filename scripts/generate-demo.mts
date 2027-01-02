@@ -30,7 +30,8 @@ async function writeMilestones() {
   const { default: demoModule } = await import("@/demo/demo-report");
   const { analysisResultSchema } = await import("@/lib/schemas");
   const { wantedMilestones, milestonesSchema } = await import("@/lib/milestones");
-  const { fetchMilestones } = await import("@/services/github/milestones");
+  const { fetchMilestones, fetchMoments } = await import("@/services/github/milestones");
+  const { originStory, wantedMoments } = await import("@/lib/origin-story");
   const report = analysisResultSchema.parse((demoModule as unknown as { default?: unknown }).default ?? demoModule);
   const lookups = await fetchMilestones(report.profile.username, wantedMilestones(report));
   const failed = lookups.flatMap((lookup) => lookup.failed.map((key) => `${lookup.repo} ${key}`));
@@ -39,8 +40,15 @@ async function writeMilestones() {
     process.exit(1);
   }
   const sorted = Object.fromEntries(lookups.sort((a, b) => a.repo.localeCompare(b.repo)).map((lookup) => [lookup.repo, Object.fromEntries(Object.entries(lookup.events).sort(([a], [b]) => a.localeCompare(b)))]));
+  const moments = await fetchMoments(report.profile.username, wantedMoments(originStory(report, sorted)));
+  const unread = moments.filter((item) => !item.moment).map(({ want }) => `${want.repo} ${want.commit.slice(0, 7)}`);
+  if (unread.length > 0) {
+    console.error(`Not writing the milestones: GitHub didn't return ${unread.join(", ")}. Run again with --milestones.`);
+    process.exit(1);
+  }
+  for (const { want, moment } of moments) for (const key of want.keys) sorted[want.repo][key]!.moment = moment!;
   writeFileSync("src/demo/demo-milestones.json", `${JSON.stringify(milestonesSchema.parse(sorted), null, 2)}\n`);
-  console.log(`Wrote commit dates for ${lookups.length} sample repositories`);
+  console.log(`Wrote commit dates for ${lookups.length} sample repositories and ${moments.length} commits`);
 }
 
 if (process.argv[2] === "--milestones") {

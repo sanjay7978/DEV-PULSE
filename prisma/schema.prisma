@@ -228,7 +228,8 @@ model XraySet {
   @@index([expiresAt])
 }
 
-/// When milestones happened in a repo: the day and commit that added a technology, the first tests or the first workflow.
+/// When milestones happened in a repo: the day and commit that added a technology, the first tests or the first workflow,
+/// with the commit's message and a few of its lines.
 /// Only dates and commit ids, never messages or code.
 model MilestoneSet {
   username  String

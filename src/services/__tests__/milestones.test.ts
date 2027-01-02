@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import demoReport from "@/lib/__tests__/fixtures/sample-report.json";
-import { wantedMilestones } from "@/lib/milestones";
+import { type Milestones, wantedMilestones } from "@/lib/milestones";
 import { analysisResultSchema } from "@/lib/schemas";
 import { startMilestones, waitForMilestones } from "@/services/milestones";
 
-const mocks = vi.hoisted(() => ({ cached: vi.fn(), store: vi.fn(), fetch: vi.fn(), limit: vi.fn(), optedOut: vi.fn() }));
+const mocks = vi.hoisted(() => ({ cached: vi.fn(), store: vi.fn(), fetch: vi.fn(), moments: vi.fn(), limit: vi.fn(), optedOut: vi.fn() }));
 vi.mock("@/lib/milestones-cache", async () => ({
   cachedEvents: (rows: Map<string, { events: object }> | null) => Object.fromEntries([...(rows ?? [])].map(([repo, row]) => [repo, row.events])),
   getCachedMilestones: mocks.cached,
@@ -13,20 +13,23 @@ vi.mock("@/lib/milestones-cache", async () => ({
 }));
 vi.mock("@/lib/rate-limit", () => ({ consumeRateLimits: mocks.limit }));
 vi.mock("@/lib/opt-out", () => ({ isOptedOut: mocks.optedOut }));
-vi.mock("@/services/github/milestones", () => ({ fetchMilestones: mocks.fetch }));
+vi.mock("@/services/github/milestones", () => ({ fetchMilestones: mocks.fetch, fetchMoments: mocks.moments, MAX_MOMENT_REQUESTS: 24 }));
 
 const report = analysisResultSchema.parse(demoReport);
 const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), child: vi.fn() };
-const event = { date: "2026-09-17", commit: "a".repeat(40) };
+const moment = { message: "add tests", snippet: null };
+const unread = { date: "2026-09-17", commit: "a".repeat(40) };
+const event = { ...unread, moment };
 const REPO = "kernel-log-root-cause-analyzer";
 const wants = wantedMilestones(report);
 /** Everything cached, except `tests` of one repo. */
-const almost = (failed: string[] = []) => new Map(wants.map(({ repo, keys }) => [repo, { events: Object.fromEntries(keys.filter((key) => repo !== REPO || key !== "tests").map((key) => [key, event])), failed: repo === REPO ? failed : [] }]));
+const almost = (failed: string[] = []): Map<string, { events: Milestones[string]; failed: string[] }> => new Map(wants.map(({ repo, keys }) => [repo, { events: Object.fromEntries(keys.filter((key) => repo !== REPO || key !== "tests").map((key) => [key, event])), failed: repo === REPO ? failed : [] }]));
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.limit.mockResolvedValue({ allowed: true });
   mocks.optedOut.mockResolvedValue(false);
+  mocks.moments.mockImplementation(async (_owner: string, asked: object[]) => asked.map((want) => ({ want, moment })));
   mocks.fetch.mockImplementation(async (_owner: string, asked: typeof wants, options: { onRepo: (lookup: object) => void }) => {
     const lookups = asked.map(({ repo, keys }) => ({ repo, events: Object.fromEntries(keys.map((key) => [key, event])), failed: [] }));
     lookups.forEach(options.onRepo);
@@ -55,6 +58,28 @@ describe("startMilestones", () => {
     mocks.cached.mockResolvedValue(null);
     expect(await startMilestones(report, log)).toEqual({ events: {}, work: null });
     expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it("reads the commits the story shows once, without asking for the dates again", async () => {
+    const rows = almost();
+    rows.get(REPO)!.events = Object.fromEntries(wants.find((want) => want.repo === REPO)!.keys.map((key) => [key, unread]));
+    mocks.cached.mockResolvedValue(rows);
+    const known = await waitForMilestones(await startMilestones(report, log), 1_000);
+    expect(mocks.fetch).not.toHaveBeenCalled();
+    const asked = mocks.moments.mock.calls[0][1];
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.every((want: { repo: string }) => want.repo === REPO)).toBe(true);
+    expect(known[REPO]![asked[0].keys[0]]).toEqual(event);
+    expect(mocks.store).toHaveBeenCalledTimes(1);
+
+    // A commit that couldn't be read keeps its date, and isn't asked for again until the row expires.
+    mocks.moments.mockImplementation(async (_owner: string, list: object[]) => list.map((want) => ({ want, moment: null })));
+    await (await startMilestones(report, log)).work;
+    const stored = mocks.store.mock.calls.at(-1)![2];
+    expect(stored.events.tests ?? stored.events["tech:pytest"]).toEqual(unread);
+    expect(stored.failed[0]).toMatch(/^moment:/);
+    rows.get(REPO)!.failed = stored.failed;
+    expect((await startMilestones(report, log)).work).toBeNull();
   });
 
   it("stops waiting for a slow GitHub, and never throws", async () => {
